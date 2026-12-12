@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PREFECTURES } from "../types";
 import { Field, Link } from "../ui";
 import { clearDraft, loadDraft, saveDraft } from "../storage";
@@ -13,25 +13,38 @@ const DOC_CHECKLIST = [
   "権利関係（相続・共有）が分かる資料",
   "残置物の有無と処分の考え方のメモ",
 ];
+const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
 export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<string, unknown>) => { id: string; code: string }; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<Draft>(() => (loadDraft() as Draft) || { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", zoning: "", taxAmount: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false });
+  const [form, setForm] = useState<Draft>(() => {
+    const saved = loadDraft() as Draft | null;
+    return { ...EMPTY_DRAFT, ...(saved || {}), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
+  });
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ id: string; code: string } | null>(null);
   const put = (key: string, value: string | number | string[] | boolean) => setForm((old) => ({ ...old, [key]: value }));
+  useEffect(() => { saveDraft(form); }, [form]);
 
   const validate = (target: number): string => {
-    if (target > 0) {
-      if (!String(form.title).trim()) return "タイトルを入力してください。";
-      if (!String(form.municipality).trim()) return "市町村を入力してください。";
-    }
-    if (target > 1) {
-      if (!String(form.condition).trim()) return "建物・土地の状態を入力してください。";
+    if (target >= 1) {
       if (!String(form.contactName).trim()) return "お名前・団体名を入力してください。";
       if (!String(form.contactPhone).trim()) return "電話番号を入力してください。";
+      if (!String(form.municipality).trim()) return "市町村を入力してください。";
+      const email = String(form.contactEmail || "").trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "メールアドレスの形式を確認してください。";
+      if (form.category !== "free" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) return "希望価格は0円以上で入力してください。";
     }
-    if (target > 2 && !form.consent) return "同意にチェックを入れてください。";
+    if (target >= 2) {
+      if (!String(form.title).trim()) return "タイトルを入力してください。";
+      if (!String(form.condition).trim()) return "建物・土地の状態を入力してください。";
+    }
+    if (target >= 3) {
+      const images = Array.isArray(form.images) ? form.images.map((x) => String(x).trim()).filter(Boolean) : [];
+      if (images.length > 6) return "写真URLは6件まで登録できます。";
+      if (images.some((src) => { try { return new URL(src).protocol !== "https:"; } catch { return true; } })) return "写真URLはhttps://から始まる正しいURLを入力してください。";
+    }
+    if (target >= 4 && !form.consent) return "同意にチェックを入れてください。";
     return "";
   };
   const next = () => { const err = validate(step + 1); if (err) { setError(err); return; } setError(""); saveDraft(form); setStep((s) => Math.min(s + 1, 4)); };
@@ -40,7 +53,7 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
 
   if (done && step === 4) return <div className="form-card success-page">
     <div className="success-icon">✓</div><h2>掲載申請を受け付けました</h2>
-    <p>物件は確認待ちとして登録されました。試作環境では運営者が管理画面から公開できます。</p>
+    <p>物件は確認待ちの試作データとして、このブラウザー内に保存されました。運営者への申請送信は行われません。</p>
     <div className="edit-code"><small>掲載者用 編集コード（再表示できません）</small><strong>{done.code}</strong><span>このコードで掲載内容を修正できます。安全な場所に保管してください。</span></div>
     <div className="doc-checklist">
       <b>必要書類チェックリスト（本番運用時に想定）</b>
@@ -80,6 +93,7 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
       </Section>}
       {step === 2 && <Section title="条件・写真" subtitle="引き渡し条件や権利関係、写真URLを入力します。">
         <div className="form-grid">
+          <Field label="問い合わせ受付状況"><select value={String(form.availability)} onChange={(e) => put("availability", e.target.value)}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
           <Field label="引渡し"><select value={String(form.handover)} onChange={(e) => put("handover", e.target.value)}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
           <Field label="用途地域"><input value={String(form.zoning)} onChange={(e) => put("zoning", e.target.value)} placeholder="例：無指定、第一種低層住宅専用"/></Field>
           <Field label="税額（目安）"><input value={String(form.taxAmount)} onChange={(e) => put("taxAmount", e.target.value)} placeholder="例：年間 約4万円"/></Field>
@@ -102,7 +116,7 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
       <div className="wizard-nav">
         {step > 0 && step < 4 && <button className="button button-outline" onClick={back}>← 戻る</button>}
         {step < 3 && <button className="button button-dark" onClick={next}>次へ　→</button>}
-        {step === 3 && <button className="button button-dark" onClick={submit}>掲載申請を送る　→</button>}
+        {step === 3 && <button className="button button-dark" onClick={submit}>掲載申請を試作保存する　→</button>}
         {step > 0 && step < 4 && <button className="button button-outline" onClick={() => { saveDraft(form); toast("下書きを保存しました。"); }}>下書き保存</button>}
       </div>
       <p className="tiny muted">入力内容はこのブラウザー内にのみ保存されます。サーバーへの送信・メール通知・端末間同期はありません。</p>

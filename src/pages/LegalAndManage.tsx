@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { PREFECTURES } from "../types";
-import { Field, LegalNotice } from "../ui";
+import { PREFECTURES, type Availability, type Category, type Property } from "../types";
+import { Field, LegalNotice, PageIntro, StatusBadge } from "../ui";
 
 export function LegalPage({ kind }: { kind: string }) {
   const page = kind === "/terms"
-    ? { title: "利用規約", intro: "本規約は、いばらき空き家つなぎの試作サービスの利用条件を定めます。", blocks: [["サービス内容", "本サービスは、空き家・土地の情報掲載と問い合わせの取り次ぎを行う試作です。"], ["当事者間の取引", "運営者は宅地建物取引業者ではなく、媒介・代理・交渉・契約締結を行いません。掲載情報や権利・現地の状態を保証しません。"], ["利用者の責任", "掲載者は適法かつ正確な情報の提供に努め、検討者は現地・権利・法令・費用を確認してください。"]] }
+    ? { title: "利用規約", intro: "本規約は、いばらき空き家つなぎの試作サービスの利用条件を定めます。", blocks: [["サービス内容", "本サービスは、空き家・土地の情報掲載とフォームの動作確認を行う試作です。入力内容は現在のブラウザー内に保存され、運営者や掲載者には送信されません。"], ["当事者間の取引", "運営者は宅地建物取引業者ではなく、媒介・代理・交渉・契約締結を行いません。掲載情報や権利・現地の状態を保証しません。"], ["利用者の責任", "掲載者は適法かつ正確な情報の提供に努め、検討者は現地・権利・法令・費用を確認してください。"]] }
     : kind === "/privacy"
-      ? { title: "個人情報の取扱い", intro: "このページは試作サービス用の方針案です。", blocks: [["取得する情報", "掲載・希望登録・お問い合わせフォームに入力されたお名前、連絡先、メッセージ等を想定しています。"], ["利用目的", "掲載確認、問い合わせの取り次ぎ、サービスの動作確認を想定しています。"], ["保存・管理", "現状はブラウザー内だけに保存され、外部送信はありません。本番では保存期間、管理方法、委託先、開示・削除の手続きを定めます。"]] }
+      ? { title: "個人情報の取扱い", intro: "このページは試作サービス用の方針案です。", blocks: [["取得する情報", "掲載・希望登録・お問い合わせフォームに入力されたお名前、連絡先、メッセージ等を想定しています。"], ["利用目的", "この試作では動作確認と利用中のブラウザー内での表示に限ります。運営者や掲載者への送信はありません。"], ["保存・管理", "入力内容は利用中のブラウザーの保存領域に保存されます。共有端末での利用は避け、保存内容は運営画面から書き出したり初期化したりできます。本番では保存期間、管理方法、委託先、開示・削除の手続きを定めます。"]] }
       : { title: "免責事項", intro: "本サービスは企画・動作確認を目的とした試作版です。", blocks: [["情報の正確性", "掲載情報は架空サンプルまたは入力内容です。正確性、完全性、最新性を保証しません。"], ["取引・専門的判断", "運営者は取引の媒介、代理、交渉、契約締結、権利確認、法的・税務的助言を行いません。"], ["試作の制限", "実際の取引判断や個人情報の入力に使用しないでください。本番運用の前に専門家による確認が必要です。"]] };
   return <div className="wrap page-wrap narrow"><PageIntro kicker="INFORMATION" title={page.title} text={page.intro}/><div className="demo-warning legal-warning"><b>暫定文面</b><span>試作版の仮ページです。本番運用前に専門家による確認・修正が必要です。</span></div><div className="legal-content">{page.blocks.map((b) => <section key={b[0]}><h2>{b[0]}</h2><p>{b[1]}</p></section>)}</div><LegalNotice/></div>;
 }
 
 export function SimplePage({ go, title, text }: { go: (to: string) => void; title: string; text: string }) { return <div className="wrap page-wrap narrow empty-page"><div className="empty-state"><span>⌂</span><h1>{title}</h1><p>{text}</p><button className="button button-dark" onClick={() => go("/")}>トップページへ　→</button></div></div>; }
 
-export function ManagePage({ id, properties, updateProperty, toast }: { id: string; properties: import("../types").Property[]; updateProperty: (id: string, code: string, data: Partial<import("../types").Property>) => boolean; toast: (value: string) => void }) {
+export function ManagePage({ id, properties, updateProperty, toast }: { id: string; properties: Property[]; updateProperty: (id: string, code: string, data: Partial<Property>) => boolean; toast: (value: string) => void }) {
   const property = properties.find((p) => p.id === id);
   const [code, setCode] = useState("");
   const [verified, setVerified] = useState(false);
@@ -32,25 +32,70 @@ export function ManagePage({ id, properties, updateProperty, toast }: { id: stri
       </form>
       : <>
         <div className="status-line">現在の状態： <StatusBadge status={property.status}/></div>
-        {saved && <div className="success-box">変更を保存しました。公開前の内容は運営者の確認待ちです。</div>}
+        {saved && <div className="success-box">変更を保存しました。運営者の確認が終わるまで、公開が一時停止されます。</div>}
         <ListingFieldsEdit key={property.id + "-edit"} initial={property} onSave={(data) => { const ok = updateProperty(property.id, code.toUpperCase(), data); setSaved(ok); if (!ok) setError("編集コードを確認できませんでした。"); }}/>
         <div className="withdraw-box"><b>掲載を取り下げる</b><p>掲載中の物件を非公開にします。あとから編集コードを使って再申請できます。</p><button className="button button-outline" onClick={() => { if (updateProperty(property.id, code.toUpperCase(), { status: "withdrawn" })) { setSaved(false); toast("物件を非公開にしました。"); } }}>掲載を取り下げる</button></div>
       </>}
   </div>;
 }
 
-function ListingFieldsEdit({ initial, onSave }: { initial: import("../types").Property; onSave: (value: Partial<import("../types").Property>) => void }) {
-  const [form, setForm] = useState({ title: initial.title, municipality: initial.municipality, condition: initial.condition, notes: initial.notes, price: initial.price });
+function ListingFieldsEdit({ initial, onSave }: { initial: Property; onSave: (value: Partial<Property>) => void }) {
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({
+    title: initial.title, prefecture: initial.prefecture, municipality: initial.municipality,
+    category: initial.category, price: initial.price, propertyType: initial.propertyType,
+    floorPlan: initial.floorPlan, structure: initial.structure, builtYear: initial.builtYear,
+    buildingArea: initial.buildingArea, landArea: initial.landArea, occupancy: initial.occupancy,
+    condition: initial.condition, handover: initial.handover, availability: initial.availability || "open" as Availability,
+    zoning: initial.zoning, taxAmount: initial.taxAmount, parking: initial.parking, utilities: initial.utilities,
+    access: initial.access, repairs: initial.repairs, notes: initial.notes, rights: initial.rights,
+    disclosure: initial.disclosure, images: Array.isArray(initial.images) ? initial.images : [],
+    contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
+  });
+  const save = () => {
+    if (!form.title.trim() || !form.municipality.trim()) { setError("タイトルと市町村を入力してください。"); return; }
+    if (!Number.isFinite(form.price) || form.price < 0) { setError("希望価格は0円以上で入力してください。"); return; }
+    if (form.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) { setError("メールアドレスの形式を確認してください。"); return; }
+    const images = form.images.map((x) => x.trim()).filter(Boolean);
+    if (images.length > 6) { setError("写真URLは6件までです。"); return; }
+    if (images.some((src) => { try { return !["https:", "http:"].includes(new URL(src).protocol); } catch { return true; } })) { setError("写真URLの形式を確認してください。"); return; }
+    setError("");
+    onSave({ ...form, price: form.category === "free" ? 0 : form.price, images });
+  };
   return <div className="form-card">
-    <div className="form-section-head"><h2>編集可能な項目（試作）</h2><p>編集コード確認済みの項目のみ更新できます。</p></div>
+    <div className="form-section-head"><h2>掲載内容の編集（試作）</h2><p>変更は運営者の確認後に再公開されます。入力内容はこのブラウザー内にのみ保存されます。</p></div>
+    {error && <div className="error-box" role="alert">{error}</div>}
     <div className="form-grid">
-      <Field label="タイトル"><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
-      <Field label="市町村"><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
-      <Field label="希望価格（円）"><input type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}/></Field>
+      <Field label="タイトル" required><input maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
+      <Field label="都道府県"><select value={form.prefecture} onChange={(e) => setForm({ ...form, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+      <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
+      <Field label="掲載区分"><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category, price: e.target.value === "free" ? 0 : form.price })}><option value="free">0円譲渡</option><option value="bargain">格安売買</option><option value="paid-transfer">有償譲渡</option></select></Field>
+      <Field label="希望価格（円）"><input type="number" min="0" value={form.price} disabled={form.category === "free"} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}/></Field>
+      <Field label="物件種別"><select value={form.propertyType} onChange={(e) => setForm({ ...form, propertyType: e.target.value })}><option>戸建て</option><option>土地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
+      <Field label="間取り"><input value={form.floorPlan} onChange={(e) => setForm({ ...form, floorPlan: e.target.value })}/></Field>
+      <Field label="構造"><input value={form.structure} onChange={(e) => setForm({ ...form, structure: e.target.value })}/></Field>
+      <Field label="築年"><input value={form.builtYear} onChange={(e) => setForm({ ...form, builtYear: e.target.value })}/></Field>
+      <Field label="建物面積（㎡）"><input type="number" min="0" value={form.buildingArea} onChange={(e) => setForm({ ...form, buildingArea: e.target.value })}/></Field>
+      <Field label="土地面積（㎡）"><input type="number" min="0" value={form.landArea} onChange={(e) => setForm({ ...form, landArea: e.target.value })}/></Field>
+      <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option></select></Field>
+      <Field label="問い合わせ受付状況"><select value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
+      <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+      <Field label="用途地域"><input value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
+      <Field label="税額（目安）"><input value={form.taxAmount} onChange={(e) => setForm({ ...form, taxAmount: e.target.value })}/></Field>
+      <Field label="駐車場"><input value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>
+      <Field label="設備・ライフライン"><input value={form.utilities} onChange={(e) => setForm({ ...form, utilities: e.target.value })}/></Field>
+      <Field label="交通・アクセス"><input value={form.access} onChange={(e) => setForm({ ...form, access: e.target.value })}/></Field>
+      <Field label="修繕の目安"><input value={form.repairs} onChange={(e) => setForm({ ...form, repairs: e.target.value })}/></Field>
+      <Field label="権利に関する情報"><input value={form.rights} onChange={(e) => setForm({ ...form, rights: e.target.value })}/></Field>
+      <Field label="掲載者名"><input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })}/></Field>
+      <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
+      <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
       <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
       <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}/></Field></div>
+      <div className="span-two"><Field label="告知事項"><textarea rows={2} value={form.disclosure} onChange={(e) => setForm({ ...form, disclosure: e.target.value })}/></Field></div>
+      <div className="span-two"><Field label="写真URL（1行に1つ、最大6件）"><textarea rows={3} value={form.images.join("\n")} onChange={(e) => setForm({ ...form, images: e.target.value.split("\n") })}/></Field></div>
     </div>
-    <button className="button button-dark" onClick={() => onSave(form)}>変更を保存する　→</button>
-    <p className="tiny muted">編集後の内容は運営者の確認待ちになります（試作のため即時反映されます）。</p>
+    <button className="button button-dark" onClick={save}>変更を保存する　→</button>
+    <p className="tiny muted">変更後は運営者の確認待ちになり、確認後に公開へ戻せます。</p>
   </div>;
 }

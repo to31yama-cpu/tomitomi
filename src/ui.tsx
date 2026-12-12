@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LEGAL, SAMPLE_TEXT, type Category, type Status } from "./types";
+import { LEGAL, SAMPLE_TEXT, type Availability, type Category, type Status } from "./types";
 
 export function Link({ to, go, children, className = "" }: { to: string; go: (to: string) => void; children: ReactNode; className?: string }) {
   return <a href={to} className={className} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); go(to); } }}>{children}</a>;
@@ -12,5 +12,6 @@ export function SectionTitle({ kicker, title, text }: { kicker: string; title: s
 export function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) { return <label className="field"><span className="field-label">{label}{required && <b>必須</b>}</span>{children}{hint && <small>{hint}</small>}</label>; }
 export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p>{children}</div>; }
 export function StatusBadge({ status }: { status: Status }) { const labels: Record<Status, string> = { pending: "確認待ち", public: "公開中", hidden: "非公開", withdrawn: "取下げ" }; return <span className={"status status-" + status}>{labels[status]}</span>; }
+export function AvailabilityBadge({ availability }: { availability?: Availability }) { const value = availability || "open"; const labels: Record<Availability, string> = { open: "問い合わせ受付中", paused: "受付一時停止", closed: "受付終了" }; return <span className={"availability-badge availability-" + value}>{labels[value]}</span>; }
 export function FormSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) { return <section className="form-section"><div className="form-section-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{children}</section>; }
 export function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>; }

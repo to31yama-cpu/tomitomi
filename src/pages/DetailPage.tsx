@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { CAT, LEGAL, PREFECTURES, money, type Inquiry, type Property, type Report } from "../types";
-import { CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
+import { AvailabilityBadge, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
 import { Cover, PropertyCard } from "./PropertyCard";
 import { detailCards, mapLink } from "../detailFields";
 
 export function DetailPage({ property, go, properties, favorite, toggleFavorite, compare, toggleCompare, onInquiry, onReport, toast }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
   compare: string[]; toggleCompare: (id: string) => void; onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => void;
-  onReport: (report: Omit<Report, "id" | "createdAt">) => void; toast: (value: string) => void;
+  onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => void; toast: (value: string) => void;
 }) {
   const [sent, setSent] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -15,11 +15,12 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const [lightbox, setLightbox] = useState(-1);
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "", consent: false });
   const [report, setReport] = useState({ reason: "情報が古い", message: "" });
+  const acceptingInquiries = (property.availability || "open") === "open";
   const images = property.images.length ? property.images : [];
   useEffect(() => { if (lightbox < 0) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(-1); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [lightbox]);
 
   const similar = properties.filter((p) => p.id !== property.id && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
-  const submit = (e: React.FormEvent) => { e.preventDefault(); if (!form.name.trim() || (!form.email.trim() && !form.phone.trim()) || !form.message.trim() || !form.consent) return; onInquiry({ propertyId: property.id, propertyTitle: property.title, name: form.name, email: form.email, phone: form.phone, message: form.message, kind: "property" }); setSent(true); };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); if (!acceptingInquiries || !form.name.trim() || (!form.email.trim() && !form.phone.trim()) || !form.message.trim() || !form.consent) return; onInquiry({ propertyId: property.id, propertyTitle: property.title, name: form.name, email: form.email, phone: form.phone, message: form.message, kind: "property" }); setSent(true); };
   const share = async () => { const url = window.location.href; try { if (navigator.share) { await navigator.share({ title: property.title, url }); return; } await navigator.clipboard.writeText(url); toast("URLをコピーしました。"); } catch { toast("共有できませんでした。"); } };
   const print = () => window.print();
 
@@ -35,7 +36,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　<button onClick={() => go("/listings")}>物件一覧</button>　/　{property.prefecture} {property.municipality}</div>
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/></div>
       <div className="detail-head-actions">
         <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>
         <button className={"button " + (compare.includes(property.id) ? "button-saved" : "button-outline")} onClick={() => toggleCompare(property.id)}>{compare.includes(property.id) ? "✓ 比較に追加済み" : "⇄ 比較に追加"}</button>
@@ -85,15 +86,15 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
       <aside className="inquiry-card">
         <div className="inquiry-sticky">
           <span className="kicker">ASK ABOUT THIS HOME</span><h2>掲載者に問い合わせ</h2>
-          <p>連絡先は一般公開しません。この試作ではフォーム内容をブラウザー内に保存し、実際には送信しません。</p>
-          {sent ? <div className="success-box"><b>受け付けました</b><br/>試作データとして保存されました。運営画面で対応状況を確認できます。</div> : <form onSubmit={submit}>
+          <p>この試作では入力内容を現在のブラウザー内に保存します。運営者や掲載者への送信は行いません。</p>
+          {!acceptingInquiries ? <div className="closed-inquiry"><b>現在、新しい問い合わせを受け付けていません。</b><p>受付状況は掲載者の申告によるものです。</p></div> : sent ? <div className="success-box"><b>試作データに保存しました</b><br/>運営画面で内容を確認できます（同じブラウザー内のみ）。</div> : <form onSubmit={submit}>
             <Field label="お名前" required><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}/></Field>
             <Field label="メールアドレス"><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}/></Field>
             <Field label="電話番号"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}/></Field>
             <Field label="お問い合わせ内容" required><textarea required rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="物件について聞きたいこと"/></Field>
             <Field label="希望区分（参考）"><select defaultValue={property.category}>{Object.entries(CAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-            <label className="consent"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })}/><span>入力情報を問い合わせの取り次ぎに利用することに同意します。</span></label>
-            <button className="button button-dark button-full" disabled={!form.consent}>お問い合わせを送る　→</button>
+            <label className="consent"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })}/><span>入力内容がこのブラウザー内の試作データに保存されることに同意します。</span></label>
+            <button className="button button-dark button-full" disabled={!form.consent}>試作データに保存する　→</button>
           </form>}
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>

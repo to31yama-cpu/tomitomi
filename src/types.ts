@@ -1,28 +1,29 @@
 export type Category = "free" | "bargain" | "paid-transfer";
 export type Status = "pending" | "public" | "hidden" | "withdrawn";
+export type Availability = "open" | "paused" | "closed";
 
 export type Property = {
   id: string; title: string; prefecture: string; municipality: string; category: Category; price: number;
   propertyType: string; floorPlan: string; structure: string; builtYear: string; buildingArea: string; landArea: string;
   condition: string; occupancy: string; parking: string; utilities: string; access: string; repairs: string; notes: string;
   rights: string; disclosure: string; images: string[]; contactName: string; contactEmail: string; contactPhone: string;
-  status: Status; isSample: boolean; editCode: string; createdAt: string; views: number;
+  status: Status; availability: Availability; isSample: boolean; editCode: string; createdAt: string; views: number;
   handover: string; zoning: string; taxAmount: string;
 };
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };
-export type Wish = { id: string; name: string; prefecture: string; municipality: string; category: string; budget: string; message: string; createdAt: string; status: "new" | "in-progress" | "closed" };
+export type Wish = { id: string; name: string; email: string; phone: string; prefecture: string; municipality: string; category: string; budget: string; message: string; createdAt: string; status: "new" | "in-progress" | "closed" };
 export type Report = { id: string; propertyId: string; reason: string; message: string; createdAt: string; handled: boolean };
 export type PropertyDraft = Omit<Property, "id" | "status" | "isSample" | "editCode" | "createdAt" | "views">;
 
 export type Filters = {
   prefecture: string; municipality: string; category: string; type: string; occupancy: string;
   keyword: string; minPrice: string; maxPrice: string; minLand: string; maxLand: string;
-  minBuilding: string; floorPlan: string; recruitment: string; sort: string;
+  minBuilding: string; floorPlan: string; availability: string; sort: string;
 };
 
 export const PREFECTURES = "北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,埼玉県,千葉県,東京都,神奈川県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県".split(",");
-export const LEGAL = "この試作サービスは物件情報の掲載と問い合わせの取り次ぎのみを行います。運営者は宅地建物取引業者ではなく、媒介・代理・交渉・契約締結、権利確認、法的助言を行いません。";
+export const LEGAL = "この試作サービスは物件情報の掲載表示とフォームの動作確認のみを行います。入力内容は利用中のブラウザー内に保存され、運営者や掲載者には送信されません。運営者は宅地建物取引業者ではなく、売買の媒介・代理・交渉・契約締結、権利確認、法的助言は行いません。";
 export const SAMPLE_TEXT = "掲載例は動作確認用の架空サンプルです。実在の物件・価格・条件ではありません。";
 export const CAT: Record<Category, string> = { free: "0円譲渡", bargain: "格安売買", "paid-transfer": "有償譲渡" };
 export const DOC_CHECKLIST = [
@@ -48,7 +49,7 @@ export function sample(id: string, title: string, city: string, category: Catego
     structure: "木造", builtYear: "1980年頃", buildingArea: "86", landArea, condition, occupancy,
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
     repairs: "専門家による点検を推奨", notes, rights: "サンプル情報。権利関係は未確認です。", disclosure: "サンプル情報。現地・法令・災害リスクを確認してください。",
-    images: [], contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", isSample: true, editCode: "", createdAt, views: 20,
+    images: [], contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 20,
     handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし",
   };
 }

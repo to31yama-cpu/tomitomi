@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PREFECTURES, money, type Filters, type Property } from "../types";
 import { activeFilterCount, applyFilters, emptyFilters, filtersFromSearch } from "../filters";
 import { Field, Link, PageIntro, SampleNote } from "../ui";
@@ -7,9 +7,11 @@ import { PropertyCard } from "./PropertyCard";
 const OCCUPANCY_OPTIONS = ["空き家", "居住中", "賃貸中", "その他"];
 const TYPE_OPTIONS = ["戸建て", "土地", "マンション", "店舗", "倉庫", "その他"];
 const FLOOR_PLAN_OPTIONS = ["1K", "1DK", "1LDK", "2K", "2DK", "2LDK", "3K", "3DK", "3LDK", "4K", "4DK", "4LDK", "5K", "5DK", "5LDK", "6DK以上"];
-const RECRUITMENT_OPTIONS = [
-  { value: "public", label: "公開中のみ" },
-  { value: "all", label: "公開中を含まない（確認待ち等）" },
+const AVAILABILITY_OPTIONS = [
+  { value: "", label: "すべて" },
+  { value: "open", label: "問い合わせ受付中" },
+  { value: "paused", label: "受付を一時停止" },
+  { value: "closed", label: "受付終了" },
 ];
 
 export function ListingsPage({ go, search, properties, favorites, toggleFavorite, savedSearches, setSavedSearches, toast, compare, toggleCompare }: {
@@ -18,15 +20,34 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
 }) {
   const initial = useMemo(() => filtersFromSearch(search), [search]);
   const [f, setF] = useState<Filters>(initial);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
+  useEffect(() => setF(initial), [initial]);
+  useEffect(() => setPage(1), [f, pageSize]);
   const put = (key: keyof Filters, value: string) => setF((old) => ({ ...old, [key]: value }));
   const filtered = useMemo(() => applyFilters(properties, f, (p) => p.status === "public"), [properties, f]);
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  const currentPage = Math.min(page, totalPages || 1);
+  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const count = activeFilterCount(f);
+  const searchQuery = () => {
+    const params = new URLSearchParams();
+    (Object.keys(f) as (keyof Filters)[]).forEach((key) => {
+      if (f[key] !== emptyFilters[key]) params.set(key, f[key]);
+    });
+    const query = params.toString();
+    return query ? "?" + query : "";
+  };
   const saveSearch = () => {
-    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== "" && v !== emptyFilters.prefecture || v === f.prefecture).map(([k, v]) => [k, String(v)])).toString();
-    const key = "?" + q;
+    const key = searchQuery() || "?";
     if (savedSearches.includes(key)) { toast("この検索条件は保存済みです。"); return; }
     setSavedSearches([key, ...savedSearches].slice(0, 12));
     toast("検索条件を保存しました。");
+  };
+  const shareSearch = async () => {
+    const url = window.location.origin + "/listings" + searchQuery();
+    try { await navigator.clipboard.writeText(url); toast("検索URLをコピーしました。"); }
+    catch { toast("検索URLをコピーできませんでした。ブラウザーの共有機能をご利用ください。"); }
   };
   return <div className="wrap page-wrap">
     <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　物件を探す</div>
@@ -35,7 +56,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
     <div className="listing-layout">
       <aside className="filter-panel">
         <div className="filter-heading"><b>絞り込み検索{count > 0 && <span className="filter-count">（{count}件適用）</span>}</b><button onClick={() => setF({ ...emptyFilters })}>リセット</button></div>
-        <Field label="公開・募集状況"><select value={f.recruitment} onChange={(e) => put("recruitment", e.target.value)}>{RECRUITMENT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
+        <Field label="問い合わせ受付状況"><select value={f.availability} onChange={(e) => put("availability", e.target.value)}>{AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
         <Field label="都道府県"><select value={f.prefecture} onChange={(e) => put("prefecture", e.target.value)}><option value="">全国</option>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
         <Field label="市町村"><input value={f.municipality} onChange={(e) => put("municipality", e.target.value)} placeholder="例：笠間市"/></Field>
         <Field label="掲載区分"><select value={f.category} onChange={(e) => put("category", e.target.value)}><option value="">すべて</option><option value="free">0円譲渡</option><option value="bargain">格安売買</option><option value="paid-transfer">有償譲渡</option></select></Field>
@@ -50,8 +71,8 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
         <div className="filter-legal">物件情報は掲載者による申告内容です。価格以外に税金・登記・修繕などの費用が発生する場合があります。</div>
       </aside>
       <div className="results">
-        <div className="results-top"><b>{filtered.length}件</b><label>並び順 <select value={f.sort} onChange={(e) => put("sort", e.target.value)}><option value="newest">新着順</option><option value="price-asc">価格が安い順</option><option value="price-desc">価格が高い順</option><option value="land-desc">土地が広い順</option><option value="views">閲覧数順</option></select></label></div>
-        {filtered.length ? <div className="card-grid">{filtered.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite} inCompare={compare.includes(p.id)} toggleCompare={toggleCompare}/>)}</div> : <div className="empty-state"><span>⌕</span><h2>条件に合う物件がありません</h2><p>条件を広げて、もう一度お試しください。</p></div>}
+        <div className="results-top"><b>{filtered.length}件</b><div className="results-controls"><button className="text-link" onClick={shareSearch}>検索URLをコピー</button><label>表示件数 <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}><option value={12}>12件</option><option value={24}>24件</option><option value={48}>48件</option></select></label><label>並び順 <select value={f.sort} onChange={(e) => put("sort", e.target.value)}><option value="newest">新着順</option><option value="price-asc">価格が安い順</option><option value="price-desc">価格が高い順</option><option value="land-desc">土地が広い順</option><option value="views">閲覧数順</option></select></label></div></div>
+        {filtered.length ? <><div className="card-grid">{pageRows.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite} inCompare={compare.includes(p.id)} toggleCompare={toggleCompare}/>)}</div>{totalPages > 1 && <nav className="pagination" aria-label="物件一覧のページ"><span>{currentPage} / {totalPages}ページ</span><button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>前へ</button><button disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>次へ</button></nav>}</> : <div className="empty-state"><span>⌕</span><h2>条件に合う物件がありません</h2><p>条件を広げて、もう一度お試しください。</p></div>}
         {filtered.length > 0 && <div className="results-legal">表示価格は{money(0)}を含む希望条件です。実費用は詳細ページをご確認ください。</div>}
       </div>
     </div>

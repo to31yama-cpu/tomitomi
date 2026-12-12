@@ -1,27 +1,44 @@
-import type { Filters, Property } from "./types";
+import { PREFECTURES, type Filters, type Property } from "./types";
 
 export const emptyFilters: Filters = {
   prefecture: "茨城県", municipality: "", category: "", type: "", occupancy: "",
   keyword: "", minPrice: "", maxPrice: "", minLand: "", maxLand: "",
-  minBuilding: "", floorPlan: "", recruitment: "public", sort: "newest",
+  minBuilding: "", floorPlan: "", availability: "", sort: "newest",
 };
 
 export function filtersFromSearch(search: string): Filters {
   const p = new URLSearchParams(search);
+  const get = (key: keyof Filters) => p.get(key) ?? "";
+  const numeric = (key: keyof Filters) => {
+    const value = get(key);
+    return /^\d+(\.\d+)?$/.test(value) ? value : "";
+  };
+  const sort = get("sort");
+  const category = get("category");
+  const availability = get("availability");
   return {
     ...emptyFilters,
-    prefecture: p.get("prefecture") ?? emptyFilters.prefecture,
-    municipality: p.get("municipality") ?? "",
-    category: p.get("category") ?? "",
-    type: p.get("type") ?? "",
-    keyword: p.get("keyword") ?? "",
-    sort: p.get("sort") ?? "newest",
-    recruitment: p.get("recruitment") ?? "public",
+    prefecture: p.has("prefecture")
+      ? (PREFECTURES.includes(get("prefecture")) ? get("prefecture") : "")
+      : emptyFilters.prefecture,
+    municipality: get("municipality"),
+    category: ["free", "bargain", "paid-transfer"].includes(category) ? category : "",
+    type: get("type"),
+    occupancy: get("occupancy"),
+    keyword: get("keyword"),
+    minPrice: numeric("minPrice"),
+    maxPrice: numeric("maxPrice"),
+    minLand: numeric("minLand"),
+    maxLand: numeric("maxLand"),
+    minBuilding: numeric("minBuilding"),
+    floorPlan: get("floorPlan"),
+    availability: ["open", "paused", "closed"].includes(availability) ? availability : "",
+    sort: ["newest", "price-asc", "price-desc", "land-desc", "views"].includes(sort) ? sort : "newest",
   };
 }
 
 export function activeFilterCount(f: Filters): number {
-  return (["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan"].filter((k) => {
+  return (["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability"].filter((k) => {
     const value = f[k as keyof Filters];
     return typeof value === "string" && value !== "" && value !== emptyFilters[k as keyof Filters];
   }).length);
@@ -30,9 +47,8 @@ export function activeFilterCount(f: Filters): number {
 export function applyFilters(properties: Property[], f: Filters, isPublic: (p: Property) => boolean): Property[] {
   const words = f.keyword.trim().toLocaleLowerCase();
   const rows = properties.filter((p) => {
-    if (f.recruitment === "public" ? !isPublic(p) : false) return false;
-    if (f.recruitment === "all" ? !p.status : false) return false;
-    if (f.recruitment === "public" && !isPublic(p)) return false;
+    if (!isPublic(p)) return false;
+    if (f.availability && (p.availability || "open") !== f.availability) return false;
     if (f.prefecture && p.prefecture !== f.prefecture) return false;
     if (f.municipality && !p.municipality.includes(f.municipality)) return false;
     if (f.category && p.category !== f.category) return false;

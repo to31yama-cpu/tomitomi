@@ -15,10 +15,10 @@ import { AdminPage } from "./pages/AdminPage";
 import { LegalPage, SimplePage, ManagePage } from "./pages/LegalAndManage";
 import { PageIntro } from "./ui";
 
-const INDICATORS = [
+const makeIndicators = (properties: Property[]) => [
   { label: "空き家等の住宅数（全国・試作サンプル）", value: "約900万戸", note: "架空の数値です。実在の統計とは関係ありません。" },
   { label: "空き家率（イメージ・試作サンプル）", value: "約14%", note: "架空の数値です。" },
-  { label: "試作掲載物件数", value: "9件", note: "すべて架空のサンプルです。" },
+  { label: "架空サンプル掲載数", value: properties.filter((p) => p.isSample).length + "件", note: "架空の物件情報です。実在の掲載件数とは関係ありません。" },
 ];
 
 function App() {
@@ -52,26 +52,27 @@ function App() {
     return [...all, id];
   });
   const visible = properties.filter((p) => p.status === "public");
+  const indicators = makeIndicators(properties);
   const addProperty = (draft: Record<string, unknown>) => {
     const id = makeId(); const code = Math.random().toString(36).slice(2, 10).toUpperCase();
     const images = Array.isArray(draft.images) ? (draft.images as string[]).map((x) => String(x).trim()).filter(Boolean).slice(0, 6) : [];
-    setProperties((all) => [{ ...(draft as unknown as Property), id, images, status: "pending", isSample: false, editCode: code, createdAt: now(), views: 0 }, ...all]);
+    setProperties((all) => [{ ...(draft as unknown as Property), id, images, availability: "open", status: "pending", isSample: false, editCode: code, createdAt: now(), views: 0 }, ...all]);
     return { id, code };
   };
   const updateProperty = (id: string, code: string, data: Partial<Property>) => {
     const target = properties.find((p) => p.id === id);
     if (!target || target.editCode !== code) return false;
-    setProperties((all) => all.map((p) => p.id === id ? { ...p, ...data, status: p.status === "withdrawn" ? "pending" : data.status || p.status, editCode: code } : p));
+    setProperties((all) => all.map((p) => p.id === id ? { ...p, ...data, availability: data.availability ?? p.availability ?? "open", status: data.status === "withdrawn" ? "withdrawn" : "pending", editCode: code } : p));
     return true;
   };
   const addInquiry = (item: Omit<Inquiry, "id" | "status" | "createdAt">) => setInquiries((all) => [{ ...item, id: makeId(), status: "new", createdAt: now() }, ...all]);
   const addWish = (value: Omit<Wish, "id" | "createdAt" | "status">) => setWishes((all) => [{ ...value, id: makeId(), createdAt: now(), status: "new" }, ...all]);
-  const addReport = (value: Omit<Report, "id" | "createdAt">) => setReports((all) => [{ ...value, id: makeId(), createdAt: now(), handled: false }, ...all]);
+  const addReport = (value: Omit<Report, "id" | "createdAt" | "handled">) => setReports((all) => [{ ...value, id: makeId(), createdAt: now(), handled: false }, ...all]);
 
   const path = route.split("?")[0];
   const search = route.includes("?") ? route.slice(route.indexOf("?")) : "";
   const match = path.match(/^\/properties\/([^/]+)$/);
-  const detail = match ? properties.find((p) => p.id === decodeURIComponent(match[1])) : undefined;
+  const detail = match ? visible.find((p) => p.id === decodeURIComponent(match[1])) : undefined;
   useEffect(() => {
     if (!detail) return;
     setRecent((all) => [detail.id, ...all.filter((x) => x !== detail.id)].slice(0, 12));
@@ -79,7 +80,7 @@ function App() {
   }, [detail?.id]);
 
   let content: React.ReactNode;
-  if (path === "/") content = <HomePage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} indicators={INDICATORS}/>;
+  if (path === "/") content = <HomePage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} indicators={indicators}/>;
   else if (path === "/listings") content = <ListingsPage go={go} search={search} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={savedSearches} setSavedSearches={setSavedSearches} toast={setToast} compare={compare} toggleCompare={toggleCompare}/>;
   else if (path.startsWith("/properties/")) content = detail
     ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} compare={compare} toggleCompare={toggleCompare} onInquiry={addInquiry} onReport={addReport} toast={setToast}/>
@@ -90,7 +91,7 @@ function App() {
   else if (path === "/wish-application") content = <WishApplicationPage onSubmit={addWish} toast={setToast}/>;
   else if (path === "/favorites") content = <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={savedSearches} recent={recent}/>;
   else if (path === "/compare") content = <ComparePage go={go} properties={properties} compare={compare} toggleCompare={toggleCompare} toast={setToast}/>;
-  else if (path === "/admin") content = <AdminPage properties={properties} setProperties={setProperties} inquiries={inquiries} setInquiries={setInquiries} wishes={wishes} setWishes={setWishes} reports={reports} setReports={setReports} toast={setToast}/>;
+  else if (path === "/admin") content = <AdminPage properties={properties} setProperties={setProperties} inquiries={inquiries} setInquiries={setInquiries} wishes={wishes} setWishes={setWishes} reports={reports} setReports={setReports} setFavorites={setFavorites} setSearches={setSavedSearches} setRecent={setRecent} setCompare={setCompare} toast={setToast}/>;
   else if (path === "/owners" || path === "/buyers") content = <GuidePage go={go} owners={path === "/owners"}/>;
   else if (path === "/articles") content = <ArticlesPage go={go}/>;
   else if (path === "/faq") content = <FaqPage/>;
