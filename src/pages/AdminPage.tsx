@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminProperty, updateAdminRecord, type AdminData } from "../api";
-import { CAT, money, type Inquiry, type Property, type Report, type Wish, type Status } from "../types";
+import { CAT, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report, type Wish, type Status } from "../types";
 import { Cover } from "./PropertyCard";
 import { AvailabilityBadge, Field, PageIntro, StatusBadge } from "../ui";
 import { loadProperties, storageKeys } from "../storage";
@@ -164,7 +164,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     let contents = "";
     if (collection === "properties") {
       filename = "ibaraki-akiya-properties.csv";
-      contents = table(["掲載状態", "サンプル", "タイトル", "都道府県", "市町村", "掲載区分", "価格", "物件種別", "間取り", "構造", "築年", "建物面積㎡", "土地面積㎡", "現況", "問い合わせ受付", "建物・土地の状態", "引渡し", "権利", "用途地域", "税額目安", "駐車場", "設備", "交通・アクセス", "修繕", "その他条件", "告知事項", "写真URL", "掲載者名", "メール", "電話", "登録日時", "閲覧数"], properties.map((property) => [statuses[property.status], property.isSample ? "はい" : "いいえ", property.title, property.prefecture, property.municipality, CAT[property.category], property.price, property.propertyType, property.floorPlan, property.structure, property.builtYear, property.buildingArea, property.landArea, property.occupancy, availability[property.availability || "open"], property.condition, property.handover, property.rights, property.zoning, property.taxAmount, property.parking, property.utilities, property.access, property.repairs, property.notes, property.disclosure, property.images, property.contactName, property.contactEmail, property.contactPhone, property.createdAt, property.views]));
+      contents = table(["掲載状態", "サンプル", "タイトル", "都道府県", "市町村", "掲載区分", "価格", "物件種別", "間取り", "構造", "築年", "建物面積㎡", "土地面積㎡", "現況", "問い合わせ受付", "建物・土地の状態", "引渡し", "条件で重視すること", "希望する活用方法", "権利", "用途地域", "税額目安", "駐車場", "設備", "交通・アクセス", "修繕", "その他条件", "告知事項", "写真URL", "掲載者名", "メール", "電話", "登録日時", "閲覧数"], properties.map((property) => [statuses[property.status], property.isSample ? "はい" : "いいえ", property.title, property.prefecture, property.municipality, CAT[property.category], property.price, property.propertyType, property.floorPlan, property.structure, property.builtYear, property.buildingArea, property.landArea, property.occupancy, availability[property.availability || "open"], property.condition, property.handover, SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", property.preferredUse, property.rights, property.zoning, property.taxAmount, property.parking, property.utilities, property.access, property.repairs, property.notes, property.disclosure, property.images, property.contactName, property.contactEmail, property.contactPhone, property.createdAt, property.views]));
     } else if (collection === "inquiries") {
       filename = "ibaraki-akiya-inquiries.csv";
       contents = table(["受信日時", "種別", "物件・件名", "お名前", "メール", "電話", "内容", "対応状況"], inquiries.map((item) => [item.createdAt, item.kind, item.propertyTitle, item.name, item.email, item.phone, item.message, item.status]));

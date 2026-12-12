@@ -1,6 +1,8 @@
 export type Category = "free" | "bargain" | "paid-transfer";
 export type Status = "pending" | "public" | "hidden" | "withdrawn";
 export type Availability = "open" | "paused" | "closed";
+export const SELECTION_PRIORITY_LABELS = { reuse: "活用方法を重視", timing: "引渡し時期を重視", price: "希望金額を重視", other: "その他の条件を重視", any: "特に指定なし" } as const;
+export type SelectionPriority = keyof typeof SELECTION_PRIORITY_LABELS;
 
 export type Property = {
   id: string; title: string; prefecture: string; municipality: string; category: Category; price: number;
@@ -8,7 +10,7 @@ export type Property = {
   condition: string; occupancy: string; parking: string; utilities: string; access: string; repairs: string; notes: string;
   rights: string; disclosure: string; images: string[]; contactName: string; contactEmail: string; contactPhone: string;
   status: Status; availability: Availability; isSample: boolean; editCode: string; createdAt: string; views: number;
-  handover: string; zoning: string; taxAmount: string;
+  handover: string; zoning: string; taxAmount: string; selectionPriority: SelectionPriority; preferredUse: string;
 };
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };
@@ -54,7 +56,7 @@ export function sample(id: string, title: string, city: string, category: Catego
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
     repairs: "専門家による点検を推奨", notes, rights: "サンプル情報。権利関係は未確認です。", disclosure: "サンプル情報。現地・法令・災害リスクを確認してください。",
     images: [], contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 20,
-    handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし",
+    handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし", selectionPriority: "reuse", preferredUse: "地域の暮らしや小規模事業での活用を希望（架空の条件）",
   };
 }
 

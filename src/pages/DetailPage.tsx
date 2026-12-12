@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CAT, LEGAL, PREFECTURES, money, type Inquiry, type Property, type Report } from "../types";
+import { CAT, LEGAL, PREFECTURES, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report } from "../types";
 import { AvailabilityBadge, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
 import { Cover, PropertyCard } from "./PropertyCard";
 import { detailCards, mapLink } from "../detailFields";
@@ -44,8 +44,9 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
     location: property.prefecture + " " + property.municipality + "（詳細住所は非公開）",
     access: property.access, floorPlan: property.floorPlan,
     landArea: property.landArea ? property.landArea + "㎡" : "", buildingArea: property.buildingArea ? property.buildingArea + "㎡" : "",
-    rights: property.rights, structure: property.structure, builtYear: property.builtYear ? property.builtYear + "頃" : "",
+    rights: property.rights, structure: property.structure, builtYear: property.builtYear ? (property.builtYear.endsWith("頃") ? property.builtYear : property.builtYear + "頃") : "",
     zoning: property.zoning, taxAmount: property.taxAmount, parking: property.parking, utilities: property.utilities, repairs: property.repairs,
+    selectionPriority: SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", preferredUse: property.preferredUse,
   };
 
   return <div className="wrap page-wrap">

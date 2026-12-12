@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isAllowedImageReference, PREFECTURES, type Availability, type Category, type Property } from "../types";
+import { isAllowedImageReference, PREFECTURES, SELECTION_PRIORITY_LABELS, type Availability, type Category, type Property } from "../types";
 import { Field, LegalNotice, PageIntro, StatusBadge } from "../ui";
 import { ApiRequestError, verifyOwnerProperty } from "../api";
 import { ImageUploadField } from "../ImageUploadField";
@@ -80,7 +80,8 @@ function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial
     condition: initial.condition, handover: initial.handover, availability: initial.availability || "open" as Availability,
     zoning: initial.zoning, taxAmount: initial.taxAmount, parking: initial.parking, utilities: initial.utilities,
     access: initial.access, repairs: initial.repairs, notes: initial.notes, rights: initial.rights,
-    disclosure: initial.disclosure, images: Array.isArray(initial.images) ? initial.images : [],
+    disclosure: initial.disclosure, selectionPriority: initial.selectionPriority || "any", preferredUse: initial.preferredUse || "",
+    images: Array.isArray(initial.images) ? initial.images : [],
     contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
   });
   const save = () => {
@@ -111,6 +112,8 @@ function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial
       <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option></select></Field>
       <Field label="問い合わせ受付状況"><select value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
       <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+      <Field label="条件で重視すること"><select value={form.selectionPriority} onChange={(e) => setForm({ ...form, selectionPriority: e.target.value as keyof typeof SELECTION_PRIORITY_LABELS })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+      <Field label="希望する活用方法"><input maxLength={1000} value={form.preferredUse} onChange={(e) => setForm({ ...form, preferredUse: e.target.value })}/></Field>
       <Field label="用途地域"><input value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
       <Field label="税額（目安）"><input value={form.taxAmount} onChange={(e) => setForm({ ...form, taxAmount: e.target.value })}/></Field>
       <Field label="駐車場"><input value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>

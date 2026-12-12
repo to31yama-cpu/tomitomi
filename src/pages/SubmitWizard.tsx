@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { PREFECTURES } from "../types";
 import { Field, Link } from "../ui";
 import { clearDraft, loadDraft, saveDraft } from "../storage";
-import { isAllowedImageReference } from "../types";
+import { CAT, isAllowedImageReference, SELECTION_PRIORITY_LABELS } from "../types";
 import { ImageUploadField } from "../ImageUploadField";
 
 type Draft = Record<string, string | number | string[] | boolean>;
@@ -15,7 +15,16 @@ const DOC_CHECKLIST = [
   "権利関係（相続・共有）が分かる資料",
   "残置物の有無と処分の考え方のメモ",
 ];
-const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
+const CONFIRM_LABELS: Record<string, string> = {
+  title: "物件タイトル", prefecture: "都道府県", municipality: "市町村", category: "掲載区分", price: "希望価格",
+  propertyType: "物件種別", floorPlan: "間取り", structure: "構造", builtYear: "築年", buildingArea: "建物面積（㎡）",
+  landArea: "土地面積（㎡）", condition: "建物・土地の状態", occupancy: "現況", parking: "駐車場", utilities: "設備・ライフライン",
+  access: "交通・アクセス", repairs: "修繕の目安", notes: "その他の条件", rights: "権利に関する情報", disclosure: "告知事項",
+  handover: "引渡し", availability: "問い合わせ受付状況", zoning: "用途地域", taxAmount: "税額の目安",
+  selectionPriority: "条件で重視すること", preferredUse: "希望する活用方法", images: "登録写真", contactName: "お名前・団体名",
+  contactPhone: "電話番号", contactEmail: "メールアドレス",
+};
+const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
 export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
@@ -27,6 +36,15 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
   const [done, setDone] = useState<{ id: string; code: string; storedOnServer: boolean; error: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const put = (key: string, value: string | number | string[] | boolean) => setForm((old) => ({ ...old, [key]: value }));
+  const confirmValue = (key: string, value: Draft[string]) => {
+    if (key === "category") return CAT[String(value) as keyof typeof CAT] || String(value);
+    if (key === "selectionPriority") return SELECTION_PRIORITY_LABELS[String(value) as keyof typeof SELECTION_PRIORITY_LABELS] || "特に指定なし";
+    if (key === "availability") return ({ open: "受付中", paused: "受付を一時停止", closed: "受付終了" } as Record<string, string>)[String(value)] || String(value);
+    if (key === "price") return `${new Intl.NumberFormat("ja-JP").format(Number(value) || 0)}円`;
+    if (key === "images") return Array.isArray(value) && value.length ? `${value.length}枚登録済み` : "なし";
+    if (Array.isArray(value)) return value.join(" / ") || "なし";
+    return String(value) === "" ? "なし" : String(value);
+  };
   useEffect(() => { saveDraft(form); }, [form]);
 
   const validate = (target: number): string => {
@@ -104,10 +122,12 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
           <div className="span-two"><Field label="建物・土地の状態" required><textarea rows={4} value={String(form.condition)} onChange={(e) => put("condition", e.target.value)} placeholder="傷み、残置物、利用状況など。未確認事項も明記してください。"/></Field></div>
         </div>
       </Section>}
-      {step === 2 && <Section title="条件・写真" subtitle="引き渡し条件や権利関係、写真URLを入力します。">
+      {step === 2 && <Section title="条件・写真" subtitle="引き渡し条件や権利関係、写真を登録します。重視する条件は掲載者本人の希望として表示され、運営者が相手選びや交渉を行うものではありません。">
         <div className="form-grid">
           <Field label="問い合わせ受付状況"><select value={String(form.availability)} onChange={(e) => put("availability", e.target.value)}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
           <Field label="引渡し"><select value={String(form.handover)} onChange={(e) => put("handover", e.target.value)}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+          <Field label="条件で重視すること"><select value={String(form.selectionPriority)} onChange={(e) => put("selectionPriority", e.target.value)}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+          <Field label="希望する活用方法（任意）"><input maxLength={1000} value={String(form.preferredUse)} onChange={(e) => put("preferredUse", e.target.value)} placeholder="例：居住用、地域活動、店舗など"/></Field>
           <Field label="用途地域"><input value={String(form.zoning)} onChange={(e) => put("zoning", e.target.value)} placeholder="例：無指定、第一種低層住宅専用"/></Field>
           <Field label="税額（目安）"><input value={String(form.taxAmount)} onChange={(e) => put("taxAmount", e.target.value)} placeholder="例：年間 約4万円"/></Field>
           <Field label="駐車場"><input value={String(form.parking)} onChange={(e) => put("parking", e.target.value)}/></Field>
@@ -122,7 +142,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
       </Section>}
       {step === 3 && <Section title="内容確認" subtitle="入力内容をご確認ください。">
         <div className="confirm-list">
-          {Object.entries(form).filter(([k]) => !["consent"].includes(k)).map(([k, v]) => <div key={k}><small>{k}</small><b>{Array.isArray(v) ? v.join(" / ") || "なし" : String(v) === "" ? "なし" : String(v)}</b></div>)}
+          {Object.entries(form).filter(([k]) => k !== "consent").map(([k, v]) => <div key={k}><small>{CONFIRM_LABELS[k] || k}</small><b>{confirmValue(k, v)}</b></div>)}
         </div>
         <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。入力内容と写真が試作サーバーに保存され、掲載公開後は写真が閲覧者に表示されること、メール通知は行われないこと、運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
       </Section>}

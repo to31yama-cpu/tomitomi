@@ -1,4 +1,4 @@
-import { PREFECTURES, type Filters, type Property } from "./types";
+import { PREFECTURES, SELECTION_PRIORITY_LABELS, type Filters, type Property } from "./types";
 
 export const emptyFilters: Filters = {
   prefecture: "茨城県", municipality: "", category: "", type: "", occupancy: "",
@@ -61,7 +61,7 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.maxLand !== "" && Number(p.landArea || 0) > Number(f.maxLand)) return false;
     if (f.minBuilding !== "" && Number(p.buildingArea || 0) < Number(f.minBuilding)) return false;
     if (words) {
-      const haystack = [p.title, p.municipality, p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning].join(" ").toLocaleLowerCase();
+      const haystack = [p.title, p.municipality, p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
       if (!haystack.includes(words)) return false;
     }
     return true;
@@ -74,3 +74,4 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     return b.createdAt.localeCompare(a.createdAt);
   });
 }
+

@@ -1,4 +1,4 @@
-import { money, type Property } from "../types";
+import { money, SELECTION_PRIORITY_LABELS, type Property } from "../types";
 import { CAT } from "../types";
 import { Cover } from "./PropertyCard";
 
@@ -19,6 +19,8 @@ export function ComparePage({ go, properties, compare, toggleCompare, toast }: {
     { key: "handover", label: "引渡し", get: (p) => p.handover || "記載なし" },
     { key: "zoning", label: "用途地域", get: (p) => p.zoning || "記載なし" },
     { key: "taxAmount", label: "税額（目安）", get: (p) => p.taxAmount || "記載なし" },
+    { key: "selectionPriority", label: "条件で重視すること", get: (p) => SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? "特に指定なし" },
+    { key: "preferredUse", label: "希望する活用方法", get: (p) => p.preferredUse || "記載なし" },
     { key: "repairs", label: "修繕の目安", get: (p) => p.repairs || "記載なし" },
   ];
   return <div className="wrap page-wrap">
@@ -27,3 +29,4 @@ export function ComparePage({ go, properties, compare, toggleCompare, toast }: {
     {rows.length === 0 ? <div className="empty-state"><span>⇄</span><h2>比較する物件がありません</h2><p>物件一覧や詳細から「⇄ 比較に追加」で最大3件まで追加できます。</p></div> : <div className="compare-wrap table-wrap"><table><thead><tr><th>項目</th>{rows.map((p) => <th key={p.id}><div className="compare-head"><Cover property={p}/><b>{p.title}</b><button onClick={() => { toggleCompare(p.id); toast("比較から外しました。"); }}>外す</button></div></th>)}</tr></thead><tbody>{fields.map((f) => <tr key={f.key}><th>{f.label}</th>{rows.map((p) => <td key={p.id}>{f.get(p)}</td>)}</tr>)}</tbody></table></div>}
   </div>;
 }
+

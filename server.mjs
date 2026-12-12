@@ -14,6 +14,7 @@ const uploadsDirectory = path.join(path.dirname(dataFile), "uploads");
 const distDirectory = path.join(root, "dist");
 const allowedCategories = new Set(["free", "bargain", "paid-transfer"]);
 const allowedAvailability = new Set(["open", "paused", "closed"]);
+const allowedSelectionPriorities = new Set(["reuse", "timing", "price", "other", "any"]);
 const allowedInquiryStatus = new Set(["new", "in-progress", "closed"]);
 const maxBodyBytes = 512 * 1024;
 const maxImageBytes = 3 * 1024 * 1024;
@@ -117,7 +118,7 @@ function propertyInput(input, existing = {}) {
     ["structure", 100], ["builtYear", 60], ["buildingArea", 40], ["landArea", 40], ["condition", 4000],
     ["occupancy", 50], ["parking", 500], ["utilities", 800], ["access", 800], ["repairs", 1500],
     ["notes", 3000], ["rights", 1000], ["disclosure", 1500], ["contactName", 120], ["contactEmail", 254],
-    ["contactPhone", 60], ["handover", 100], ["zoning", 300], ["taxAmount", 100],
+    ["contactPhone", 60], ["handover", 100], ["zoning", 300], ["taxAmount", 100], ["preferredUse", 1000],
   ];
   const result = {};
   for (const [key, limit] of textFields) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
@@ -125,6 +126,8 @@ function propertyInput(input, existing = {}) {
   result.price = price;
   result.images = cleanImages(source.images ?? existing.images);
   result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");
+  const selectionPriority = cleanText(source.selectionPriority ?? existing.selectionPriority ?? "any", 20);
+  result.selectionPriority = allowedSelectionPriorities.has(selectionPriority) ? selectionPriority : "any";
   return result;
 }
 

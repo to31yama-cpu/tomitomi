@@ -1,4 +1,4 @@
-import { SAMPLE_PROPERTIES, type Property, type Inquiry, type Wish, type Report } from "./types";
+import { SAMPLE_PROPERTIES, SELECTION_PRIORITY_LABELS, type Property, type SelectionPriority, type Inquiry, type Wish, type Report } from "./types";
 
 const KEYS = {
   properties: "ib-properties-v2",
@@ -29,7 +29,10 @@ export function loadProperties(): Property[] {
     if (!Array.isArray(parsed)) return SAMPLE_PROPERTIES;
     const rows = parsed.filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && typeof (item as Record<string, unknown>).id === "string" && typeof (item as Record<string, unknown>).title === "string");
     if (parsed.length > 0 && rows.length === 0) return SAMPLE_PROPERTIES;
-    return rows.map((row) => ({
+    return rows.map((row) => {
+      const sampleDefaults = row.isSample === true ? SAMPLE_PROPERTIES.find((property) => property.id === row.id) : undefined;
+      const priority = String(row.selectionPriority ?? "");
+      return ({
       ...row,
       id: String(row.id), title: String(row.title),
       prefecture: typeof row.prefecture === "string" ? row.prefecture : "茨城県",
@@ -64,7 +67,10 @@ export function loadProperties(): Property[] {
       handover: typeof row.handover === "string" ? row.handover : "相談",
       zoning: typeof row.zoning === "string" ? row.zoning : "",
       taxAmount: typeof row.taxAmount === "string" ? row.taxAmount : "",
-    } as Property));
+      selectionPriority: Object.hasOwn(SELECTION_PRIORITY_LABELS, priority) ? priority as SelectionPriority : sampleDefaults?.selectionPriority ?? "any",
+      preferredUse: typeof row.preferredUse === "string" ? row.preferredUse : sampleDefaults?.preferredUse ?? "",
+    } as Property);
+    });
   } catch { return SAMPLE_PROPERTIES; }
 }
 export const loadInquiries = (): Inquiry[] => readArray<Inquiry>(KEYS.inquiries);
@@ -79,3 +85,4 @@ export const loadDraft = (): Record<string, unknown> | null => {
 };
 export const saveDraft = (value: unknown) => { try { localStorage.setItem(KEYS.draft, JSON.stringify(value)); } catch { /* full */ } };
 export const clearDraft = () => { try { localStorage.removeItem(KEYS.draft); } catch { /* ignore */ } };
+

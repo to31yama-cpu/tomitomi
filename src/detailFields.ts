@@ -13,6 +13,8 @@ export function detailCards() {
     { key: "builtYear", label: "築年" },
     { key: "zoning", label: "用途地域" },
     { key: "taxAmount", label: "税額（目安）" },
+    { key: "selectionPriority", label: "条件で重視すること" },
+    { key: "preferredUse", label: "希望する活用方法" },
     { key: "parking", label: "駐車場" },
     { key: "utilities", label: "設備" },
     { key: "repairs", label: "修繕の目安" },
@@ -23,3 +25,4 @@ export function mapLink(prefecture: string, municipality: string): string {
   const q = encodeURIComponent(prefecture + municipality);
   return "https://www.google.com/maps/search/?api=1&query=" + q;
 }
+
