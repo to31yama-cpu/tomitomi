@@ -1,0 +1,10 @@
+entrypoint = "server.mjs"
+modules = ["nodejs-20"]
+language = "javascript"
+onBoot = "pnpm install"
+run = "pnpm dev"
+
+[[ports]]
+localPort = 3000
+externalPort = 80
+

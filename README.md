@@ -13,6 +13,10 @@ pnpm dev
 
 `pnpm dev` は画面とAPIを `http://localhost:3000` で起動します。型検査は `pnpm typecheck`、本番用画面の作成は `pnpm build`、ビルド済み画面/APIの起動は `pnpm start` です。`pnpm preview` も本番モードで起動します。npmの場合は `npm install` と `npm run dev` を使えます。
 
+## Replitで試す
+
+非公開GitHubリポジトリからReplitへ取り込み、Runを押すと `.replit` の設定で依存関係を入れて試作サーバーを起動します。画面とAPIはポート3000で動きます。この設定は開発プレビュー用で、公開デプロイは行いません。試作の管理画面パスワードは `demo-admin` です。本番運用ではありませんので、実在の個人情報や物件情報を入力しないでください。
+
 ## 主な機能
 
 - 0円譲渡・格安売買・有償譲渡の3カテゴリで物件を掲載
