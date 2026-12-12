@@ -1,0 +1,16 @@
+import type { ReactNode } from "react";
+import { LEGAL, SAMPLE_TEXT, type Category, type Status } from "./types";
+
+export function Link({ to, go, children, className = "" }: { to: string; go: (to: string) => void; children: ReactNode; className?: string }) {
+  return <a href={to} className={className} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); go(to); } }}>{children}</a>;
+}
+
+export function LegalNotice({ small = false }: { small?: boolean }) { return <div className={"legal-note" + (small ? " legal-note-small" : "")}><strong>取引に関するご注意</strong><span>{LEGAL}</span></div>; }
+export function SampleNote() { return <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>; }
+export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{({ free: "0円譲渡", bargain: "格安売買", "paid-transfer": "有償譲渡" } as Record<Category, string>)[category]}</span>; }
+export function SectionTitle({ kicker, title, text }: { kicker: string; title: string; text?: string }) { return <div className="section-title"><div className="kicker">{kicker}</div><h2>{title}</h2>{text && <p>{text}</p>}</div>; }
+export function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) { return <label className="field"><span className="field-label">{label}{required && <b>必須</b>}</span>{children}{hint && <small>{hint}</small>}</label>; }
+export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p>{children}</div>; }
+export function StatusBadge({ status }: { status: Status }) { const labels: Record<Status, string> = { pending: "確認待ち", public: "公開中", hidden: "非公開", withdrawn: "取下げ" }; return <span className={"status status-" + status}>{labels[status]}</span>; }
+export function FormSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) { return <section className="form-section"><div className="form-section-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{children}</section>; }
+export function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>; }

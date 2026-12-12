@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { PREFECTURES } from "../types";
+import { Field, Link } from "../ui";
+import { clearDraft, loadDraft, saveDraft } from "../storage";
+
+type Draft = Record<string, string | number | string[] | boolean>;
+
+const STEP_LABELS = ["基本情報", "物件情報", "条件・写真", "内容確認", "送信完了"];
+const DOC_CHECKLIST = [
+  "登記情報が確認できる書類（登記事項証明書など）",
+  "固定資産税・都市計画税の納税通知書または課税明細書",
+  "測量図・図面・間取り図があればそれら",
+  "権利関係（相続・共有）が分かる資料",
+  "残置物の有無と処分の考え方のメモ",
+];
+
+export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<string, unknown>) => { id: string; code: string }; toast: (value: string) => void }) {
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<Draft>(() => (loadDraft() as Draft) || { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", zoning: "", taxAmount: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false });
+  const [error, setError] = useState("");
+  const [done, setDone] = useState<{ id: string; code: string } | null>(null);
+  const put = (key: string, value: string | number | string[] | boolean) => setForm((old) => ({ ...old, [key]: value }));
+
+  const validate = (target: number): string => {
+    if (target > 0) {
+      if (!String(form.title).trim()) return "タイトルを入力してください。";
+      if (!String(form.municipality).trim()) return "市町村を入力してください。";
+    }
+    if (target > 1) {
+      if (!String(form.condition).trim()) return "建物・土地の状態を入力してください。";
+      if (!String(form.contactName).trim()) return "お名前・団体名を入力してください。";
+      if (!String(form.contactPhone).trim()) return "電話番号を入力してください。";
+    }
+    if (target > 2 && !form.consent) return "同意にチェックを入れてください。";
+    return "";
+  };
+  const next = () => { const err = validate(step + 1); if (err) { setError(err); return; } setError(""); saveDraft(form); setStep((s) => Math.min(s + 1, 4)); };
+  const back = () => { setError(""); setStep((s) => Math.max(s - 1, 0)); };
+  const submit = () => { const err = validate(4); if (err) { setError(err); return; } const { id, code } = onSubmit(form); clearDraft(); setDone({ id, code }); setStep(4); toast("掲載申請を受け付けました。"); };
+
+  if (done && step === 4) return <div className="form-card success-page">
+    <div className="success-icon">✓</div><h2>掲載申請を受け付けました</h2>
+    <p>物件は確認待ちとして登録されました。試作環境では運営者が管理画面から公開できます。</p>
+    <div className="edit-code"><small>掲載者用 編集コード（再表示できません）</small><strong>{done.code}</strong><span>このコードで掲載内容を修正できます。安全な場所に保管してください。</span></div>
+    <div className="doc-checklist">
+      <b>必要書類チェックリスト（本番運用時に想定）</b>
+      <ul>{DOC_CHECKLIST.map((d) => <li key={d}>{d}</li>)}</ul>
+      <small>試作では書類の提出は受け付けません。本番運用前に運営体制・確認方法を整えてください。</small>
+    </div>
+    <div className="button-row"><button className="button button-dark" onClick={() => window.location.assign("/manage/" + done.id)}>掲載内容を管理する　→</button></div>
+  </div>;
+
+  return <div className="wizard">
+    <div className="wizard-steps">{STEP_LABELS.map((label, i) => <div key={label} className={"wizard-step" + (i === step ? " is-current" : i < step ? " is-done" : "")}><span>{i + 1}</span>{label}</div>)}</div>
+    {error && <div className="error-box" role="alert">{error}</div>}
+    <div className="form-card">
+      {step === 0 && <Section title="基本情報" subtitle="掲載者の連絡先と物件の大まかな情報を入力します。">
+        <div className="form-grid">
+          <Field label="お名前・団体名" required><input value={String(form.contactName)} onChange={(e) => put("contactName", e.target.value)}/></Field>
+          <Field label="電話番号" required><input type="tel" value={String(form.contactPhone)} onChange={(e) => put("contactPhone", e.target.value)}/></Field>
+          <Field label="メールアドレス"><input type="email" value={String(form.contactEmail)} onChange={(e) => put("contactEmail", e.target.value)}/></Field>
+          <Field label="都道府県" required><select value={String(form.prefecture)} onChange={(e) => put("prefecture", e.target.value)}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+          <Field label="市町村" required><input value={String(form.municipality)} onChange={(e) => put("municipality", e.target.value)} placeholder="例：笠間市"/></Field>
+          <Field label="掲載区分" required><select value={String(form.category)} onChange={(e) => { put("category", e.target.value); if (e.target.value === "free") put("price", 0); }}><option value="free">0円譲渡</option><option value="bargain">格安売買</option><option value="paid-transfer">有償譲渡</option></select></Field>
+          <Field label="希望価格・譲渡代金（円）" required><input type="number" min="0" value={Number(form.price)} disabled={form.category === "free"} onChange={(e) => put("price", Number(e.target.value))}/></Field>
+        </div>
+      </Section>}
+      {step === 1 && <Section title="物件情報" subtitle="建物・土地の状態や特徴を入力します。">
+        <div className="form-grid">
+          <Field label="タイトル" required><input maxLength={120} value={String(form.title)} onChange={(e) => put("title", e.target.value)} placeholder="例：庭付き平屋、駅まで徒歩圏"/></Field>
+          <Field label="物件種別" required><select value={String(form.propertyType)} onChange={(e) => put("propertyType", e.target.value)}><option>戸建て</option><option>土地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
+          <Field label="間取り"><input value={String(form.floorPlan)} onChange={(e) => put("floorPlan", e.target.value)} placeholder="例：4DK"/></Field>
+          <Field label="構造"><input value={String(form.structure)} onChange={(e) => put("structure", e.target.value)} placeholder="例：木造2階建て"/></Field>
+          <Field label="築年"><input value={String(form.builtYear)} onChange={(e) => put("builtYear", e.target.value)} placeholder="例：1980年頃"/></Field>
+          <Field label="建物面積（㎡）"><input type="number" min="0" value={String(form.buildingArea)} onChange={(e) => put("buildingArea", e.target.value)}/></Field>
+          <Field label="土地面積（㎡）"><input type="number" min="0" value={String(form.landArea)} onChange={(e) => put("landArea", e.target.value)}/></Field>
+          <Field label="現況"><select value={String(form.occupancy)} onChange={(e) => put("occupancy", e.target.value)}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option></select></Field>
+          <div className="span-two"><Field label="建物・土地の状態" required><textarea rows={4} value={String(form.condition)} onChange={(e) => put("condition", e.target.value)} placeholder="傷み、残置物、利用状況など。未確認事項も明記してください。"/></Field></div>
+        </div>
+      </Section>}
+      {step === 2 && <Section title="条件・写真" subtitle="引き渡し条件や権利関係、写真URLを入力します。">
+        <div className="form-grid">
+          <Field label="引渡し"><select value={String(form.handover)} onChange={(e) => put("handover", e.target.value)}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+          <Field label="用途地域"><input value={String(form.zoning)} onChange={(e) => put("zoning", e.target.value)} placeholder="例：無指定、第一種低層住宅専用"/></Field>
+          <Field label="税額（目安）"><input value={String(form.taxAmount)} onChange={(e) => put("taxAmount", e.target.value)} placeholder="例：年間 約4万円"/></Field>
+          <Field label="駐車場"><input value={String(form.parking)} onChange={(e) => put("parking", e.target.value)}/></Field>
+          <Field label="設備・ライフライン"><input value={String(form.utilities)} onChange={(e) => put("utilities", e.target.value)}/></Field>
+          <Field label="交通・アクセス"><input value={String(form.access)} onChange={(e) => put("access", e.target.value)}/></Field>
+          <Field label="修繕の目安"><input value={String(form.repairs)} onChange={(e) => put("repairs", e.target.value)}/></Field>
+          <Field label="権利に関する情報"><input value={String(form.rights)} onChange={(e) => put("rights", e.target.value)} placeholder="例：単独名義（サンプル）"/></Field>
+          <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={String(form.notes)} onChange={(e) => put("notes", e.target.value)}/></Field></div>
+          <div className="span-two"><Field label="告知事項"><textarea rows={2} value={String(form.disclosure)} onChange={(e) => put("disclosure", e.target.value)}/></Field></div>
+          <div className="span-two"><Field label="写真URL（1行に1つ、最大6件）"><textarea rows={3} value={(form.images as string[]).join("\n")} onChange={(e) => put("images", e.target.value.split("\n"))} placeholder="https://example.com/photo.jpg"/></Field></div>
+        </div>
+      </Section>}
+      {step === 3 && <Section title="内容確認" subtitle="入力内容をご確認ください。">
+        <div className="confirm-list">
+          {Object.entries(form).filter(([k]) => !["consent"].includes(k)).map(([k, v]) => <div key={k}><small>{k}</small><b>{Array.isArray(v) ? v.join(" / ") || "なし" : String(v) === "" ? "なし" : String(v)}</b></div>)}
+        </div>
+        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
+      </Section>}
+      <div className="wizard-nav">
+        {step > 0 && step < 4 && <button className="button button-outline" onClick={back}>← 戻る</button>}
+        {step < 3 && <button className="button button-dark" onClick={next}>次へ　→</button>}
+        {step === 3 && <button className="button button-dark" onClick={submit}>掲載申請を送る　→</button>}
+        {step > 0 && step < 4 && <button className="button button-outline" onClick={() => { saveDraft(form); toast("下書きを保存しました。"); }}>下書き保存</button>}
+      </div>
+      <p className="tiny muted">入力内容はこのブラウザー内にのみ保存されます。サーバーへの送信・メール通知・端末間同期はありません。</p>
+    </div>
+  </div>;
+}
+
+function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  return <section><div className="form-section-head"><h2>{title}</h2><p>{subtitle}</p></div>{children}</section>;
+}
