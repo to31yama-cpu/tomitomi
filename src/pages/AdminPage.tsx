@@ -129,10 +129,53 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
   </div>;
 
   const rows = filter === "all" ? properties : properties.filter((property) => property.status === filter);
+  const downloadFile = (filename: string, contents: string, type: string) => {
+    try {
+      const blob = new Blob([contents], { type });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return true;
+    } catch { return false; }
+  };
+  const confirmExport = () => window.confirm("書き出しには連絡先やメッセージが含まれます。安全な場所に保存できる場合だけ続けてください。");
   const exportData = () => {
-    if (!window.confirm("この書き出しには連絡先やメッセージが含まれます。安全な場所に保存できる場合だけ続けてください。")) return;
-    const payload = { exportedAt: new Date().toISOString(), properties, inquiries, wishes, reports, note: "試作サーバーとこのブラウザーに保存されたデータです。個人情報を安全に管理してください。" };
-    try { const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "ibaraki-akiya-demo-data.json"; a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); toast("データを書き出しました。"); } catch { toast("書き出しに失敗しました。"); }
+    if (!confirmExport()) return;
+    const safeProperties = properties.map(({ editCode: _editCode, ...property }) => property);
+    const payload = { exportedAt: new Date().toISOString(), properties: safeProperties, inquiries, wishes, reports, note: "試作サーバーとこのブラウザーに保存されたデータです。連絡先などの個人情報を安全に管理してください。掲載者用編集コードは含めていません。" };
+    toast(downloadFile("ibaraki-akiya-demo-data.json", JSON.stringify(payload, null, 2), "application/json") ? "JSONを書き出しました。" : "書き出しに失敗しました。");
+  };
+  const exportCsv = (collection: "properties" | "inquiries" | "wishes" | "reports") => {
+    if (!confirmExport()) return;
+    const cell = (value: unknown) => {
+      let text = Array.isArray(value) ? value.join(" | ") : value == null ? "" : String(value);
+      if (/^[\u0000-\u0020\u00a0\ufeff]*[=+\-@]/.test(text)) text = "'" + text;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const table = (headers: unknown[], data: unknown[][]) => "\uFEFF" + [headers, ...data].map((row) => row.map(cell).join(",")).join("\r\n");
+    const statuses: Record<Status, string> = { pending: "確認待ち", public: "公開中", hidden: "非公開", withdrawn: "取下げ" };
+    const availability: Record<Property["availability"], string> = { open: "受付中", paused: "受付一時停止", closed: "受付終了" };
+    let filename = "";
+    let contents = "";
+    if (collection === "properties") {
+      filename = "ibaraki-akiya-properties.csv";
+      contents = table(["掲載状態", "サンプル", "タイトル", "都道府県", "市町村", "掲載区分", "価格", "物件種別", "間取り", "構造", "築年", "建物面積㎡", "土地面積㎡", "現況", "問い合わせ受付", "建物・土地の状態", "引渡し", "権利", "用途地域", "税額目安", "駐車場", "設備", "交通・アクセス", "修繕", "その他条件", "告知事項", "写真URL", "掲載者名", "メール", "電話", "登録日時", "閲覧数"], properties.map((property) => [statuses[property.status], property.isSample ? "はい" : "いいえ", property.title, property.prefecture, property.municipality, CAT[property.category], property.price, property.propertyType, property.floorPlan, property.structure, property.builtYear, property.buildingArea, property.landArea, property.occupancy, availability[property.availability || "open"], property.condition, property.handover, property.rights, property.zoning, property.taxAmount, property.parking, property.utilities, property.access, property.repairs, property.notes, property.disclosure, property.images, property.contactName, property.contactEmail, property.contactPhone, property.createdAt, property.views]));
+    } else if (collection === "inquiries") {
+      filename = "ibaraki-akiya-inquiries.csv";
+      contents = table(["受信日時", "種別", "物件・件名", "お名前", "メール", "電話", "内容", "対応状況"], inquiries.map((item) => [item.createdAt, item.kind, item.propertyTitle, item.name, item.email, item.phone, item.message, item.status]));
+    } else if (collection === "wishes") {
+      filename = "ibaraki-akiya-wishes.csv";
+      contents = table(["登録日時", "お名前", "メール", "電話", "都道府県", "市町村", "掲載区分", "予算", "希望条件", "対応状況"], wishes.map((item) => [item.createdAt, item.name, item.email, item.phone, item.prefecture, item.municipality, item.category, item.budget, item.message, item.status]));
+    } else {
+      filename = "ibaraki-akiya-reports.csv";
+      contents = table(["報告日時", "物件ID", "物件タイトル", "理由", "補足", "確認済み"], reports.map((item) => [item.createdAt, item.propertyId, properties.find((property) => property.id === item.propertyId)?.title || "削除済み物件", item.reason, item.message, item.handled ? "はい" : "いいえ"]));
+    }
+    toast(downloadFile(filename, contents, "text/csv;charset=utf-8") ? "CSVを書き出しました。" : "CSVの書き出しに失敗しました。");
   };
   const resetData = async () => {
     if (!window.confirm("サーバー上の掲載・問い合わせ・希望・報告データと、このブラウザーの保存データをすべて消去します。初期サンプルは残ります。よろしいですか？")) return;
@@ -168,7 +211,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     {tab === "data" && <section className="admin-panel">
       <h2>データ管理</h2>
       <p className="muted">申請、問い合わせ、希望条件、報告はサーバーのJSONデータファイルにも保存されています。消去後の復元はできません。</p>
-      <div className="admin-actions"><button onClick={exportData}>データを書き出す（JSON）</button><button onClick={() => void resetData()}>サーバーとブラウザーのデータを初期化</button></div>
+      <div className="admin-actions"><button onClick={exportData}>すべてのデータをJSONで出力</button><button onClick={() => exportCsv("properties")}>物件をCSVで出力</button><button onClick={() => exportCsv("inquiries")}>問い合わせをCSVで出力</button><button onClick={() => exportCsv("wishes")}>希望条件をCSVで出力</button><button onClick={() => exportCsv("reports")}>掲載報告をCSVで出力</button><button onClick={() => void resetData()}>サーバーとブラウザーのデータを初期化</button></div>
       <small className="muted">初期化するとサーバー上の利用者データと、このブラウザーのお気に入り・検索・履歴・比較・下書きが消えます。架空の初期サンプルは残ります。</small>
     </section>}
   </div>;
