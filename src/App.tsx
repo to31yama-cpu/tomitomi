@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { makeId, now, persist, SAMPLE_PROPERTIES, type Inquiry, type Property, type Report, type Wish } from "./types";
 import { loadCompare, loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadWishes } from "./storage";
+import { ApiRequestError, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, submitWish as sendWish, updateOwnerProperty } from "./api";
 import { Layout } from "./pages/Layout";
 import { HomePage } from "./pages/HomePage";
 import { ListingsPage } from "./pages/ListingsPage";
 import { DetailPage } from "./pages/DetailPage";
 import { SubmitWizard } from "./pages/SubmitWizard";
 import { WishPage, WishApplicationPage } from "./pages/WishPages";
-import { ContactPage, PropertyQuickInquiry } from "./pages/ContactPage";
+import { ContactPage } from "./pages/ContactPage";
 import { ComparePage } from "./pages/ComparePage";
 import { FavoritesPage } from "./pages/FavoritesPage";
 import { GuidePage, ArticlesPage, FaqPage } from "./pages/GuidePages";
@@ -34,6 +35,18 @@ function App() {
   const [toast, setToast] = useState("");
 
   useEffect(() => { const fn = () => setRoute(window.location.pathname + window.location.search); window.addEventListener("popstate", fn); return () => window.removeEventListener("popstate", fn); }, []);
+  useEffect(() => {
+    let active = true;
+    getPublicProperties().then((remote) => {
+      if (!active) return;
+      const remoteIds = new Set(remote.map((property) => property.id));
+      setProperties((local) => [
+        ...remote,
+        ...local.filter((property) => property.isSample || !remoteIds.has(property.id)),
+      ]);
+    }).catch(() => { /* local demo data remains usable when the API is unavailable */ });
+    return () => { active = false; };
+  }, []);
   useEffect(() => persist("ib-properties-v2", properties), [properties]);
   useEffect(() => persist("ib-inquiries-v2", inquiries), [inquiries]);
   useEffect(() => persist("ib-wishes-v2", wishes), [wishes]);
@@ -53,21 +66,63 @@ function App() {
   });
   const visible = properties.filter((p) => p.status === "public");
   const indicators = makeIndicators(properties);
-  const addProperty = (draft: Record<string, unknown>) => {
-    const id = makeId(); const code = Math.random().toString(36).slice(2, 10).toUpperCase();
+  const addProperty = async (draft: Record<string, unknown>) => {
+    const id = makeId(); const code = Math.random().toString(36).slice(2, 12).toUpperCase();
     const images = Array.isArray(draft.images) ? (draft.images as string[]).map((x) => String(x).trim()).filter(Boolean).slice(0, 6) : [];
-    setProperties((all) => [{ ...(draft as unknown as Property), id, images, availability: "open", status: "pending", isSample: false, editCode: code, createdAt: now(), views: 0 }, ...all]);
-    return { id, code };
+    const localRecord = { ...(draft as unknown as Property), id, images, availability: "open" as const, status: "pending" as const, isSample: false, editCode: code, createdAt: now(), views: 0 };
+    try {
+      const saved = await sendProperty(draft as unknown as import("./types").PropertyDraft);
+      const property = { ...saved.property, editCode: saved.editCode };
+      setProperties((all) => [property, ...all.filter((item) => item.id !== property.id)]);
+      return { id: property.id, code: saved.editCode, storedOnServer: true, error: "" };
+    } catch (error) {
+      setProperties((all) => [localRecord, ...all.filter((item) => item.id !== id)]);
+      return { id, code, storedOnServer: false, error: error instanceof Error ? error.message : "サーバーに接続できませんでした。" };
+    }
   };
-  const updateProperty = (id: string, code: string, data: Partial<Property>) => {
+  const updateProperty = async (id: string, code: string, data: Partial<Property>) => {
     const target = properties.find((p) => p.id === id);
-    if (!target || target.editCode !== code) return false;
-    setProperties((all) => all.map((p) => p.id === id ? { ...p, ...data, availability: data.availability ?? p.availability ?? "open", status: data.status === "withdrawn" ? "withdrawn" : "pending", editCode: code } : p));
-    return true;
+    try {
+      const saved = await updateOwnerProperty(id, code, data, data.status === "withdrawn" ? "withdrawn" : undefined);
+      setProperties((all) => all.map((p) => p.id === id ? { ...p, ...saved, editCode: code } : p));
+      return { ok: true, storedOnServer: true, error: "" };
+    } catch (error) {
+      if (error instanceof ApiRequestError && (error.status !== 404 || !target || target.editCode !== code)) return { ok: false, storedOnServer: false, error: error.message };
+      if (!target || target.editCode !== code) return { ok: false, storedOnServer: false, error: "サーバーに接続できません。掲載者用編集コードを確認してください。" };
+      setProperties((all) => all.map((p) => p.id === id ? { ...p, ...data, availability: data.availability ?? p.availability ?? "open", status: data.status === "withdrawn" ? "withdrawn" : "pending", editCode: code } : p));
+      return { ok: true, storedOnServer: false, error: error instanceof Error ? error.message : "サーバーに接続できませんでした。" };
+    }
   };
-  const addInquiry = (item: Omit<Inquiry, "id" | "status" | "createdAt">) => setInquiries((all) => [{ ...item, id: makeId(), status: "new", createdAt: now() }, ...all]);
-  const addWish = (value: Omit<Wish, "id" | "createdAt" | "status">) => setWishes((all) => [{ ...value, id: makeId(), createdAt: now(), status: "new" }, ...all]);
-  const addReport = (value: Omit<Report, "id" | "createdAt" | "handled">) => setReports((all) => [{ ...value, id: makeId(), createdAt: now(), handled: false }, ...all]);
+  const addInquiry = async (item: Omit<Inquiry, "id" | "status" | "createdAt">) => {
+    try {
+      const record = await sendInquiry(item);
+      setInquiries((all) => [record, ...all.filter((entry) => entry.id !== record.id)]);
+      return { storedOnServer: true, error: "" };
+    } catch (error) {
+      setInquiries((all) => [{ ...item, id: makeId(), status: "new", createdAt: now() }, ...all]);
+      return { storedOnServer: false, error: error instanceof Error ? error.message : "サーバーに接続できませんでした。" };
+    }
+  };
+  const addWish = async (value: Omit<Wish, "id" | "createdAt" | "status">) => {
+    try {
+      const record = await sendWish(value);
+      setWishes((all) => [record, ...all.filter((entry) => entry.id !== record.id)]);
+      return { storedOnServer: true, error: "" };
+    } catch (error) {
+      setWishes((all) => [{ ...value, id: makeId(), createdAt: now(), status: "new" }, ...all]);
+      return { storedOnServer: false, error: error instanceof Error ? error.message : "サーバーに接続できませんでした。" };
+    }
+  };
+  const addReport = async (value: Omit<Report, "id" | "createdAt" | "handled">) => {
+    try {
+      const record = await sendReport(value);
+      setReports((all) => [record, ...all.filter((entry) => entry.id !== record.id)]);
+      return { storedOnServer: true, error: "" };
+    } catch (error) {
+      setReports((all) => [{ ...value, id: makeId(), createdAt: now(), handled: false }, ...all]);
+      return { storedOnServer: false, error: error instanceof Error ? error.message : "サーバーに接続できませんでした。" };
+    }
+  };
 
   const path = route.split("?")[0];
   const search = route.includes("?") ? route.slice(route.indexOf("?")) : "";
@@ -102,3 +157,4 @@ function App() {
 }
 
 export default App;
+

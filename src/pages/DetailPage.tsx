@@ -6,10 +6,13 @@ import { detailCards, mapLink } from "../detailFields";
 
 export function DetailPage({ property, go, properties, favorite, toggleFavorite, compare, toggleCompare, onInquiry, onReport, toast }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
-  compare: string[]; toggleCompare: (id: string) => void; onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => void;
-  onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => void; toast: (value: string) => void;
+  compare: string[]; toggleCompare: (id: string) => void; onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
+  onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void;
 }) {
   const [sent, setSent] = useState(false);
+  const [sentOnServer, setSentOnServer] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [reportMessage, setReportMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportSent, setReportSent] = useState(false);
   const [lightbox, setLightbox] = useState(-1);
@@ -20,7 +23,19 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   useEffect(() => { if (lightbox < 0) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(-1); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [lightbox]);
 
   const similar = properties.filter((p) => p.id !== property.id && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
-  const submit = (e: React.FormEvent) => { e.preventDefault(); if (!acceptingInquiries || !form.name.trim() || (!form.email.trim() && !form.phone.trim()) || !form.message.trim() || !form.consent) return; onInquiry({ propertyId: property.id, propertyTitle: property.title, name: form.name, email: form.email, phone: form.phone, message: form.message, kind: "property" }); setSent(true); };
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!acceptingInquiries || !form.name.trim() || (!form.email.trim() && !form.phone.trim()) || !form.message.trim() || !form.consent) return;
+    setSending(true);
+    try {
+      const result = await onInquiry({ propertyId: property.id, propertyTitle: property.title, name: form.name, email: form.email, phone: form.phone, message: form.message, kind: "property" });
+      setSentOnServer(result.storedOnServer); setReportMessage(result.error); setSent(true);
+    } finally { setSending(false); }
+  };
+  const submitReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const result = await onReport({ propertyId: property.id, ...report });
+    setReportMessage(result.error); setReportSent(true);
+  };
   const share = async () => { const url = window.location.href; try { if (navigator.share) { await navigator.share({ title: property.title, url }); return; } await navigator.clipboard.writeText(url); toast("URLをコピーしました。"); } catch { toast("共有できませんでした。"); } };
   const print = () => window.print();
 
@@ -75,7 +90,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         </section>
         <LegalNotice small/>
         <div className="report-row"><span>掲載情報に不備を見つけましたか？</span><button className="text-link" onClick={() => setReportOpen(!reportOpen)}>掲載内容を報告</button></div>
-        {reportOpen && (reportSent ? <div className="success-box">報告を受け付けました。運営者が確認します。</div> : <form className="detail-card report-form" onSubmit={(e) => { e.preventDefault(); onReport({ propertyId: property.id, ...report }); setReportSent(true); }}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
+        {reportOpen && (reportSent ? <div className="success-box">{reportMessage ? `このブラウザーに保存しました。${reportMessage}` : "掲載報告を受け付け、運営画面に保存しました。"}</div> : <form className="detail-card report-form" onSubmit={submitReport}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
         <div className="detail-actions-row">
           <button className="button button-outline" onClick={() => go("/listings")}>一覧へ戻る　←</button>
           <button className="button button-outline" onClick={print}>印刷する</button>
@@ -86,15 +101,15 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
       <aside className="inquiry-card">
         <div className="inquiry-sticky">
           <span className="kicker">ASK ABOUT THIS HOME</span><h2>掲載者に問い合わせ</h2>
-          <p>この試作では入力内容を現在のブラウザー内に保存します。運営者や掲載者への送信は行いません。</p>
-          {!acceptingInquiries ? <div className="closed-inquiry"><b>現在、新しい問い合わせを受け付けていません。</b><p>受付状況は掲載者の申告によるものです。</p></div> : sent ? <div className="success-box"><b>試作データに保存しました</b><br/>運営画面で内容を確認できます（同じブラウザー内のみ）。</div> : <form onSubmit={submit}>
+          <p>お問い合わせは試作サーバーの運営画面に保存されます。掲載者へのメール通知は行われません。</p>
+          {!acceptingInquiries ? <div className="closed-inquiry"><b>現在、新しい問い合わせを受け付けていません。</b><p>受付状況は掲載者の申告によるものです。</p></div> : sent ? <div className="success-box"><b>{sentOnServer ? "お問い合わせを受け付けました" : "このブラウザーに保存しました"}</b><br/>{sentOnServer ? "運営画面に保存しました。掲載者への通知は行われないため、個人情報や緊急連絡先は送らないでください。" : `サーバーに届いていません。${reportMessage}`}</div> : <form onSubmit={submit}>
             <Field label="お名前" required><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}/></Field>
             <Field label="メールアドレス"><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}/></Field>
             <Field label="電話番号"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}/></Field>
             <Field label="お問い合わせ内容" required><textarea required rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="物件について聞きたいこと"/></Field>
             <Field label="希望区分（参考）"><select defaultValue={property.category}>{Object.entries(CAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-            <label className="consent"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })}/><span>入力内容がこのブラウザー内の試作データに保存されることに同意します。</span></label>
-            <button className="button button-dark button-full" disabled={!form.consent}>試作データに保存する　→</button>
+            <label className="consent"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })}/><span>入力内容と連絡先が試作サーバーに保存され、管理画面で確認されることに同意します。</span></label>
+            <button className="button button-dark button-full" disabled={!form.consent || sending}>{sending ? "送信しています…" : "問い合わせを送信する　→"}</button>
           </form>}
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>
@@ -104,3 +119,4 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
 }
 
 function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>; }
+

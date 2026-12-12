@@ -32,11 +32,11 @@ export function HomePage({ go, properties, favorites, toggleFavorite, indicators
     <section className="category-band"><div className="wrap"><SectionTitle kicker="THREE WAYS TO FIND" title="条件に合わせて、3つの選択肢" text="価格だけではなく、物件の状態や取得後の費用も確認しながらご検討ください。"/><div className="category-grid"><button onClick={() => go("/listings?prefecture=茨城県&category=free")}><span className="category-icon">0</span><b>0円譲渡</b><small>譲渡代金のない物件</small><i>物件を見る →</i></button><button onClick={() => go("/listings?prefecture=茨城県&category=bargain")}><span className="category-icon">¥</span><b>格安売買</b><small>手頃な価格帯の物件</small><i>物件を見る →</i></button><button onClick={() => go("/listings?prefecture=茨城県&category=paid-transfer")}><span className="category-icon">↗</span><b>有償譲渡</b><small>費用負担等の条件がある物件</small><i>物件を見る →</i></button></div></div></section>
     <section className="wrap section-block split-callout">
       <div><div className="kicker">FOR HOME OWNERS</div><h2>使われていない不動産を<br/>次の使い手へ。</h2><p>まずは基本情報を入力。申請内容は運営者が確認してから公開します。所有者確認や書類確認は、本番運用の前に適切な方法を整えます。</p><button className="button button-dark" onClick={() => go("/submit")}>掲載を相談する　→</button></div>
-      <div className="steps-card"><div><span>01</span><b>物件情報を登録</b><small>写真・状態・希望条件を入力</small></div><div><span>02</span><b>運営者が内容を確認</b><small>試作管理画面で承認</small></div><div><span>03</span><b>公開後、問い合わせフォームを表示</b><small>申請はこのブラウザー内にのみ保存</small></div></div>
+      <div className="steps-card"><div><span>01</span><b>物件情報を登録</b><small>写真・状態・希望条件を入力</small></div><div><span>02</span><b>運営者が内容を確認</b><small>試作管理画面で承認</small></div><div><span>03</span><b>公開後、問い合わせフォームを表示</b><small>送信内容は管理画面で確認（メール通知なし）</small></div></div>
     </section>
     <section className="wrap section-block split-callout">
       <div><div className="kicker">FOR FINDERS</div><h2>気になる一軒を、<br/>じっくり探せる。</h2><p>エリアや価格、面積、現況から絞り込み、最大3件の比較もできます。気になる物件はお気に入りに保存しながら検討できます。</p><button className="button button-dark" onClick={() => go("/listings")}>物件を探す　→</button></div>
-      <div className="steps-card"><div><span>01</span><b>エリアと条件で検索</b><small>47都道府県・価格・面積など</small></div><div><span>02</span><b>詳細を確認・比較</b><small>写真・権利・税額の目安もチェック</small></div><div><span>03</span><b>問い合わせ・希望申込</b><small>入力はブラウザー内の試作データに保存（実送信なし）</small></div></div>
+      <div className="steps-card"><div><span>01</span><b>エリアと条件で検索</b><small>47都道府県・価格・面積など</small></div><div><span>02</span><b>詳細を確認・比較</b><small>写真・権利・税額の目安もチェック</small></div><div><span>03</span><b>問い合わせ・希望申込</b><small>試作サーバーに保存し運営者が確認</small></div></div>
     </section>
     <section className="faq-preview"><div className="wrap faq-preview-inner">
       <div><div className="kicker">START HERE</div><h2>初めての方へ</h2><p>0円物件のこと、手続き費用、掲載から問い合わせまでの流れをご案内します。</p><button className="button button-outline" onClick={() => go("/faq")}>よくある質問を見る　→</button></div>
@@ -47,3 +47,4 @@ export function HomePage({ go, properties, favorites, toggleFavorite, indicators
 }
 
 function SampleNote() { return <div className="sample-note"><span>ⓘ</span>掲載例は動作確認用の架空サンプルです。実在の物件・価格・条件ではありません。</div>; }
+

@@ -15,14 +15,15 @@ const DOC_CHECKLIST = [
 ];
 const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
-export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<string, unknown>) => { id: string; code: string }; toast: (value: string) => void }) {
+export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Draft>(() => {
     const saved = loadDraft() as Draft | null;
     return { ...EMPTY_DRAFT, ...(saved || {}), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
   });
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ id: string; code: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; code: string; storedOnServer: boolean; error: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const put = (key: string, value: string | number | string[] | boolean) => setForm((old) => ({ ...old, [key]: value }));
   useEffect(() => { saveDraft(form); }, [form]);
 
@@ -49,11 +50,21 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
   };
   const next = () => { const err = validate(step + 1); if (err) { setError(err); return; } setError(""); saveDraft(form); setStep((s) => Math.min(s + 1, 4)); };
   const back = () => { setError(""); setStep((s) => Math.max(s - 1, 0)); };
-  const submit = () => { const err = validate(4); if (err) { setError(err); return; } const { id, code } = onSubmit(form); clearDraft(); setDone({ id, code }); setStep(4); toast("掲載申請を受け付けました。"); };
+  const submit = async () => {
+    const err = validate(4);
+    if (err) { setError(err); return; }
+    setError(""); setSubmitting(true);
+    try {
+      const result = await onSubmit(form);
+      clearDraft(); setDone(result); setStep(4);
+      toast(result.storedOnServer ? "掲載申請をサーバーに保存しました。" : "このブラウザー内に申請内容を保存しました。");
+    } finally { setSubmitting(false); }
+  };
 
   if (done && step === 4) return <div className="form-card success-page">
     <div className="success-icon">✓</div><h2>掲載申請を受け付けました</h2>
-    <p>物件は確認待ちの試作データとして、このブラウザー内に保存されました。運営者への申請送信は行われません。</p>
+    <p>{done.storedOnServer ? "物件は確認待ちの状態で試作サーバーに保存されました。運営画面から確認できます。メール通知は行われません。" : "サーバーに接続できなかったため、申請内容はこのブラウザー内だけに保存されました。運営者には届いていません。"}</p>
+    {!done.storedOnServer && done.error && <div className="error-box" role="status">{done.error}</div>}
     <div className="edit-code"><small>掲載者用 編集コード（再表示できません）</small><strong>{done.code}</strong><span>このコードで掲載内容を修正できます。安全な場所に保管してください。</span></div>
     <div className="doc-checklist">
       <b>必要書類チェックリスト（本番運用時に想定）</b>
@@ -111,15 +122,15 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
         <div className="confirm-list">
           {Object.entries(form).filter(([k]) => !["consent"].includes(k)).map(([k, v]) => <div key={k}><small>{k}</small><b>{Array.isArray(v) ? v.join(" / ") || "なし" : String(v) === "" ? "なし" : String(v)}</b></div>)}
         </div>
-        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
+        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。入力内容と連絡先が試作サーバーに保存され、管理画面で確認されること、メール通知は行われないこと、運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
       </Section>}
       <div className="wizard-nav">
         {step > 0 && step < 4 && <button className="button button-outline" onClick={back}>← 戻る</button>}
         {step < 3 && <button className="button button-dark" onClick={next}>次へ　→</button>}
-        {step === 3 && <button className="button button-dark" onClick={submit}>掲載申請を試作保存する　→</button>}
+        {step === 3 && <button className="button button-dark" disabled={submitting} onClick={submit}>{submitting ? "保存しています…" : "掲載申請を送信する　→"}</button>}
         {step > 0 && step < 4 && <button className="button button-outline" onClick={() => { saveDraft(form); toast("下書きを保存しました。"); }}>下書き保存</button>}
       </div>
-      <p className="tiny muted">入力内容はこのブラウザー内にのみ保存されます。サーバーへの送信・メール通知・端末間同期はありません。</p>
+      <p className="tiny muted">申請内容は試作サーバーへ送信され、管理者が確認します。連絡はメール等で自動送信されません。サーバーに接続できない場合のみ、このブラウザー内に保存されます。</p>
     </div>
   </div>;
 }
@@ -127,3 +138,4 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return <section><div className="form-section-head"><h2>{title}</h2><p>{subtitle}</p></div>{children}</section>;
 }
+

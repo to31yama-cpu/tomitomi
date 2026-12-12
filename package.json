@@ -4,9 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "node --env-file-if-exists=.env server.mjs",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0",
+    "start": "node --env-file-if-exists=.env server.mjs --production",
+    "preview": "node --env-file-if-exists=.env server.mjs --production",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -20,3 +21,4 @@
     "vite": "7.3.8"
   }
 }
+
