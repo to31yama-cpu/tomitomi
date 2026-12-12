@@ -190,4 +190,14 @@ a { color: inherit; text-decoration: none; }
   .card-top .availability-badge { font-size: 8px; }
   .pagination { flex-wrap: wrap; }
 }
+.image-upload-panel { padding: 12px; margin: -2px 0 15px; border: 1px dashed #cbd3c8; background: #fbfaf6; }
+.image-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.image-upload-button { position: relative; overflow: hidden; cursor: pointer; }
+.image-upload-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.image-upload-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px; }
+.image-upload-preview { min-width: 0; }
+.image-upload-preview img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); background: #eeeee8; }
+.image-upload-preview .button { width: 100%; margin-top: 5px; padding: 7px 4px; font-size: 9px; }
+@media (max-width: 640px) { .image-upload-controls { align-items: flex-start; flex-direction: column; } }
+
 

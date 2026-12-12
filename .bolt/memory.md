@@ -10,7 +10,7 @@
 
 - React, TypeScript, and Vite frontend.
 - Listings, search and filters, details, favorites, comparison, saved searches, recent views, owner submission/editing, buyer wish forms, inquiries, reports, guides, FAQ, legal pages, and a simple moderation screen.
-- A same-origin Node.js server stores listing submissions, inquiries, buyer wishes, and reports in `data/marketplace.json`; the admin screen can review these records. Favorites, saved searches, recent views, comparisons, and drafts use browser localStorage. There is no account system or email delivery.
+- A same-origin Node.js server stores listing submissions, inquiries, buyer wishes, and reports in `data/marketplace.json`; uploaded JPEG, PNG, and WebP photos live in a sibling `uploads` folder. The admin screen can review records. Favorites, saved searches, recent views, comparisons, and drafts use browser localStorage. There is no account system or email delivery.
 - `pnpm dev` starts the combined Vite/API server on port 3000. Development admin password defaults to `demo-admin`; production mode requires `ADMIN_PASSWORD`. `DATA_FILE` can set the JSON store path.
 - Seed listings are fictitious samples and must stay clearly identified as such.
 

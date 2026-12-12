@@ -27,6 +27,15 @@ export async function getPublicProperties(): Promise<Property[]> {
   return result.properties;
 }
 
+export async function uploadPropertyImage(file: File): Promise<string> {
+  const result = await request<{ url: string }>("/api/uploads", {
+    method: "POST",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  return result.url;
+}
+
 export async function createProperty(value: PropertyDraft): Promise<{ property: Property; editCode: string }> {
   const result = await request<{ property: Property; editCode: string }>("/api/properties", { method: "POST", body: JSON.stringify(value) });
   return result;

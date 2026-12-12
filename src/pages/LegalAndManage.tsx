@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { PREFECTURES, type Availability, type Category, type Property } from "../types";
+import { isAllowedImageReference, PREFECTURES, type Availability, type Category, type Property } from "../types";
 import { Field, LegalNotice, PageIntro, StatusBadge } from "../ui";
 import { ApiRequestError, verifyOwnerProperty } from "../api";
+import { ImageUploadField } from "../ImageUploadField";
 
 export function LegalPage({ kind }: { kind: string }) {
   const page = kind === "/terms"
-    ? { title: "利用規約", intro: "本規約は、いばらき空き家つなぎの試作サービスの利用条件を定めます。", blocks: [["サービス内容", "本サービスは、空き家・土地の情報掲載とフォームの動作確認を行う試作です。フォーム送信時は入力内容が試作サーバーのデータファイルに保存され、運営画面で確認されます。メール通知や掲載者への自動送信はありません。"], ["当事者間の取引", "運営者は宅地建物取引業者ではなく、媒介・代理・交渉・契約締結を行いません。掲載情報や権利・現地の状態を保証しません。"], ["利用者の責任", "掲載者は適法かつ正確な情報の提供に努め、検討者は現地・権利・法令・費用を確認してください。"]] }
+    ? { title: "利用規約", intro: "本規約は、いばらき空き家つなぎの試作サービスの利用条件を定めます。", blocks: [["サービス内容", "本サービスは、空き家・土地の情報掲載とフォームの動作確認を行う試作です。フォーム送信時は入力内容が試作サーバーのデータファイルに保存され、運営画面で確認されます。アップロードした写真はサーバーに保存され、掲載が公開されると閲覧者にも表示されます。メール通知や掲載者への自動送信はありません。"], ["当事者間の取引", "運営者は宅地建物取引業者ではなく、媒介・代理・交渉・契約締結を行いません。掲載情報や権利・現地の状態を保証しません。"], ["利用者の責任", "掲載者は適法かつ正確な情報の提供に努め、検討者は現地・権利・法令・費用を確認してください。"]] }
     : kind === "/privacy"
-      ? { title: "個人情報の取扱い", intro: "このページは試作サービス用の方針案です。実在の個人情報を入力しないでください。", blocks: [["取得する情報", "掲載申請、希望登録、お問い合わせフォームに入力されたお名前、連絡先、メッセージ等を取得します。"], ["利用目的", "試作データの保存・表示・運営者による受付確認に使用します。掲載者への自動通知やメール配信には使用しません。"], ["保存・管理", "フォーム送信時は入力内容を試作サーバーのJSONデータファイルに保存し、管理画面から確認・書き出し・初期化できます。開発用管理パスワードは公開環境で使用しないでください。試作環境の保存期間やバックアップは整備されていません。本番では保存期間、管理方法、委託先、開示・削除の手続き、漏えい時の対応を定め、専門家の確認を受けてください。"]] }
+      ? { title: "個人情報の取扱い", intro: "このページは試作サービス用の方針案です。実在の個人情報を入力しないでください。", blocks: [["取得する情報", "掲載申請、希望登録、お問い合わせフォームに入力されたお名前、連絡先、メッセージ等と、掲載者がアップロードした写真を取得します。"], ["利用目的", "試作データの保存・表示・運営者による受付確認に使用します。掲載者への自動通知やメール配信には使用しません。"], ["保存・管理", "フォーム送信時は入力内容を試作サーバーのJSONデータファイルに保存し、写真は同じサーバーの画像フォルダーに保存します。管理画面からデータを確認・書き出し・初期化できます。開発用管理パスワードは公開環境で使用しないでください。試作環境の保存期間やバックアップは整備されていません。本番では保存期間、管理方法、委託先、開示・削除の手続き、漏えい時の対応を定め、専門家の確認を受けてください。"]] }
       : { title: "免責事項", intro: "本サービスは企画・動作確認を目的とした試作版です。", blocks: [["情報の正確性", "掲載情報は架空サンプルまたは入力内容です。正確性、完全性、最新性を保証しません。"], ["取引・専門的判断", "運営者は取引の媒介、代理、交渉、契約締結、権利確認、法的・税務的助言を行いません。"], ["試作の制限", "実際の取引判断や個人情報の入力に使用しないでください。本番運用の前に専門家による確認が必要です。"]] };
   return <div className="wrap page-wrap narrow"><PageIntro kicker="INFORMATION" title={page.title} text={page.intro}/><div className="demo-warning legal-warning"><b>暫定文面</b><span>試作版の仮ページです。本番運用前に専門家による確認・修正が必要です。</span></div><div className="legal-content">{page.blocks.map((b) => <section key={b[0]}><h2>{b[0]}</h2><p>{b[1]}</p></section>)}</div><LegalNotice/></div>;
 }
 
 export function SimplePage({ go, title, text }: { go: (to: string) => void; title: string; text: string }) { return <div className="wrap page-wrap narrow empty-page"><div className="empty-state"><span>⌂</span><h1>{title}</h1><p>{text}</p><button className="button button-dark" onClick={() => go("/")}>トップページへ　→</button></div></div>; }
 
-export function ManagePage({ id, properties, updateProperty, toast }: { id: string; properties: Property[]; updateProperty: (id: string, code: string, data: Partial<Property>) => Promise<{ ok: boolean; storedOnServer: boolean; error: string }>; toast: (value: string) => void }) {
+export function ManagePage({ id, properties, updateProperty, onUploadImage, toast }: { id: string; properties: Property[]; updateProperty: (id: string, code: string, data: Partial<Property>) => Promise<{ ok: boolean; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const localProperty = properties.find((p) => p.id === id);
   const [code, setCode] = useState("");
   const [managedProperty, setManagedProperty] = useState<Property | null>(null);
@@ -62,14 +63,14 @@ export function ManagePage({ id, properties, updateProperty, toast }: { id: stri
           <div className="status-line">現在の状態： <StatusBadge status={property.status}/></div>
           {saved && <div className="success-box">変更を保存しました。運営者の確認が終わるまで、公開が一時停止されます。</div>}
           {error && <div className="error-box" role="alert">{error}</div>}
-          <ListingFieldsEdit key={property.id + "-edit"} initial={property} saving={saving} onSave={(data) => void save(data)}/>
+          <ListingFieldsEdit key={property.id + "-edit"} initial={property} saving={saving} onSave={(data) => void save(data)} onUploadImage={onUploadImage}/>
           <div className="withdraw-box"><b>掲載を取り下げる</b><p>掲載中の物件を非公開にします。あとから編集コードを使って再申請できます。</p><button className="button button-outline" disabled={saving} onClick={() => void save({ status: "withdrawn" })}>掲載を取り下げる</button></div>
         </>}
       </>}
   </div>;
 }
 
-function ListingFieldsEdit({ initial, onSave, saving }: { initial: Property; onSave: (value: Partial<Property>) => void; saving: boolean }) {
+function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial: Property; onSave: (value: Partial<Property>) => void; onUploadImage: (file: File) => Promise<string>; saving: boolean }) {
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     title: initial.title, prefecture: initial.prefecture, municipality: initial.municipality,
@@ -88,7 +89,7 @@ function ListingFieldsEdit({ initial, onSave, saving }: { initial: Property; onS
     if (form.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) { setError("メールアドレスの形式を確認してください。"); return; }
     const images = form.images.map((x) => x.trim()).filter(Boolean);
     if (images.length > 6) { setError("写真URLは6件までです。"); return; }
-    if (images.some((src) => { try { return !["https:", "http:"].includes(new URL(src).protocol); } catch { return true; } })) { setError("写真URLの形式を確認してください。"); return; }
+    if (images.some((src) => !isAllowedImageReference(src))) { setError("写真URLはhttps://から始まるURLか、アップロード済みの画像を指定してください。"); return; }
     setError("");
     onSave({ ...form, price: form.category === "free" ? 0 : form.price, images });
   };
@@ -123,7 +124,7 @@ function ListingFieldsEdit({ initial, onSave, saving }: { initial: Property; onS
       <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
       <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}/></Field></div>
       <div className="span-two"><Field label="告知事項"><textarea rows={2} value={form.disclosure} onChange={(e) => setForm({ ...form, disclosure: e.target.value })}/></Field></div>
-      <div className="span-two"><Field label="写真URL（1行に1つ、最大6件）"><textarea rows={3} value={form.images.join("\n")} onChange={(e) => setForm({ ...form, images: e.target.value.split("\n") })}/></Field></div>
+      <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={form.images.filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => setForm({ ...form, images: [...form.images.filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")] })} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images} onChange={(images) => setForm({ ...form, images })} onUpload={onUploadImage} disabled={saving}/></div>
     </div>
     <button className="button button-dark" disabled={saving} onClick={save}>{saving ? "保存しています…" : "変更を保存する　→"}</button>
     <p className="tiny muted">変更後は運営者の確認待ちになり、確認後に公開へ戻せます。</p>

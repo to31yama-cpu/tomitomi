@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { makeId, now, persist, SAMPLE_PROPERTIES, type Inquiry, type Property, type Report, type Wish } from "./types";
 import { loadCompare, loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadWishes } from "./storage";
-import { ApiRequestError, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, submitWish as sendWish, updateOwnerProperty } from "./api";
+import { ApiRequestError, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, submitWish as sendWish, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "./api";
 import { Layout } from "./pages/Layout";
 import { HomePage } from "./pages/HomePage";
 import { ListingsPage } from "./pages/ListingsPage";
@@ -64,6 +64,7 @@ function App() {
     if (all.length >= 3) { setToast("比較は最大3件までです。"); return all; }
     return [...all, id];
   });
+  const uploadImage = (file: File) => sendPropertyImage(file);
   const visible = properties.filter((p) => p.status === "public");
   const indicators = makeIndicators(properties);
   const addProperty = async (draft: Record<string, unknown>) => {
@@ -140,8 +141,8 @@ function App() {
   else if (path.startsWith("/properties/")) content = detail
     ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} compare={compare} toggleCompare={toggleCompare} onInquiry={addInquiry} onReport={addReport} toast={setToast}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
-  else if (path === "/submit") content = <div className="wrap page-wrap narrow"><div className="breadcrumb">ホーム　/　物件を掲載する</div><PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="段階式フォームで物件情報をご登録ください。運営者が内容を確認してから公開します。"/><SubmitWizard onSubmit={addProperty} toast={setToast}/></div>;
-  else if (path.startsWith("/manage/")) content = <ManagePage id={decodeURIComponent(path.slice(7))} properties={properties} updateProperty={updateProperty} toast={setToast}/>;
+  else if (path === "/submit") content = <div className="wrap page-wrap narrow"><div className="breadcrumb">ホーム　/　物件を掲載する</div><PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="段階式フォームで物件情報をご登録ください。運営者が内容を確認してから公開します。"/><SubmitWizard onSubmit={addProperty} onUploadImage={uploadImage} toast={setToast}/></div>;
+  else if (path.startsWith("/manage/")) content = <ManagePage id={decodeURIComponent(path.slice(7))} properties={properties} updateProperty={updateProperty} onUploadImage={uploadImage} toast={setToast}/>;
   else if (path === "/wish") content = <WishPage onSubmit={addWish} toast={setToast}/>;
   else if (path === "/wish-application") content = <WishApplicationPage onSubmit={addWish} toast={setToast}/>;
   else if (path === "/favorites") content = <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={savedSearches} recent={recent}/>;

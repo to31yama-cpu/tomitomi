@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { access, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
@@ -10,11 +10,14 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const production = process.argv.includes("--production") || process.env.NODE_ENV === "production";
 const port = Number.parseInt(process.env.PORT || "3000", 10) || 3000;
 const dataFile = path.resolve(process.env.DATA_FILE || path.join(root, "data", "marketplace.json"));
+const uploadsDirectory = path.join(path.dirname(dataFile), "uploads");
 const distDirectory = path.join(root, "dist");
 const allowedCategories = new Set(["free", "bargain", "paid-transfer"]);
 const allowedAvailability = new Set(["open", "paused", "closed"]);
 const allowedInquiryStatus = new Set(["new", "in-progress", "closed"]);
 const maxBodyBytes = 512 * 1024;
+const maxImageBytes = 3 * 1024 * 1024;
+const uploadedImagePattern = /^\/api\/uploads\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/;
 const tokenLifetimeMs = 8 * 60 * 60 * 1000;
 const adminPassword = process.env.ADMIN_PASSWORD?.trim() || (production ? "" : "demo-admin");
 const adminTokens = new Map();
@@ -42,6 +45,23 @@ async function loadStore() {
 
 let store = await loadStore();
 let changeQueue = Promise.resolve();
+
+async function cleanupOrphanUploads(candidateUrls) {
+  let urls = candidateUrls;
+  if (!urls) {
+    let names;
+    try { names = await readdir(uploadsDirectory); }
+    catch (error) { if (error?.code === "ENOENT") return; throw error; }
+    urls = names.map((name) => `/api/uploads/${name}`);
+  }
+  const referenced = new Set(store.properties.flatMap((property) => Array.isArray(property.images) ? property.images : []));
+  for (const url of urls) {
+    const match = uploadedImagePattern.exec(url);
+    if (!match || referenced.has(url)) continue;
+    try { await unlink(path.join(uploadsDirectory, match[1])); }
+    catch (error) { if (error?.code !== "ENOENT") console.warn("Unable to remove an unused uploaded image:", error?.message || error); }
+  }
+}
 
 async function persistSnapshot(snapshot) {
   await mkdir(path.dirname(dataFile), { recursive: true });
@@ -76,6 +96,7 @@ function cleanText(value, limit = 1000) {
 function cleanImages(value) {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 6).map((image) => cleanText(image, 2000)).filter((image) => {
+    if (uploadedImagePattern.test(image)) return true;
     try { return new URL(image).protocol === "https:"; } catch { return false; }
   });
 }
@@ -152,17 +173,30 @@ function sameOrigin(request) {
   try { return new URL(origin).host === request.headers.host; } catch { return false; }
 }
 
-async function readJson(request) {
+async function readBuffer(request, limit = maxBodyBytes) {
   let bytes = 0;
   const chunks = [];
   for await (const chunk of request) {
     bytes += chunk.length;
-    if (bytes > maxBodyBytes) throw Object.assign(new Error("送信内容が大きすぎます。"), { status: 413 });
+    if (bytes > limit) throw Object.assign(new Error("送信内容が大きすぎます。"), { status: 413 });
     chunks.push(chunk);
   }
-  if (bytes === 0) return {};
-  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  return Buffer.concat(chunks);
+}
+
+async function readJson(request, limit = maxBodyBytes) {
+  const body = await readBuffer(request, limit);
+  if (body.length === 0) return {};
+  try { return JSON.parse(body.toString("utf8")); }
   catch { throw Object.assign(new Error("JSON形式の送信内容を読み取れませんでした。"), { status: 400 }); }
+}
+
+function imageFileType(header, data) {
+  const type = String(header || "").split(";")[0].trim().toLowerCase();
+  if (type === "image/jpeg" && data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return { extension: "jpg", contentType: type };
+  if (type === "image/png" && data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { extension: "png", contentType: type };
+  if (type === "image/webp" && data.length >= 12 && data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP") return { extension: "webp", contentType: type };
+  throw Object.assign(new Error("JPEG・PNG・WebPの画像ファイルを選んでください。"), { status: 415 });
 }
 
 function tokenFor(request) {
@@ -194,6 +228,28 @@ async function handleApi(request, response, url) {
     const properties = store.properties.filter((property) => property.status === "public").map(publicProperty);
     return sendJson(response, 200, { properties });
   }
+  const uploadedImageMatch = pathname.match(/^\/api\/uploads\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/);
+  if (uploadedImageMatch && method === "GET") {
+    const fileName = uploadedImageMatch[1];
+    const filePath = path.join(uploadsDirectory, fileName);
+    try { await access(filePath); }
+    catch { return sendJson(response, 404, { error: "画像が見つかりません。" }); }
+    const type = fileName.endsWith(".jpg") ? "image/jpeg" : fileName.endsWith(".png") ? "image/png" : "image/webp";
+    response.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+    createReadStream(filePath).pipe(response);
+    return;
+  }
+  if (pathname === "/api/uploads" && method === "POST") {
+    const ip = request.socket.remoteAddress || "unknown";
+    if (!allowRequest(`image-upload:${ip}`, 12, 15 * 60 * 1000)) return sendJson(response, 429, { error: "画像の送信回数が多すぎます。15分後にもう一度お試しください。" });
+    const data = await readBuffer(request, maxImageBytes);
+    if (data.length === 0) return sendJson(response, 400, { error: "画像ファイルを選んでください。" });
+    const fileType = imageFileType(request.headers["content-type"], data);
+    const fileName = `${randomUUID()}.${fileType.extension}`;
+    await mkdir(uploadsDirectory, { recursive: true });
+    await writeFile(path.join(uploadsDirectory, fileName), data, { flag: "wx", mode: 0o600 });
+    return sendJson(response, 201, { url: `/api/uploads/${fileName}` });
+  }
   if (pathname === "/api/admin/login" && method === "POST") {
     const ip = request.socket.remoteAddress || "unknown";
     if (!allowRequest(`login:${ip}`, 8, 15 * 60 * 1000)) return sendJson(response, 429, { error: "ログイン試行が多すぎます。15分後にもう一度お試しください。" });
@@ -223,6 +279,7 @@ async function handleApi(request, response, url) {
   }
   if (pathname === "/api/admin/reset" && method === "POST") {
     await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; });
+    await cleanupOrphanUploads();
     return sendJson(response, 200, { ok: true });
   }
   if (pathname === "/api/properties" && method === "POST") {
@@ -294,6 +351,7 @@ async function handleApi(request, response, url) {
       next.properties[index] = { ...current, ...updates, status };
       return next.properties[index];
     });
+    await cleanupOrphanUploads(existing.images || []);
     return sendJson(response, 200, { property: adminProperty(updated) });
   }
   const propertyAdminMatch = pathname.match(/^\/api\/admin\/properties\/([^/]+)$/);
@@ -315,6 +373,7 @@ async function handleApi(request, response, url) {
       const index = next.properties.findIndex((entry) => entry.id === id);
       return index >= 0 ? next.properties.splice(index, 1)[0] : null;
     });
+    if (removed) await cleanupOrphanUploads(removed.images || []);
     return removed ? sendJson(response, 200, { ok: true }) : sendJson(response, 404, { error: "物件が見つかりません。" });
   }
   const adminStatusMatch = pathname.match(/^\/api\/admin\/(inquiries|wishes|reports)\/([^/]+)$/);

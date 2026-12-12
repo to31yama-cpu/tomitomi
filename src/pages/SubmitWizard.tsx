@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { PREFECTURES } from "../types";
 import { Field, Link } from "../ui";
 import { clearDraft, loadDraft, saveDraft } from "../storage";
+import { isAllowedImageReference } from "../types";
+import { ImageUploadField } from "../ImageUploadField";
 
 type Draft = Record<string, string | number | string[] | boolean>;
 
@@ -15,7 +17,7 @@ const DOC_CHECKLIST = [
 ];
 const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
-export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; toast: (value: string) => void }) {
+export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Draft>(() => {
     const saved = loadDraft() as Draft | null;
@@ -43,7 +45,7 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
     if (target >= 3) {
       const images = Array.isArray(form.images) ? form.images.map((x) => String(x).trim()).filter(Boolean) : [];
       if (images.length > 6) return "写真URLは6件まで登録できます。";
-      if (images.some((src) => { try { return new URL(src).protocol !== "https:"; } catch { return true; } })) return "写真URLはhttps://から始まる正しいURLを入力してください。";
+      if (images.some((src) => !isAllowedImageReference(src))) return "写真URLはhttps://から始まるURLか、アップロード済みの画像を指定してください。";
     }
     if (target >= 4 && !form.consent) return "同意にチェックを入れてください。";
     return "";
@@ -115,14 +117,14 @@ export function SubmitWizard({ onSubmit, toast }: { onSubmit: (value: Record<str
           <Field label="権利に関する情報"><input value={String(form.rights)} onChange={(e) => put("rights", e.target.value)} placeholder="例：単独名義（サンプル）"/></Field>
           <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={String(form.notes)} onChange={(e) => put("notes", e.target.value)}/></Field></div>
           <div className="span-two"><Field label="告知事項"><textarea rows={2} value={String(form.disclosure)} onChange={(e) => put("disclosure", e.target.value)}/></Field></div>
-          <div className="span-two"><Field label="写真URL（1行に1つ、最大6件）"><textarea rows={3} value={(form.images as string[]).join("\n")} onChange={(e) => put("images", e.target.value.split("\n"))} placeholder="https://example.com/photo.jpg"/></Field></div>
+          <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={(form.images as string[]).filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => put("images", [...(form.images as string[]).filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")])} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images as string[]} onChange={(images) => put("images", images)} onUpload={onUploadImage}/></div>
         </div>
       </Section>}
       {step === 3 && <Section title="内容確認" subtitle="入力内容をご確認ください。">
         <div className="confirm-list">
           {Object.entries(form).filter(([k]) => !["consent"].includes(k)).map(([k, v]) => <div key={k}><small>{k}</small><b>{Array.isArray(v) ? v.join(" / ") || "なし" : String(v) === "" ? "なし" : String(v)}</b></div>)}
         </div>
-        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。入力内容と連絡先が試作サーバーに保存され、管理画面で確認されること、メール通知は行われないこと、運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
+        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。入力内容と写真が試作サーバーに保存され、掲載公開後は写真が閲覧者に表示されること、メール通知は行われないこと、運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
       </Section>}
       <div className="wizard-nav">
         {step > 0 && step < 4 && <button className="button button-outline" onClick={back}>← 戻る</button>}
