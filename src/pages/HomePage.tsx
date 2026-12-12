@@ -12,6 +12,15 @@ export function HomePage({ go, properties, favorites, toggleFavorite, indicators
   const [keyword, setKeyword] = useState("");
   const search = (e: React.FormEvent) => { e.preventDefault(); const q = new URLSearchParams(); if (prefecture) q.set("prefecture", prefecture); if (category) q.set("category", category); if (keyword) q.set("keyword", keyword); go("/listings?" + q.toString()); };
   const latest = [...properties].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
+  const areaCounts = Array.from(properties.reduce((areas, property) => {
+    const key = `${property.prefecture}:${property.municipality}`;
+    const area = areas.get(key) ?? { prefecture: property.prefecture, municipality: property.municipality, count: 0 };
+    area.count += 1;
+    areas.set(key, area);
+    return areas;
+  }, new Map<string, { prefecture: string; municipality: string; count: number }>()).values())
+    .sort((a, b) => Number(b.prefecture === "茨城県") - Number(a.prefecture === "茨城県") || b.count - a.count || a.municipality.localeCompare(b.municipality, "ja"))
+    .slice(0, 12);
   return <>
     <section className="hero"><div className="wrap hero-grid">
       <div className="hero-copy"><span className="eyebrow-pill">IBARAKI · VACANT HOME MARKETPLACE</span><h1>空き家に、<br/><em>次の物語</em>を。</h1><p>手放したい人と、活かしたい人をつなぐ。<br/>0円譲渡から格安売買まで、地域の空き家を探せる試作サイトです。</p><div className="hero-actions"><button className="button button-dark" onClick={() => go("/listings")}>物件を探す　→</button><button className="button button-outline" onClick={() => go("/submit")}>物件を掲載する</button></div><div className="hero-trust"><span>✓ 茨城県からスタート</span><span>✓ 全国47都道府県に対応</span><span>✓ サンプル掲載を明示</span></div></div>
@@ -30,6 +39,11 @@ export function HomePage({ go, properties, favorites, toggleFavorite, indicators
       <div className="indicator-grid">{indicators.map((i) => <div key={i.label} className="indicator-card"><b>{i.value}</b><span>{i.label}</span><small>{i.note}</small></div>)}</div>
     </section>
     <section className="category-band"><div className="wrap"><SectionTitle kicker="THREE WAYS TO FIND" title="条件に合わせて、3つの選択肢" text="価格だけではなく、物件の状態や取得後の費用も確認しながらご検討ください。"/><div className="category-grid"><button onClick={() => go("/listings?prefecture=茨城県&category=free")}><span className="category-icon">0</span><b>0円譲渡</b><small>譲渡代金のない物件</small><i>物件を見る →</i></button><button onClick={() => go("/listings?prefecture=茨城県&category=bargain")}><span className="category-icon">¥</span><b>格安売買</b><small>手頃な価格帯の物件</small><i>物件を見る →</i></button><button onClick={() => go("/listings?prefecture=茨城県&category=paid-transfer")}><span className="category-icon">↗</span><b>有償譲渡</b><small>費用負担等の条件がある物件</small><i>物件を見る →</i></button></div></div></section>
+    <section className="wrap section-block area-section">
+      <div className="section-head"><SectionTitle kicker="BROWSE BY AREA" title="地域から探す" text="掲載情報のある市町村に絞り込めます。茨城県のエリアを先に表示しています。"/><button className="text-link" onClick={() => go("/listings?prefecture=茨城県")}>茨城県の物件をすべて見る　→</button></div>
+      <p className="area-note">サンプル掲載を含む試作データの地域です。実在の募集状況を示すものではありません。</p>
+      {areaCounts.length ? <div className="area-quick-links">{areaCounts.map((area) => <button key={`${area.prefecture}:${area.municipality}`} onClick={() => { const q = new URLSearchParams({ prefecture: area.prefecture, municipality: area.municipality }); go("/listings?" + q.toString()); }}><span>{area.municipality}</span><small>{area.prefecture} · {area.count}件</small></button>)}</div> : <div className="empty-state compact-empty">公開中の掲載例があると、地域別リンクが表示されます。</div>}
+    </section>
     <section className="wrap section-block split-callout">
       <div><div className="kicker">FOR HOME OWNERS</div><h2>使われていない不動産を<br/>次の使い手へ。</h2><p>まずは基本情報を入力。申請内容は運営者が確認してから公開します。所有者確認や書類確認は、本番運用の前に適切な方法を整えます。</p><button className="button button-dark" onClick={() => go("/submit")}>掲載を相談する　→</button></div>
       <div className="steps-card"><div><span>01</span><b>物件情報を登録</b><small>写真・状態・希望条件を入力</small></div><div><span>02</span><b>運営者が内容を確認</b><small>試作管理画面で承認</small></div><div><span>03</span><b>公開後、問い合わせフォームを表示</b><small>送信内容は管理画面で確認（メール通知なし）</small></div></div>

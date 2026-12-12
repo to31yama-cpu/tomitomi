@@ -199,5 +199,7 @@ a { color: inherit; text-decoration: none; }
 .image-upload-preview img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); background: #eeeee8; }
 .image-upload-preview .button { width: 100%; margin-top: 5px; padding: 7px 4px; font-size: 9px; }
 @media (max-width: 640px) { .image-upload-controls { align-items: flex-start; flex-direction: column; } }
+.area-section { padding-top: 52px; }.area-note { margin: -9px 0 17px; color: var(--muted); font-size: 10px; }.area-quick-links { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }.area-quick-links button { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); background: var(--paper); text-align: left; transition: .18s; }.area-quick-links button:hover { border-color: #9cae9c; transform: translateY(-2px); }.area-quick-links button span { color: var(--green); font: 600 14px var(--serif); }.area-quick-links button small { color: var(--muted); font-size: 9px; }
+@media (max-width: 760px) { .area-quick-links { grid-template-columns: repeat(2,1fr); } }
 
 
