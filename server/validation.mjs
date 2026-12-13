@@ -5,10 +5,13 @@ import { httpError } from "./http.mjs";
 
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-/** 文字列以外は空文字にし、制御文字を除いて前後の空白を削り、上限文字数で切る。 */
+/**
+ * 文字列以外は空文字にし、制御文字と文字の向きを入れ替える特殊文字（なりすまし表示に使われる）を除いて、
+ * 前後の空白を削り、上限文字数で切る。
+ */
 export function cleanText(value, limit = 1000) {
   if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, limit);
+  return value.normalize("NFC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/g, "").trim().slice(0, limit);
 }
 
 /** 写真は最大6枚。自サーバーのアップロード画像か https のURLだけを残す。 */
@@ -108,12 +111,12 @@ export function propertyInput(input, existing = {}) {
 
 /** 一般公開用：掲載者の連絡先と編集コード関連の値を外す。 */
 export function publicProperty(property) {
-  const { editCodeHash, editCodeSalt, contactName, contactEmail, contactPhone, ...rest } = withSpecialNotes(property);
+  const { editCodeHash, editCodeSalt, editCodeAlgorithm, contactName, contactEmail, contactPhone, ...rest } = withSpecialNotes(property);
   return { ...rest, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
 }
 
 /** 運営者・掲載者本人用：編集コード関連の値だけ外す。 */
 export function adminProperty(property) {
-  const { editCodeHash, editCodeSalt, ...rest } = withSpecialNotes(property);
+  const { editCodeHash, editCodeSalt, editCodeAlgorithm, ...rest } = withSpecialNotes(property);
   return { ...rest, editCode: "" };
 }

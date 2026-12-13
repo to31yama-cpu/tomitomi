@@ -37,3 +37,8 @@ export type Filters = {
   /** Comma-separated allowlisted special-note tag ids; a listing must have every selected tag. */
   tags: string;
 };
+
+/** トーク（マッチした掲載者と申請者のやり取り）。 */
+export type ChatRole = "owner" | "requester";
+export type ChatMessage = { id: string; sender: ChatRole; text: string; createdAt: string };
+export type ChatSession = { token: string; expiresAt: number; role: ChatRole; propertyTitle: string; counterpartName: string };

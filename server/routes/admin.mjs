@@ -35,7 +35,7 @@ export const adminRoutes = [
   } },
 
   { method: "POST", path: "/api/admin/reset", handler: async ({ response }) => {
-    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.contactRequests = []; });
+    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.contactRequests = []; next.chatMessages = []; });
     await cleanupOrphanUploads();
     return sendJson(response, 200, { ok: true });
   } },
@@ -57,7 +57,12 @@ export const adminRoutes = [
     const id = decodeURIComponent(params[1]);
     const removed = await changeStore((next) => {
       const index = next.properties.findIndex((entry) => entry.id === id);
-      return index >= 0 ? next.properties.splice(index, 1)[0] : null;
+      if (index < 0) return null;
+      // 物件を消すときは、その物件への連絡先開示申請とトークも一緒に消す（個人情報を残さない）。
+      const requestIds = new Set((next.contactRequests || []).filter((entry) => entry.propertyId === id).map((entry) => entry.id));
+      next.contactRequests = (next.contactRequests || []).filter((entry) => !requestIds.has(entry.id));
+      next.chatMessages = (next.chatMessages || []).filter((entry) => !requestIds.has(entry.requestId));
+      return next.properties.splice(index, 1)[0];
     });
     if (removed) await cleanupOrphanUploads(removed.images || []);
     return removed ? sendJson(response, 200, { ok: true }) : sendJson(response, 404, { error: "物件が見つかりません。" });

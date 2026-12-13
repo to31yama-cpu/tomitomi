@@ -3,6 +3,7 @@ import type { OwnerContactRequest, Property } from "../domain/types";
 import { Breadcrumbs, Field, LegalNotice, PageIntro, StatusBadge } from "../components/ui";
 import { ApiRequestError, decideOwnerContactRequest, listOwnerContactRequests, verifyOwnerProperty } from "../lib/api";
 import { ListingFieldsEdit } from "../components/ListingFieldsEdit";
+import { ChatPanel } from "../components/ChatPanel";
 
 export function ManagePage({ id, properties, updateProperty, onUploadImage, toast }: { id: string; properties: Property[]; updateProperty: (id: string, code: string, data: Partial<Property>) => Promise<{ ok: boolean; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const localProperty = properties.find((p) => p.id === id);
@@ -14,6 +15,7 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
   const [error, setError] = useState("");
   const [contactRequests, setContactRequests] = useState<OwnerContactRequest[] | null>(null);
   const [decidingId, setDecidingId] = useState("");
+  const [chatWith, setChatWith] = useState("");
   const property = managedProperty || localProperty;
 
   const loadContactRequests = async (editCode: string) => {
@@ -71,13 +73,14 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
           {saved && <div className="success-box">変更を保存しました。運営者の確認が終わるまで、公開が一時停止されます。</div>}
           {error && <div className="error-box" role="alert">{error}</div>}
           <section className="form-card contact-requests">
-            <div className="form-section-head"><h2>連絡先開示の申請</h2><p>承認すると、あなたの連絡先が申請者に開示され、申請者の連絡先もここに表示されます。承認前は申請者の連絡先は表示されません。連絡は当事者間で直接行ってください。</p></div>
+            <div className="form-section-head"><h2>連絡先開示の申請</h2><p>承認すると、あなたの連絡先が申請者に開示され、申請者の連絡先もここに表示されます。承認前は申請者の連絡先は表示されません。承認した相手とは、ここからトークもできます。連絡は当事者間で直接行ってください。</p></div>
             {contactRequests === null ? <p className="muted">申請を読み込んでいます…</p>
               : contactRequests.length === 0 ? <p className="muted">まだ申請はありません。申請があるとここに表示されます（メール通知はありません）。</p>
               : <ul className="contact-request-list">{contactRequests.map((entry) => <li key={entry.id} className="contact-request-item">
                   <div className="contact-request-head"><b>{entry.name}さん</b><span className={`contact-status is-${entry.status}`}>{entry.status === "pending" ? "承認待ち" : entry.status === "approved" ? "開示済み" : "見送り"}</span></div>
                   <p>目的：{entry.purpose}　·　時期：{entry.timing}　·　{new Date(entry.createdAt).toLocaleDateString("ja-JP")}申請</p>
                   {entry.status === "approved" && <p className="contact-request-contact">{entry.email && <>メール：<a href={`mailto:${entry.email}`}>{entry.email}</a><br/></>}{entry.phone && <>電話：<a href={`tel:${entry.phone.replace(/[^0-9+]/g, "")}`}>{entry.phone}</a></>}</p>}
+                  {entry.status === "approved" && <div className="chat-toggle"><button className="button button-outline" onClick={() => setChatWith((current) => current === entry.id ? "" : entry.id)} aria-expanded={chatWith === entry.id}>{chatWith === entry.id ? "トークを閉じる" : "💬 トークする"}</button>{chatWith === entry.id && <ChatPanel requestId={entry.id} role="owner" code={code.toUpperCase()}/>}</div>}
                   {entry.status === "pending" && <div className="contact-request-actions">
                     <button className="button button-dark" disabled={decidingId === entry.id} onClick={() => void decideContact(entry.id, "approved")}>承認して連絡先を開示</button>
                     <button className="button button-outline" disabled={decidingId === entry.id} onClick={() => void decideContact(entry.id, "declined")}>見送る</button>

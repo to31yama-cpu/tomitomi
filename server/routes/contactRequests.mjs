@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { allowedContactPurposes, allowedContactTimings, contactRequestLifetimeMs } from "../config.mjs";
 import { clientIp, readJson, sendJson } from "../http.mjs";
-import { allowOwnerEditAttempt, allowRequest, issueCode, verifyEditCode, verifyRequestCode } from "../security.mjs";
+import { allowOwnerEditAttempt, recordOwnerEditFailure, allowRequest, issueCode, verifyEditCode, verifyRequestCode } from "../security.mjs";
 import { changeStore, currentStore } from "../store.mjs";
 import { cleanText, isEmail } from "../validation.mjs";
 
@@ -28,8 +28,8 @@ export const contactRequestRoutes = [
     const timing = cleanText(body.timing, 40);
     if (!name || !email || !isEmail(email)) return sendJson(response, 400, { error: "お名前とメールアドレスを確認してください。" });
     if (!allowedContactPurposes.has(purpose) || !allowedContactTimings.has(timing)) return sendJson(response, 400, { error: "連絡の目的と時期を選択してください。" });
-    const requestCode = issueCode();
-    const record = { id: randomUUID(), propertyId, name, email, phone, purpose, timing, status: "pending", createdAt: new Date().toISOString(), decidedAt: "", requestCodeSalt: requestCode.salt, requestCodeHash: requestCode.hash };
+    const requestCode = await issueCode();
+    const record = { id: randomUUID(), propertyId, name, email, phone, purpose, timing, status: "pending", createdAt: new Date().toISOString(), decidedAt: "", requestCodeSalt: requestCode.salt, requestCodeHash: requestCode.hash, requestCodeAlgorithm: requestCode.algorithm };
     await changeStore((next) => { next.contactRequests = Array.isArray(next.contactRequests) ? next.contactRequests : []; next.contactRequests.unshift(record); });
     return sendJson(response, 201, { requestId: record.id, requestCode: requestCode.code, status: record.status });
   } },
@@ -39,7 +39,7 @@ export const contactRequestRoutes = [
     const body = await readJson(request);
     const store = currentStore();
     const record = (store.contactRequests || []).find((entry) => entry.id === decodeURIComponent(params[1]));
-    if (!record || !verifyRequestCode(record, body.requestCode)) return sendJson(response, 403, { error: "申請コードが一致しません。" });
+    if (!record || !(await verifyRequestCode(record, body.requestCode))) return sendJson(response, 403, { error: "申請コードが一致しません。" });
     const property = store.properties.find((entry) => entry.id === record.propertyId);
     const expired = record.status === "pending" && Date.now() - Date.parse(record.createdAt) > contactRequestLifetimeMs;
     const result = { status: expired ? "declined" : record.status, propertyTitle: property?.title || "" };
@@ -48,25 +48,29 @@ export const contactRequestRoutes = [
   } },
 
   { method: "POST", path: /^\/api\/properties\/([^/]+)\/contact-requests\/list$/, handler: async ({ request, response, params }) => {
-    if (!allowOwnerEditAttempt(request, response)) return;
+    if (!allowOwnerEditAttempt(request, response, decodeURIComponent(params[1]))) return;
     const body = await readJson(request);
     const propertyId = decodeURIComponent(params[1]);
     const store = currentStore();
     const property = store.properties.find((entry) => entry.id === propertyId);
-    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
-    if (!verifyEditCode(property, body.editCode)) return sendJson(response, 403, { error: "編集コードが一致しません。" });
+    if (!property || !(await verifyEditCode(property, body.editCode))) {
+      recordOwnerEditFailure(request, decodeURIComponent(params[1]));
+      return property ? sendJson(response, 403, { error: "編集コードが一致しません。" }) : sendJson(response, 404, { error: "物件が見つかりません。" });
+    }
     const requests = (store.contactRequests || []).filter((entry) => entry.propertyId === propertyId).map(ownerContactRequestView);
     return sendJson(response, 200, { requests });
   } },
 
   { method: "POST", path: /^\/api\/properties\/([^/]+)\/contact-requests\/([^/]+)\/decision$/, handler: async ({ request, response, params }) => {
-    if (!allowOwnerEditAttempt(request, response)) return;
+    if (!allowOwnerEditAttempt(request, response, decodeURIComponent(params[1]))) return;
     const body = await readJson(request);
     const propertyId = decodeURIComponent(params[1]);
     const requestId = decodeURIComponent(params[2]);
     const property = currentStore().properties.find((entry) => entry.id === propertyId);
-    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
-    if (!verifyEditCode(property, body.editCode)) return sendJson(response, 403, { error: "編集コードが一致しません。" });
+    if (!property || !(await verifyEditCode(property, body.editCode))) {
+      recordOwnerEditFailure(request, decodeURIComponent(params[1]));
+      return property ? sendJson(response, 403, { error: "編集コードが一致しません。" }) : sendJson(response, 404, { error: "物件が見つかりません。" });
+    }
     if (!["approved", "declined"].includes(body.decision)) return sendJson(response, 400, { error: "承認または見送りを選択してください。" });
     const updated = await changeStore((next) => {
       next.contactRequests = Array.isArray(next.contactRequests) ? next.contactRequests : [];

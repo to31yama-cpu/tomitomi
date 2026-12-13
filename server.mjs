@@ -10,15 +10,14 @@ import path from "node:path";
 import { createServer as createViteServer } from "vite";
 import { dataFile, demoAdminEnabled, port, production, root } from "./server/config.mjs";
 import { handleApi } from "./server/api.mjs";
+import { securityHeaders } from "./server/headers.mjs";
 import { sendJson } from "./server/http.mjs";
 import { serveProductionFile } from "./server/static.mjs";
 import { whenIdle } from "./server/store.mjs";
 
 let vite = null;
 const server = createServer(async (request, response) => {
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("X-Frame-Options", "DENY");
-  response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  for (const [name, value] of Object.entries(securityHeaders)) response.setHeader(name, value);
   const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
   try {
     if (url.pathname.startsWith("/api/")) await handleApi(request, response, url);

@@ -3,6 +3,7 @@ import { CONTACT_PURPOSES, CONTACT_TIMINGS } from "../domain/constants";
 import type { ContactRequestStatus, Property } from "../domain/types";
 import { createContactRequest, getContactRequestStatus } from "../lib/api";
 import { persist, read } from "../lib/storage";
+import { ChatPanel } from "./ChatPanel";
 import { Field } from "./ui";
 
 type SavedContactRequest = { requestId: string; requestCode: string; sample?: boolean; demoApproved?: boolean };
@@ -16,6 +17,7 @@ export function ContactDisclosure({ property, accepting, toast }: { property: Pr
   const [form, setForm] = useState({ name: "", email: "", phone: "", purpose: CONTACT_PURPOSES[0] as string, timing: CONTACT_TIMINGS[0] as string, consent: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [chatOpen, setChatOpen] = useState(false);
 
   const checkStatus = async (target: SavedContactRequest) => {
     if (target.sample) {
@@ -65,7 +67,7 @@ export function ContactDisclosure({ property, accepting, toast }: { property: Pr
       <li className={saved && status === "pending" ? "is-current" : ""}>掲載者が承認</li>
       <li className={status === "approved" ? "is-current" : ""}>連絡先が開示</li>
     </ol>
-    <p className="contact-flow-note">サイト内メッセージはありません。掲載者が承認すると、お互いの連絡先が開示され、メールや電話で直接連絡できます。承認前は、あなたの連絡先も掲載者に表示されません。</p>
+    <p className="contact-flow-note">掲載者が承認すると、お互いの連絡先が開示され、サイト内のトークやメール・電話で直接連絡できます。承認前は、あなたの連絡先も掲載者に表示されません。</p>
     {error && <div className="error-box" role="alert">{error}</div>}
     {saved && status === "approved" && ownerContact ? <div className="contact-approved">
       <b>🎉 マッチしました。掲載者の連絡先です</b>
@@ -75,6 +77,12 @@ export function ContactDisclosure({ property, accepting, toast }: { property: Pr
         {ownerContact.phone && <div><dt>電話</dt><dd><a href={`tel:${ownerContact.phone.replace(/[^0-9+]/g, "")}`}>{ownerContact.phone}</a></dd></div>}
       </dl>
       <p>最初の連絡では、家マッチで見た物件名と、見学・条件確認の希望を伝えるとスムーズです。金銭のやり取りや契約は、権利関係を確認してから当事者間で慎重に進めてください。</p>
+      {saved.sample
+        ? <p className="muted">架空サンプル物件のため、トークは使えません。実際の掲載物件では、ここから掲載者とトークできます。</p>
+        : <>
+          <button className="button button-dark button-full chat-toggle" onClick={() => setChatOpen((open) => !open)} aria-expanded={chatOpen}>{chatOpen ? "トークを閉じる" : "💬 掲載者とトークする"}</button>
+          {chatOpen && <ChatPanel requestId={saved.requestId} role="requester" code={saved.requestCode}/>}
+        </>}
     </div> : saved && status === "declined" ? <div className="closed-inquiry">
       <b>今回は開示に至りませんでした。</b>
       <p>掲載者の都合により見送り、または申請期限切れです。別の家も探してみてください。</p>

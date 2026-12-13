@@ -17,8 +17,8 @@ export const submissionRoutes = [
     if (!allowSubmission(request, response)) return;
     const body = await readJson(request);
     const property = propertyInput(body);
-    const editCode = issueCode();
-    const record = { ...property, id: randomUUID(), status: "pending", isSample: false, editCode: "", editCodeSalt: editCode.salt, editCodeHash: editCode.hash, createdAt: new Date().toISOString(), views: 0 };
+    const editCode = await issueCode();
+    const record = { ...property, id: randomUUID(), status: "pending", isSample: false, editCode: "", editCodeSalt: editCode.salt, editCodeHash: editCode.hash, editCodeAlgorithm: editCode.algorithm, createdAt: new Date().toISOString(), views: 0 };
     await changeStore((next) => { next.properties.unshift(record); });
     return sendJson(response, 201, { property: adminProperty(record), editCode: editCode.code });
   } },

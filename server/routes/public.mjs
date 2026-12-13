@@ -4,8 +4,9 @@ import { createReadStream } from "node:fs";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { adminPassword, demoAdminEnabled, maxImageBytes, production, uploadsDirectory } from "../config.mjs";
-import { clientIp, readBuffer, sendJson } from "../http.mjs";
+import { clientIp, httpError, readBuffer, sendJson } from "../http.mjs";
 import { allowRequest, imageFileType } from "../security.mjs";
+import { stripImageMetadata } from "../imageMetadata.mjs";
 import { currentStore } from "../store.mjs";
 import { publicProperty } from "../validation.mjs";
 
@@ -24,7 +25,7 @@ export const publicRoutes = [
     try { await access(filePath); }
     catch { return sendJson(response, 404, { error: "画像が見つかりません。" }); }
     const type = fileName.endsWith(".jpg") ? "image/jpeg" : fileName.endsWith(".png") ? "image/png" : "image/webp";
-    response.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+    response.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Cross-Origin-Resource-Policy": "same-origin" });
     createReadStream(filePath).pipe(response);
   } },
 
@@ -33,9 +34,12 @@ export const publicRoutes = [
     const data = await readBuffer(request, maxImageBytes);
     if (data.length === 0) return sendJson(response, 400, { error: "画像ファイルを選んでください。" });
     const fileType = imageFileType(request.headers["content-type"], data);
+    let cleaned;
+    try { cleaned = stripImageMetadata(data, fileType.extension); }
+    catch { throw httpError("画像ファイルを読み取れませんでした。別の画像でお試しください。", 415); }
     const fileName = `${randomUUID()}.${fileType.extension}`;
     await mkdir(uploadsDirectory, { recursive: true });
-    await writeFile(path.join(uploadsDirectory, fileName), data, { flag: "wx", mode: 0o600 });
+    await writeFile(path.join(uploadsDirectory, fileName), cleaned, { flag: "wx", mode: 0o600 });
     return sendJson(response, 201, { url: `/api/uploads/${fileName}` });
   } },
 ];

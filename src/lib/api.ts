@@ -1,4 +1,4 @@
-import type { ContactRequestInput, ContactRequestStatusResult, Inquiry, OwnerContactRequest, Property, PropertyDraft, Report, Wish } from "../domain/types";
+import type { ChatMessage, ChatRole, ChatSession, ContactRequestInput, ContactRequestStatusResult, Inquiry, OwnerContactRequest, Property, PropertyDraft, Report, Wish } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
 export type AdminData = { properties: Property[]; inquiries: Inquiry[]; wishes: Wish[]; reports: Report[]; contactRequests?: unknown[] };
@@ -113,3 +113,19 @@ export async function logoutAdmin(token: string): Promise<void> {
   await request("/api/admin/logout", { method: "POST", body: "{}" }, token).catch(() => undefined);
 }
 
+
+// ---- トーク ----
+export async function openChatSession(requestId: string, role: ChatRole, code: string): Promise<ChatSession> {
+  return request(`/api/chats/${encodeURIComponent(requestId)}/session`, { method: "POST", body: JSON.stringify({ role, code }) });
+}
+
+export async function listChatMessages(requestId: string, token: string, after = ""): Promise<ChatMessage[]> {
+  const query = after ? `?after=${encodeURIComponent(after)}` : "";
+  const result = await request<{ messages: ChatMessage[] }>(`/api/chats/${encodeURIComponent(requestId)}/messages${query}`, {}, token);
+  return result.messages;
+}
+
+export async function sendChatMessage(requestId: string, token: string, text: string): Promise<ChatMessage> {
+  const result = await request<{ message: ChatMessage }>(`/api/chats/${encodeURIComponent(requestId)}/messages`, { method: "POST", body: JSON.stringify({ text }) }, token);
+  return result.message;
+}

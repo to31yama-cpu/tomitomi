@@ -3,16 +3,17 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dataFile, uploadedImagePattern, uploadsDirectory } from "./config.mjs";
+import { decryptText, encryptText } from "./encryption.mjs";
 
-const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], contactRequests: [] });
+const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], contactRequests: [], chatMessages: [] });
 
 async function loadStore() {
   try {
-    const parsed = JSON.parse(await readFile(dataFile, "utf8"));
+    const parsed = JSON.parse(decryptText(await readFile(dataFile, "utf8")));
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.properties) || !Array.isArray(parsed.inquiries) || !Array.isArray(parsed.wishes) || !Array.isArray(parsed.reports)) {
       throw new Error("Saved marketplace data has an unexpected shape.");
     }
-    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports, contactRequests: Array.isArray(parsed.contactRequests) ? parsed.contactRequests : [] };
+    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports, contactRequests: Array.isArray(parsed.contactRequests) ? parsed.contactRequests : [], chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages : [] };
   } catch (error) {
     if (error?.code === "ENOENT") return emptyStore();
     if (error instanceof SyntaxError || error?.message?.includes("unexpected shape")) {
@@ -36,7 +37,7 @@ export const whenIdle = () => changeQueue;
 async function persistSnapshot(snapshot) {
   await mkdir(path.dirname(dataFile), { recursive: true });
   const temporaryFile = `${dataFile}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-  await writeFile(temporaryFile, JSON.stringify(snapshot, null, 2), { encoding: "utf8", mode: 0o600 });
+  await writeFile(temporaryFile, encryptText(JSON.stringify(snapshot)), { encoding: "utf8", mode: 0o600 });
   await rename(temporaryFile, dataFile);
 }
 
