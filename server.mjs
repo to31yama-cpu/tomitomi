@@ -451,7 +451,7 @@ async function serveProductionFile(request, response, url) {
   createReadStream(filePath).pipe(response);
 }
 
-const vite = production ? null : await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
+let vite = null;
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", "DENY");
@@ -470,6 +470,9 @@ const server = createServer(async (request, response) => {
     else response.destroy();
   }
 });
+
+// Share the app's HTTP server for HMR so the WebSocket goes through the same proxied port as the page.
+if (!production) vite = await createViteServer({ server: { middlewareMode: true, hmr: { server } }, appType: "spa" });
 
 server.listen(port, "0.0.0.0", () => {
   console.log(`Marketplace ${production ? "production" : "development"} server listening on port ${port}`);
