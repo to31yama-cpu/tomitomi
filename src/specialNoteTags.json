@@ -1,0 +1,13 @@
+[
+  { "id": "inheritance", "label": "相続関係", "legacy": ["相続"] },
+  { "id": "mortgage", "label": "抵当権", "legacy": [] },
+  { "id": "boundary-unconfirmed", "label": "境界未確定", "legacy": [] },
+  { "id": "no-rebuild", "label": "再建築不可", "legacy": [] },
+  { "id": "private-road", "label": "私道負担", "legacy": ["私道"] },
+  { "id": "slope", "label": "傾斜地", "legacy": [] },
+  { "id": "urbanization-control", "label": "市街化調整区域", "legacy": [] },
+  { "id": "farmland", "label": "農地", "legacy": [] },
+  { "id": "utilities-check", "label": "ライフライン要確認", "legacy": ["ライフライン"] },
+  { "id": "leftover-items", "label": "残置物あり", "legacy": ["残置物"] },
+  { "id": "road-access-check", "label": "接道要確認", "legacy": ["接道"] }
+]

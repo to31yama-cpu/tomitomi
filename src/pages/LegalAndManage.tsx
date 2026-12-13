@@ -3,6 +3,8 @@ import { isAllowedImageReference, PREFECTURES, SELECTION_PRIORITY_LABELS, type A
 import { Field, LegalNotice, PageIntro, StatusBadge } from "../ui";
 import { ApiRequestError, verifyOwnerProperty } from "../api";
 import { ImageUploadField } from "../ImageUploadField";
+import { SpecialNoteTagPicker } from "../SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../specialNotes";
 
 export function LegalPage({ kind }: { kind: string }) {
   const page = kind === "/terms"
@@ -81,6 +83,7 @@ function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial
     zoning: initial.zoning, taxAmount: initial.taxAmount, parking: initial.parking, utilities: initial.utilities,
     access: initial.access, repairs: initial.repairs, notes: initial.notes, rights: initial.rights,
     disclosure: initial.disclosure, selectionPriority: initial.selectionPriority || "any", preferredUse: initial.preferredUse || "",
+    specialNoteTags: normalizeSpecialNoteTags(initial.specialNoteTags, initial.specialNotes),
     images: Array.isArray(initial.images) ? initial.images : [],
     contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
   });
@@ -125,6 +128,7 @@ function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial
       <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
       <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
       <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
+      <div className="span-two"><SpecialNoteTagPicker value={form.specialNoteTags} onChange={(specialNoteTags) => setForm({ ...form, specialNoteTags })}/></div>
       <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}/></Field></div>
       <div className="span-two"><Field label="告知事項"><textarea rows={2} value={form.disclosure} onChange={(e) => setForm({ ...form, disclosure: e.target.value })}/></Field></div>
       <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={form.images.filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => setForm({ ...form, images: [...form.images.filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")] })} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images} onChange={(images) => setForm({ ...form, images })} onUpload={onUploadImage} disabled={saving}/></div>

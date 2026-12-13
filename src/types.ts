@@ -1,3 +1,5 @@
+import { normalizeSpecialNoteTags } from "./specialNotes";
+
 export type Category = "free" | "bargain" | "paid-transfer";
 export type Status = "pending" | "public" | "hidden" | "withdrawn";
 export type Availability = "open" | "paused" | "closed";
@@ -11,9 +13,11 @@ export type Property = {
   rights: string; disclosure: string; images: string[]; contactName: string; contactEmail: string; contactPhone: string;
   status: Status; availability: Availability; isSample: boolean; editCode: string; createdAt: string; views: number;
   handover: string; zoning: string; taxAmount: string; selectionPriority: SelectionPriority; preferredUse: string;
+  /** Allowlisted ids from specialNoteTags.json. Self-reported by the owner; always "要確認". */
+  specialNoteTags: string[];
+  /** Legacy display string (labels joined with "・"), kept for older clients and saved data. */
   specialNotes: string;
 };
-export const SPECIAL_NOTES = ["相続", "抵当権", "境界未確定", "再建築不可", "私道", "傾斜地", "市街化調整区域", "農地", "ライフライン"] as const;
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };
 export type Wish = { id: string; name: string; email: string; phone: string; prefecture: string; municipality: string; category: string; budget: string; message: string; createdAt: string; status: "new" | "in-progress" | "closed" };
@@ -24,7 +28,9 @@ export type Filters = {
   prefecture: string; municipality: string; category: string; type: string; occupancy: string;
   keyword: string; minPrice: string; maxPrice: string; minLand: string; maxLand: string;
   minBuilding: string; floorPlan: string; availability: string; sort: string;
-  maxBuiltYear: string; postedWithin: string; specialNote: string;
+  minBuiltYear: string; maxBuiltYear: string; postedWithin: string;
+  /** Comma-separated allowlisted special-note tag ids; a listing must have every selected tag. */
+  tags: string;
 };
 
 export const PREFECTURES = "北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,埼玉県,千葉県,東京都,神奈川県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県".split(",");
@@ -53,7 +59,9 @@ export function read<T>(key: string, fallback: T): T {
 export function persist(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be full */ } }
 
 export function sample(id: string, title: string, city: string, category: Category, price: number, floorPlan: string, landArea: string, createdAt: string, condition: string, notes: string, occupancy = "空き家", propType = "戸建て", specialNotes = ""): Property {
+  const specialNoteTags = normalizeSpecialNoteTags([], specialNotes);
   return {
+    specialNoteTags,
     id, title, prefecture: "茨城県", municipality: city, category, price, propertyType: propType, floorPlan,
     structure: "木造", builtYear: "1980年頃", buildingArea: "86", landArea, condition, occupancy,
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
@@ -67,8 +75,8 @@ export const SAMPLE_PROPERTIES: Property[] = [
   sample("sample-1", "里山の景色を楽しむ平屋", "笠間市", "free", 0, "4DK", "320", "2026-12-01T09:00:00.000Z", "長期空き家。水回りは要確認。", "菜園スペースあり。残置物の有無は現地でご確認ください。", "空き家", "戸建て", "相続・ライフライン"),
   sample("sample-2", "駅と商店街に近い古民家", "常陸太田市", "bargain", 1800000, "5DK", "245", "2026-11-27T08:00:00.000Z", "内装に経年劣化あり", "商店街まで歩いて行ける立地を想定した掲載例です。", "空き家", "戸建て", "境界未確定"),
   sample("sample-3", "広い敷地の古家付き土地", "石岡市", "paid-transfer", 3500000, "6DK", "680", "2026-11-20T08:00:00.000Z", "建物の一部に傷みあり", "広さを活かす使い方を想定したサンプルです。", "空き家", "戸建て", "相続・私道"),
-  sample("sample-4", "海辺の町の小さな家", "北茨城市", "free", 0, "3DK", "150", "2026-11-18T08:00:00.000Z", "室内清掃・一部補修が必要", "海沿いの暮らしをイメージした架空サンプルです。"),
-  sample("sample-5", "里道の先にある小さな農家住宅", "桜川市", "bargain", 500000, "4K", "410", "2026-11-14T08:00:00.000Z", "長期間使用されていません", "道幅・接道・ライフラインを必ず確認する想定のサンプルです。", "空き家", "戸建て", "農地・市街化調整区域"),
+  sample("sample-4", "海辺の町の小さな家", "北茨城市", "free", 0, "3DK", "150", "2026-11-18T08:00:00.000Z", "室内清掃・一部補修が必要", "海沿いの暮らしをイメージした架空サンプルです。", "空き家", "戸建て", "残置物あり"),
+  sample("sample-5", "里道の先にある小さな農家住宅", "桜川市", "bargain", 500000, "4K", "410", "2026-11-14T08:00:00.000Z", "長期間使用されていません", "道幅・接道・ライフラインを必ず確認する想定のサンプルです。", "空き家", "戸建て", "農地・市街化調整区域・接道要確認"),
   sample("sample-6", "つくばの自然に囲まれた住宅", "つくば市", "paid-transfer", 6200000, "4LDK", "230", "2026-11-10T08:00:00.000Z", "入居前の点検を推奨", "郊外の暮らしをイメージした架空の掲載例です。", "空き家", "戸建て", "傾斜地"),
   sample("sample-7", "水戸市街まで車で15分の平屋", "水戸市", "bargain", 980000, "3DK", "185", "2026-11-05T08:00:00.000Z", "屋根・外壁の補修が想定される", "利便性重視の方を想定した架空サンプルです。"),
   sample("sample-8", "筑波山を望む北向きの古家", "取手市", "paid-transfer", 2400000, "5DK", "280", "2026-10-30T08:00:00.000Z", "浴室・キッチンの更新が前提", "関東方面からの移住を想定した架空サンプルです。"),

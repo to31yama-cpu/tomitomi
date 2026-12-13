@@ -5,6 +5,7 @@ import { access, mkdir, readFile, readdir, rename, unlink, writeFile } from "nod
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
+import specialNoteDefinitions from "./src/specialNoteTags.json" with { type: "json" };
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const production = process.argv.includes("--production") || process.env.NODE_ENV === "production";
@@ -102,6 +103,37 @@ function cleanImages(value) {
   });
 }
 
+const specialNoteIds = specialNoteDefinitions.map((tag) => tag.id);
+const specialNoteById = new Map(specialNoteDefinitions.map((tag) => [tag.id, tag]));
+const specialNoteByText = new Map(specialNoteDefinitions.flatMap((tag) => [[tag.label, tag.id], ...tag.legacy.map((word) => [word, tag.id])]));
+
+// Lenient: used for stored records written before tags existed (legacy "相続・私道" strings).
+function normalizeSpecialNoteTags(tags, legacyText) {
+  const found = new Set();
+  const take = (value) => {
+    if (typeof value !== "string") return;
+    const text = value.trim();
+    const id = specialNoteById.has(text) ? text : specialNoteByText.get(text);
+    if (id) found.add(id);
+  };
+  if (Array.isArray(tags)) tags.forEach(take);
+  if (found.size === 0 && typeof legacyText === "string") legacyText.split(/[・、,，/／\s]+/).forEach(take);
+  return specialNoteIds.filter((id) => found.has(id));
+}
+
+// Strict: used for new input from owners. Unknown values are rejected rather than silently dropped.
+function validateSpecialNoteTags(value) {
+  if (!Array.isArray(value) || value.length > specialNoteIds.length || value.some((tag) => typeof tag !== "string" || !specialNoteById.has(tag))) {
+    throw Object.assign(new Error("特記事項は一覧から選択してください。"), { status: 400 });
+  }
+  return specialNoteIds.filter((id) => value.includes(id));
+}
+
+function withSpecialNotes(property) {
+  const specialNoteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
+  return { ...property, specialNoteTags, specialNotes: specialNoteTags.map((id) => specialNoteById.get(id).label).join("・") };
+}
+
 function propertyInput(input, existing = {}) {
   const source = input && typeof input === "object" ? input : {};
   const category = cleanText(source.category ?? existing.category, 30);
@@ -128,16 +160,20 @@ function propertyInput(input, existing = {}) {
   result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");
   const selectionPriority = cleanText(source.selectionPriority ?? existing.selectionPriority ?? "any", 20);
   result.selectionPriority = allowedSelectionPriorities.has(selectionPriority) ? selectionPriority : "any";
+  result.specialNoteTags = source.specialNoteTags !== undefined
+    ? validateSpecialNoteTags(source.specialNoteTags)
+    : normalizeSpecialNoteTags(existing.specialNoteTags, typeof source.specialNotes === "string" ? source.specialNotes : existing.specialNotes);
+  result.specialNotes = result.specialNoteTags.map((id) => specialNoteById.get(id).label).join("・");
   return result;
 }
 
 function publicProperty(property) {
-  const { editCodeHash, editCodeSalt, contactName, contactEmail, contactPhone, ...rest } = property;
+  const { editCodeHash, editCodeSalt, contactName, contactEmail, contactPhone, ...rest } = withSpecialNotes(property);
   return { ...rest, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
 }
 
 function adminProperty(property) {
-  const { editCodeHash, editCodeSalt, ...rest } = property;
+  const { editCodeHash, editCodeSalt, ...rest } = withSpecialNotes(property);
   return { ...rest, editCode: "" };
 }
 

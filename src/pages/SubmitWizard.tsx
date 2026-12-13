@@ -4,6 +4,8 @@ import { Field, Link } from "../ui";
 import { clearDraft, loadDraft, saveDraft } from "../storage";
 import { CAT, isAllowedImageReference, SELECTION_PRIORITY_LABELS } from "../types";
 import { ImageUploadField } from "../ImageUploadField";
+import { SpecialNoteTagPicker } from "../SpecialNoteTags";
+import { normalizeSpecialNoteTags, specialNoteLabels } from "../specialNotes";
 
 type Draft = Record<string, string | number | string[] | boolean>;
 
@@ -21,16 +23,16 @@ const CONFIRM_LABELS: Record<string, string> = {
   landArea: "土地面積（㎡）", condition: "建物・土地の状態", occupancy: "現況", parking: "駐車場", utilities: "設備・ライフライン",
   access: "交通・アクセス", repairs: "修繕の目安", notes: "その他の条件", rights: "権利に関する情報", disclosure: "告知事項",
   handover: "引渡し", availability: "問い合わせ受付状況", zoning: "用途地域", taxAmount: "税額の目安",
-  selectionPriority: "条件で重視すること", preferredUse: "希望する活用方法", images: "登録写真", contactName: "お名前・団体名",
+  selectionPriority: "条件で重視すること", preferredUse: "希望する活用方法", specialNoteTags: "特記事項（掲載者申告・要確認）", images: "登録写真", contactName: "お名前・団体名",
   contactPhone: "電話番号", contactEmail: "メールアドレス",
 };
-const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
+const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", specialNoteTags: [], images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
 export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Draft>(() => {
     const saved = loadDraft() as Draft | null;
-    return { ...EMPTY_DRAFT, ...(saved || {}), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
+    return { ...EMPTY_DRAFT, ...(saved || {}), specialNoteTags: normalizeSpecialNoteTags(saved?.specialNoteTags), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
   });
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ id: string; code: string; storedOnServer: boolean; error: string } | null>(null);
@@ -41,6 +43,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
     if (key === "selectionPriority") return SELECTION_PRIORITY_LABELS[String(value) as keyof typeof SELECTION_PRIORITY_LABELS] || "特に指定なし";
     if (key === "availability") return ({ open: "受付中", paused: "受付を一時停止", closed: "受付終了" } as Record<string, string>)[String(value)] || String(value);
     if (key === "price") return `${new Intl.NumberFormat("ja-JP").format(Number(value) || 0)}円`;
+    if (key === "specialNoteTags") return specialNoteLabels(normalizeSpecialNoteTags(value)).join(" / ") || "なし";
     if (key === "images") return Array.isArray(value) && value.length ? `${value.length}枚登録済み` : "なし";
     if (Array.isArray(value)) return value.join(" / ") || "なし";
     return String(value) === "" ? "なし" : String(value);
@@ -135,6 +138,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
           <Field label="交通・アクセス"><input value={String(form.access)} onChange={(e) => put("access", e.target.value)}/></Field>
           <Field label="修繕の目安"><input value={String(form.repairs)} onChange={(e) => put("repairs", e.target.value)}/></Field>
           <Field label="権利に関する情報"><input value={String(form.rights)} onChange={(e) => put("rights", e.target.value)} placeholder="例：単独名義（サンプル）"/></Field>
+          <div className="span-two"><SpecialNoteTagPicker value={normalizeSpecialNoteTags(form.specialNoteTags)} onChange={(tags) => put("specialNoteTags", tags)}/></div>
           <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={String(form.notes)} onChange={(e) => put("notes", e.target.value)}/></Field></div>
           <div className="span-two"><Field label="告知事項"><textarea rows={2} value={String(form.disclosure)} onChange={(e) => put("disclosure", e.target.value)}/></Field></div>
           <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={(form.images as string[]).filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => put("images", [...(form.images as string[]).filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")])} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images as string[]} onChange={(images) => put("images", images)} onUpload={onUploadImage}/></div>
