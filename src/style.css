@@ -367,8 +367,14 @@ body { background: var(--cream); }
 .discover-count button { justify-self: start; padding: 0; border: 0; background: transparent; color: var(--green); font-size: 10px; font-weight: 700; }
 .discover-stage { min-width: 0; outline: 0; }
 .discover-stage:focus-visible { outline: 3px solid #f1b19a; outline-offset: 5px; border-radius: 22px; }
-.deck-card { max-width: 650px; overflow: hidden; margin: 0 auto; border: 1px solid #efdfd1; border-radius: 22px; background: var(--paper); box-shadow: 0 14px 42px rgba(93,73,54,.12); touch-action: pan-y; }
-.deck-cover { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
+.deck-card { position: relative; max-width: 650px; overflow: hidden; margin: 0 auto; border: 1px solid #efdfd1; border-radius: 22px; background: var(--paper); box-shadow: 0 14px 42px rgba(93,73,54,.12); touch-action: pan-y; transition: transform .18s ease; will-change: transform; }
+.deck-card.is-dragging { transition: none; }
+.deck-cover { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; cursor: grab; touch-action: pan-y; user-select: none; }
+.deck-cover:active { cursor: grabbing; }
+.deck-cover img { user-select: none; -webkit-user-drag: none; }
+.deck-drag-stamp { position: absolute; z-index: 4; top: 22px; padding: 7px 13px; border: 3px solid currentColor; border-radius: 12px; background: rgba(255,253,249,.88); font-size: 17px; font-weight: 800; pointer-events: none; }
+.deck-drag-stamp.is-like { left: 20px; color: #527455; transform: rotate(-10deg); }
+.deck-drag-stamp.is-pass { right: 20px; color: #ef8059; transform: rotate(10deg); }
 .deck-cover .cover { height: 390px; border-radius: 0; }
 .deck-body { padding: 20px 22px 18px; }
 .deck-tags { display: flex; align-items: center; gap: 7px; }

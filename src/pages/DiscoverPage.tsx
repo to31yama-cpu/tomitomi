@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type PointerEvent, type KeyboardEvent, type MouseEvent } from "react";
 import type { Property } from "../types";
 import { Breadcrumbs, CategoryTag } from "../ui";
 import { Cover } from "./PropertyCard";
@@ -13,7 +13,9 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
 }) {
   const [seen, setSeen] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
-  const dragStart = useRef<{ x: number; y: number } | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const dragStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const draggedRef = useRef(false);
   const pool = properties.filter((property) => !skipped.includes(property.id) && !favorites.includes(property.id) && !seen.includes(property.id));
   const property = pool[0];
 
@@ -29,13 +31,47 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     setSeen((ids) => [...ids, property.id]);
   };
 
-  const onPointerDown = (event: PointerEvent<HTMLElement>) => { dragStart.current = { x: event.clientX, y: event.clientY }; };
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    draggedRef.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    const start = dragStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      draggedRef.current = true;
+      setDragX(dx);
+      if (event.cancelable) event.preventDefault();
+    }
+  };
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    if (!dragStart.current) return;
-    const dx = event.clientX - dragStart.current.x;
-    const dy = event.clientY - dragStart.current.y;
+    const start = dragStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const horizontal = Math.abs(dx) > Math.abs(dy) * 1.15;
     dragStart.current = null;
-    if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.15) decide(dx > 0 ? "like" : "skip");
+    if (horizontal && Math.abs(dx) > 12) draggedRef.current = true;
+    setDragX(0);
+    if (horizontal && Math.abs(dx) > 85) decide(dx > 0 ? "like" : "skip");
+  };
+  const onPointerCancel = (event: PointerEvent<HTMLElement>) => {
+    if (dragStart.current?.pointerId !== event.pointerId) return;
+    dragStart.current = null;
+    setDragX(0);
+  };
+  const openCard = (event: MouseEvent<HTMLButtonElement>) => {
+    if (draggedRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      draggedRef.current = false;
+      return;
+    }
+    if (property) go("/properties/" + property.id);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(event.target.tagName)) return;
@@ -50,11 +86,12 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       <button className="text-link" onClick={() => go("/listings")}>条件でじっくり探す　→</button>
     </div>
     <div className="discover-layout">
-      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、<br/>気になる。</h2><p>右へスワイプすると「気になる」に保存。左へスワイプすると今回はパス。保存した家はマイページから見返せます。</p><div className="discover-count"><b>{favorites.length}</b><span>気になる家</span><button onClick={() => go("/favorites")}>リストを見る　→</button></div><small>選択内容はこのブラウザーに保存され、掲載者には通知されません。気持ちを伝えるときは物件詳細から問い合わせフォームをご利用ください。</small></aside>
-      <div className="discover-stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。右矢印で気になる、左矢印でパスできます。">
+      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、<br/>気になる。</h2><p>カードを右へドラッグ（スマホはスワイプ）すると「気になる」に保存。左へ送ると今回はパス。保存した家はマイページから見返せます。</p><div className="discover-count"><b>{favorites.length}</b><span>気になる家</span><button onClick={() => go("/favorites")}>リストを見る　→</button></div><small>選択内容はこのブラウザーに保存され、掲載者には通知されません。気持ちを伝えるときは物件詳細から問い合わせフォームをご利用ください。</small></aside>
+      <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを左右にドラッグするか、右矢印で気になる、左矢印でパスできます。">
         {property ? <>
-          <article className="deck-card" aria-live="polite">
-            <button type="button" className="deck-cover" aria-label={`${property.title}の詳細を見る`} onClick={() => go("/properties/" + property.id)}><Cover property={property} large/></button>
+          <article className={"deck-card" + (dragX !== 0 ? " is-dragging" : "")} style={dragX !== 0 ? { transform: `translate3d(${dragX}px,0,0) rotate(${Math.max(-12, Math.min(12, dragX / 24))}deg)` } : undefined} aria-live="polite">
+            {Math.abs(dragX) > 28 && <span className={`deck-drag-stamp ${dragX > 0 ? "is-like" : "is-pass"}`} aria-hidden="true">{dragX > 0 ? "気になる ♡" : "今回はパス ×"}</span>}
+            <button type="button" className="deck-cover" aria-label={`${property.title}の詳細を見る`} onClick={openCard}><Cover property={property} large/></button>
             <div className="deck-body">
               <div className="deck-tags"><CategoryTag category={property.category}/>{property.isSample && <span className="tag tag-sample">掲載例</span>}</div>
               <p className="deck-location">{property.prefecture} · {property.municipality}</p>
@@ -70,7 +107,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
             <span className="deck-position">あと {pool.length} 件</span>
             <button className="deck-like" onClick={() => decide("like")} aria-label="気になる">♡<span>気になる</span></button>
           </div>
-          <p className="deck-swipe-hint">← パス　·　写真を左右にスワイプ　·　気になる →</p>
+          <p className="deck-swipe-hint">← パス　·　カードを左右にドラッグ／スワイプ　·　気になる →</p>
           {feedback && <p className="deck-feedback" role="status">{feedback}</p>}
         </> : <div className="deck-empty"><span>✧</span><h2>{properties.length === 0 ? "出会いを準備中です" : "今日はここまで"}</h2><p>{properties.length === 0 ? "公開中の物件が掲載されると、ここにカードが並びます。" : "見ていない家をすべて見ました。条件を変えて探すか、スキップした家を見返せます。"}</p><div className="deck-empty-actions">{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setSeen([]); setFeedback(""); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
       </div>
