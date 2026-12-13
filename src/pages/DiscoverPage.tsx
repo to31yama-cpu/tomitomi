@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type AnimationEvent } from "react";
-import { money, type Property } from "../types";
+import { CAT, money, type Category, type Property } from "../types";
 import { Breadcrumbs, CategoryTag } from "../ui";
 import { Cover } from "./PropertyCard";
 
@@ -19,11 +19,25 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [leaving, setLeaving] = useState<"like" | "skip" | null>(null);
   const [pressed, setPressed] = useState<"like" | "skip" | null>(null);
   const [celebrating, setCelebrating] = useState<"like" | "skip" | null>(null);
+  const [filterCategory, setFilterCategory] = useState<Category | "all">("all");
+  const [filterMunicipality, setFilterMunicipality] = useState("all");
+  const [filterType, setFilterType] = useState("all");
+  const [filterMaxPrice, setFilterMaxPrice] = useState("all");
   const celebrateTimer = useRef<number | null>(null);
   const dragStart = useRef<{ x: number; y: number; pointerId: number; time: number } | null>(null);
   const draggedRef = useRef(false);
+  const municipalities = [...new Set(properties.map((property) => property.municipality).filter(Boolean))];
+  const propertyTypes = [...new Set(properties.map((property) => property.propertyType).filter(Boolean))];
+  const filtered = properties.filter((property) =>
+    (filterCategory === "all" || property.category === filterCategory) &&
+    (filterMunicipality === "all" || property.municipality === filterMunicipality) &&
+    (filterType === "all" || property.propertyType === filterType) &&
+    (filterMaxPrice === "all" || property.price <= Number(filterMaxPrice)));
+  const filterActive = filterCategory !== "all" || filterMunicipality !== "all" || filterType !== "all" || filterMaxPrice !== "all";
+  const changeFilter = (apply: () => void) => { apply(); setSeen([]); setReplay(false); setFeedback(""); };
+  const clearFilters = () => changeFilter(() => { setFilterCategory("all"); setFilterMunicipality("all"); setFilterType("all"); setFilterMaxPrice("all"); });
   // 最初から見る（replay）では、保存済み・パス済みも含めて全件をもう一度出す
-  const pool = properties.filter((property) => replay
+  const pool = filtered.filter((property) => replay
     ? !seen.includes(property.id)
     : !skipped.includes(property.id) && !favorites.includes(property.id) && !seen.includes(property.id));
   const property = pool[0];
@@ -76,7 +90,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     if (leaving || celebrating) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     // ボタン類の上ではドラッグを始めない（ポインターキャプチャがクリックを奪うため）
-    if (event.target instanceof HTMLElement && event.target.closest(".deck-actions, .deck-detail, .deck-empty-actions")) return;
+    if (event.target instanceof HTMLElement && event.target.closest(".deck-actions, .deck-detail, .deck-empty-actions, .cover-arrow, .cover-dot, .discover-filters")) return;
     dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, time: event.timeStamp };
     draggedRef.current = false;
   };
@@ -178,6 +192,29 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       <div><h1>家と出会う</h1><p>気になる家を保存</p></div>
       <button className="text-link" onClick={() => go("/listings")}>条件で探す　→</button>
     </div>
+    <div className="discover-filters" aria-label="表示する家の条件">
+      <div className="discover-filter-chips">
+        <button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
+        {(Object.entries(CAT) as [Category, string][]).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
+      </div>
+      <select aria-label="市町村" value={filterMunicipality} onChange={(event) => changeFilter(() => setFilterMunicipality(event.target.value))}>
+        <option value="all">市町村：すべて</option>
+        {municipalities.map((name) => <option key={name} value={name}>{name}</option>)}
+      </select>
+      <select aria-label="物件種別" value={filterType} onChange={(event) => changeFilter(() => setFilterType(event.target.value))}>
+        <option value="all">種別：すべて</option>
+        {propertyTypes.map((name) => <option key={name} value={name}>{name}</option>)}
+      </select>
+      <select aria-label="価格の上限" value={filterMaxPrice} onChange={(event) => changeFilter(() => setFilterMaxPrice(event.target.value))}>
+        <option value="all">価格：すべて</option>
+        <option value="0">0円のみ</option>
+        <option value="1000000">100万円まで</option>
+        <option value="3000000">300万円まで</option>
+        <option value="5000000">500万円まで</option>
+      </select>
+      <span className="discover-filter-count">{filtered.length}件</span>
+      {filterActive && <button type="button" className="text-link" onClick={clearFilters}>クリア</button>}
+    </div>
     <div className="discover-layout">
       <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、気になる。</h2><p>右へドラッグで保存、左でパス。</p><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
       <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを左右にドラッグするか、右矢印で気になる、左矢印でパスできます。">
@@ -196,7 +233,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
           </div>
           <p className={"deck-swipe-hint" + (isReady ? ` is-ready-${dragDirection}` : "")}>{isReady ? (dragDirection === "like" ? "離すと「気になる」に保存 ♥" : "離すとパスします ×") : "← パス　·　カードを左右にドラッグ／スワイプ　·　気になる →"}</p>
           {feedback && <p key={feedback + seen.length} className="deck-feedback" role="status">{feedback}</p>}
-        </> : <div className="deck-empty"><span>✧</span><h2>{properties.length === 0 ? "出会いを準備中です" : "今日はここまで"}</h2><p>{properties.length === 0 ? "公開中の物件が掲載されると、ここにカードが並びます。" : "見ていない家をすべて見ました。条件を変えて探すか、スキップした家を見返せます。"}</p><div className="deck-empty-actions">{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setSeen([]); setReplay(true); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
+        </> : <div className="deck-empty"><span>✧</span><h2>{filtered.length === 0 ? "条件に合う家がありません" : "今日はここまで"}</h2><p>{filtered.length === 0 ? "条件をゆるめてみてください。" : "見ていない家をすべて見ました。条件を変えて探すか、スキップした家を見返せます。"}</p><div className="deck-empty-actions">{filterActive && <button className="button button-outline" onClick={clearFilters}>条件をクリア</button>}{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setSeen([]); setReplay(true); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
       </div>
     </div>
     <div className="discover-notice">掲載例は架空サンプル</div>

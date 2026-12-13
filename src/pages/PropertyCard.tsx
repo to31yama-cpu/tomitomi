@@ -41,10 +41,10 @@ export function Cover({ property, large = false }: { property: Property; large?:
     {images.length ? <img key={images[current]} src={images[current]} alt={property.title + " の画像" + (current + 1)} loading="lazy" decoding="async" onError={() => setFailed((all) => [...all, images[current]])}/> : <div className="cover-art"><div className="sun"></div><div className="hill hill-one"></div><div className="hill hill-two"></div><div className="house-shape"><span></span></div><div className="cover-caption"><span>{property.prefecture} · {property.municipality}</span><b>{property.propertyType}</b></div></div>}
     {property.isSample && <span className="cover-sample">サンプル</span>}
     {images.length > 1 && <>
-      <button type="button" className="cover-arrow cover-arrow-prev" onClick={move(-1)} aria-label="前の画像">‹</button>
-      <button type="button" className="cover-arrow cover-arrow-next" onClick={move(1)} aria-label="次の画像">›</button>
+      <button type="button" className="cover-arrow cover-arrow-prev" onClick={move(-1)} onPointerDown={(event) => event.stopPropagation()} aria-label="前の画像"><span>‹</span></button>
+      <button type="button" className="cover-arrow cover-arrow-next" onClick={move(1)} onPointerDown={(event) => event.stopPropagation()} aria-label="次の画像"><span>›</span></button>
       <span className="cover-count">{current + 1} / {images.length}</span>
-      <span className="cover-dots">{images.map((src, i) => <button type="button" key={src + i} className={"cover-dot" + (i === current ? " is-active" : "")} aria-label={`画像${i + 1}を表示`} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setIndex(i); }}/>)}</span>
+      <span className="cover-dots">{images.map((src, i) => <button type="button" key={src + i} className={"cover-dot" + (i === current ? " is-active" : "")} aria-label={`画像${i + 1}を表示`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setIndex(i); }}/>)}</span>
     </>}
   </div>;
 }
