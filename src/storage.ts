@@ -8,6 +8,7 @@ const KEYS = {
   favorites: "ib-favorites-v2",
   searches: "ib-searches-v2",
   recent: "ib-recent-v2",
+  skipped: "ib-skipped-v2",
   compare: "ib-compare-v2",
   draft: "ib-submit-draft-v2",
 };
@@ -37,7 +38,8 @@ export function loadProperties(): Property[] {
       id: String(row.id), title: String(row.title),
       prefecture: typeof row.prefecture === "string" ? row.prefecture : "茨城県",
       municipality: typeof row.municipality === "string" ? row.municipality : "",
-      category: ["free", "bargain", "paid-transfer"].includes(String(row.category)) ? row.category : "bargain",
+      category: ["free", "bargain", "paid-transfer", "paid-takeover"].includes(String(row.category)) ? row.category : "bargain",
+      listingRole: ["owner", "authorized-agent", "business"].includes(String(row.listingRole)) ? row.listingRole : "owner",
       price: Number.isFinite(Number(row.price)) && Number(row.price) >= 0 ? Number(row.price) : 0,
       images: Array.isArray(row.images) ? row.images.filter((image): image is string => typeof image === "string").slice(0, 6) : [],
       availability: ["open", "paused", "closed"].includes(String(row.availability)) ? row.availability : "open",
@@ -79,6 +81,7 @@ export const loadReports = (): Report[] => readArray<Report>(KEYS.reports);
 export const loadFavorites = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.favorites) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
 export const loadSearches = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.searches) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.startsWith("?")) : []; } catch { return []; } };
 export const loadRecent = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.recent) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 12) : []; } catch { return []; } };
+export const loadSkipped = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.skipped) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
 export const loadCompare = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.compare) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 3) : []; } catch { return []; } };
 export const loadDraft = (): Record<string, unknown> | null => {
   try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.draft) || "null"); return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null; } catch { return null; }

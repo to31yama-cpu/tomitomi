@@ -41,7 +41,7 @@ export function filtersFromSearch(search: string): Filters {
       ? (PREFECTURES.includes(get("prefecture")) ? get("prefecture") : "")
       : emptyFilters.prefecture,
     municipality: get("municipality"),
-    category: ["free", "bargain", "paid-transfer"].includes(category) ? category : "",
+    category: ["free", "bargain", "paid-transfer", "paid-takeover"].includes(category) ? category : "",
     type: get("type"),
     occupancy: get("occupancy"),
     keyword: get("keyword"),

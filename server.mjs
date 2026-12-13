@@ -13,7 +13,8 @@ const port = Number.parseInt(process.env.PORT || "3000", 10) || 3000;
 const dataFile = path.resolve(process.env.DATA_FILE || path.join(root, "data", "marketplace.json"));
 const uploadsDirectory = path.join(path.dirname(dataFile), "uploads");
 const distDirectory = path.join(root, "dist");
-const allowedCategories = new Set(["free", "bargain", "paid-transfer"]);
+const allowedCategories = new Set(["free", "bargain", "paid-transfer", "paid-takeover"]);
+const allowedListingRoles = new Set(["owner", "authorized-agent", "business"]);
 const allowedAvailability = new Set(["open", "paused", "closed"]);
 const allowedSelectionPriorities = new Set(["reuse", "timing", "price", "other", "any"]);
 const allowedInquiryStatus = new Set(["new", "in-progress", "closed"]);
@@ -137,9 +138,11 @@ function withSpecialNotes(property) {
 function propertyInput(input, existing = {}) {
   const source = input && typeof input === "object" ? input : {};
   const category = cleanText(source.category ?? existing.category, 30);
+  const listingRole = cleanText(source.listingRole ?? existing.listingRole ?? "owner", 30);
   const price = category === "free" ? 0 : Number(source.price ?? existing.price);
   const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
   if (!allowedCategories.has(category)) throw Object.assign(new Error("掲載区分を選択してください。"), { status: 400 });
+  if (!allowedListingRoles.has(listingRole)) throw Object.assign(new Error("掲載者の立場を選択してください。"), { status: 400 });
   if (!Number.isFinite(price) || price < 0) throw Object.assign(new Error("希望価格を確認してください。"), { status: 400 });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Object.assign(new Error("メールアドレスの形式を確認してください。"), { status: 400 });
   if (!cleanText(source.title ?? existing.title, 120)) throw Object.assign(new Error("物件タイトルを入力してください。"), { status: 400 });
@@ -155,6 +158,7 @@ function propertyInput(input, existing = {}) {
   const result = {};
   for (const [key, limit] of textFields) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
   result.category = category;
+  result.listingRole = listingRole;
   result.price = price;
   result.images = cleanImages(source.images ?? existing.images);
   result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");

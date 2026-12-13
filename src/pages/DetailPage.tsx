@@ -44,6 +44,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const noteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
   const detailMap: Record<string, string> = {
     category: CAT[property.category], occupancy: property.occupancy, handover: property.handover,
+    listingRole: ({ owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "法人・団体" } as Record<string, string>)[property.listingRole] ?? "未設定",
     location: property.prefecture + " " + property.municipality + "（詳細住所は非公開）",
     access: property.access, floorPlan: property.floorPlan,
     landArea: property.landArea ? property.landArea + "㎡" : "", buildingArea: property.buildingArea ? property.buildingArea + "㎡" : "",
@@ -70,7 +71,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません（試作サンプルのため、URL掲載のみ対応）。</div>}
         {images.length > 0 && <div className="gallery-hint">写真をタップすると拡大表示できます。</div>}
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる">×</button></div>}
-        <div className="detail-price"><span>希望条件</span><strong>{money(property.price)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>
+        <div className="detail-price"><span>{property.category === "paid-takeover" ? "所有者の費用負担目安" : "掲載者の希望金額"}</span><strong>{money(property.price)}</strong><small>{property.category === "paid-takeover" ? "支払の可否・金額・条件は掲載者に直接ご確認ください。運営者は金銭を預かりません。" : "譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。"}</small></div>
         {noteTags.length > 0 && <section className="detail-card note-section">
           <h2>特記事項（掲載者申告）</h2>
           <SpecialNoteBadges tags={noteTags}/>
