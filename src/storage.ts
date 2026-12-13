@@ -44,7 +44,7 @@ export function loadProperties(): Property[] {
       listingRole: ["owner", "authorized-agent", "business"].includes(String(row.listingRole)) ? row.listingRole : "owner",
       price: legacyTakeover ? 0 : Number.isFinite(Number(row.price)) && Number(row.price) >= 0 ? Number(row.price) : 0,
       ownerContribution: Number.isFinite(Number(row.ownerContribution)) && Number(row.ownerContribution) >= 0 ? Number(row.ownerContribution) : legacyTakeover && Number.isFinite(legacyContribution) && legacyContribution >= 0 ? legacyContribution : sampleDefaults?.ownerContribution ?? 0,
-      images: Array.isArray(row.images) ? row.images.filter((image): image is string => typeof image === "string").slice(0, 6) : [],
+      images: (() => { const saved = Array.isArray(row.images) ? row.images.filter((image): image is string => typeof image === "string").slice(0, 6) : []; return saved.length ? saved : sampleDefaults?.images ?? []; })(),
       availability: ["open", "paused", "closed"].includes(String(row.availability)) ? row.availability : "open",
       status: ["pending", "public", "hidden", "withdrawn"].includes(String(row.status)) ? row.status : "pending",
       propertyType: typeof row.propertyType === "string" ? row.propertyType : "その他",
