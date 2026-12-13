@@ -4,6 +4,7 @@ export const emptyFilters: Filters = {
   prefecture: "茨城県", municipality: "", category: "", type: "", occupancy: "",
   keyword: "", minPrice: "", maxPrice: "", minLand: "", maxLand: "",
   minBuilding: "", floorPlan: "", availability: "", sort: "newest",
+  maxBuiltYear: "", postedWithin: "", specialNote: "",
 };
 
 export function filtersFromSearch(search: string): Filters {
@@ -33,12 +34,15 @@ export function filtersFromSearch(search: string): Filters {
     minBuilding: numeric("minBuilding"),
     floorPlan: get("floorPlan"),
     availability: ["open", "paused", "closed"].includes(availability) ? availability : "",
+    maxBuiltYear: numeric("maxBuiltYear"),
+    postedWithin: ["7", "30", "90"].includes(get("postedWithin")) ? get("postedWithin") : "",
+    specialNote: get("specialNote"),
     sort: ["newest", "price-asc", "price-desc", "land-desc", "views"].includes(sort) ? sort : "newest",
   };
 }
 
 export function activeFilterCount(f: Filters): number {
-  return (["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability"].filter((k) => {
+  return (["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "maxBuiltYear", "postedWithin", "specialNote"].filter((k) => {
     const value = f[k as keyof Filters];
     return typeof value === "string" && value !== "" && value !== emptyFilters[k as keyof Filters];
   }).length);
@@ -60,8 +64,17 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.minLand !== "" && Number(p.landArea || 0) < Number(f.minLand)) return false;
     if (f.maxLand !== "" && Number(p.landArea || 0) > Number(f.maxLand)) return false;
     if (f.minBuilding !== "" && Number(p.buildingArea || 0) < Number(f.minBuilding)) return false;
+    if (f.maxBuiltYear !== "") {
+      const year = Number((p.builtYear || "").match(/\d{4}/)?.[0] || "");
+      if (!Number.isFinite(year) || year === 0 || year > Number(f.maxBuiltYear)) return false;
+    }
+    if (f.postedWithin) {
+      const days = (Date.now() - new Date(p.createdAt).getTime()) / 86400000;
+      if (days > Number(f.postedWithin)) return false;
+    }
+    if (f.specialNote && !(p.specialNotes || "").includes(f.specialNote)) return false;
     if (words) {
-      const haystack = [p.title, p.municipality, p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
+      const haystack = [p.title, p.municipality, p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, p.specialNotes || "", SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
       if (!haystack.includes(words)) return false;
     }
     return true;
