@@ -1,4 +1,4 @@
-import { SAMPLE_TEXT } from "../types";
+import { DOC_CHECKLIST, SAMPLE_TEXT } from "../types";
 import { LegalNotice, PageIntro } from "../ui";
 
 export function GuidePage({ go, owners }: { go: (to: string) => void; owners: boolean }) {
@@ -16,6 +16,22 @@ export function GuidePage({ go, owners }: { go: (to: string) => void; owners: bo
   </div>;
 }
 
+function printChecklist() {
+  const cleanup = () => document.body.classList.remove("printing-checklist");
+  document.body.classList.add("printing-checklist");
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.requestAnimationFrame(() => window.print());
+}
+
+const PREP_ITEMS = [
+  "登記上の名義、共有者、相続など、所有者や関係者を整理する",
+  "建物・土地の状態、雨漏り・設備・修繕・残置物の有無を確認する",
+  "道路への接道、境界、上下水道など、未確認の点を洗い出す",
+  "税金・管理・修繕など、譲渡代金以外に想定される費用を整理する",
+  "引渡し時期や残置物など、掲載者が希望する条件を整理する",
+  "写真に表札・車のナンバー・個人情報が写っていないか確認する",
+];
+
 export function ArticlesPage({ go }: { go: (to: string) => void }) {
   const articles = [
     ["0円物件でも確認したい費用", "譲渡代金が0円でも、登記・税金・片付け・修繕などの費用が発生する場合があります。"],
@@ -28,6 +44,18 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
   return <div className="wrap page-wrap">
     <div className="breadcrumb">ホーム　/　読みもの</div>
     <PageIntro kicker="KNOWLEDGE" title="空き家と地域の読みもの" text="利用者が判断するときに役立つテーマの記事例です。法律・税務などは専門家へご確認ください。"/>
+    <section className="resource-checklist" aria-labelledby="resource-checklist-title">
+      <div className="resource-checklist-head">
+        <div><span className="resource-kicker">FREE RESOURCE</span><h2 id="resource-checklist-title">掲載前の準備チェックリスト</h2><p>必要書類と確認事項をまとめました。印刷するか、印刷画面からPDFとして保存できます。</p></div>
+        <button type="button" className="button button-outline resource-checklist-no-print" onClick={printChecklist}>印刷・PDF保存　↗</button>
+      </div>
+      <div className="resource-checklist-columns">
+        <div><h3>手元に用意できる資料</h3><ul>{DOC_CHECKLIST.map((item) => <li key={item}><span className="check-box" aria-hidden="true"></span>{item}</li>)}</ul></div>
+        <div><h3>事前に確認しておくこと</h3><ul>{PREP_ITEMS.map((item) => <li key={item}><span className="check-box" aria-hidden="true"></span>{item}</li>)}</ul></div>
+      </div>
+      <div className="resource-checklist-notes"><b>メモ</b><span></span><span></span></div>
+      <p className="resource-checklist-footnote">項目例です。すべての物件に当てはまるとは限りません。試作版では書類の提出や本人確認を受け付けていません。権利・法令・税務・契約については、関係機関や専門家へご確認ください。</p>
+    </section>
     <div className="article-grid">{articles.map((item, i) => <article className="article-card" key={item[0]}><span>GUIDE 0{(i % 9) + 1}</span><h2>{item[0]}</h2><p>{item[1]}</p><button onClick={() => go("/faq")}>関連する質問を見る　→</button></article>)}</div>
     <div className="guide-warning"><h2>参考情報について</h2><p>ここに表示される記事は試作データです。個別の取引判断、法律・税務の助言として利用しないでください。</p></div>
   </div>;
