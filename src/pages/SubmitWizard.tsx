@@ -4,6 +4,8 @@ import { Field, Link } from "../ui";
 import { clearDraft, loadDraft, saveDraft } from "../storage";
 import { CAT, isAllowedImageReference, SELECTION_PRIORITY_LABELS } from "../types";
 import { ImageUploadField } from "../ImageUploadField";
+import { SpecialNoteTagPicker } from "../SpecialNoteTags";
+import { normalizeSpecialNoteTags, specialNoteLabels } from "../specialNotes";
 
 type Draft = Record<string, string | number | string[] | boolean>;
 
@@ -16,21 +18,22 @@ const DOC_CHECKLIST = [
   "残置物の有無と処分の考え方のメモ",
 ];
 const CONFIRM_LABELS: Record<string, string> = {
-  title: "物件タイトル", prefecture: "都道府県", municipality: "市町村", category: "掲載区分", price: "希望価格",
+  title: "物件タイトル", prefecture: "都道府県", municipality: "市町村", listingRole: "掲載者の立場", category: "掲載区分", price: "希望価格・譲渡代金", ownerContribution: "所有者の費用負担目安",
   propertyType: "物件種別", floorPlan: "間取り", structure: "構造", builtYear: "築年", buildingArea: "建物面積（㎡）",
   landArea: "土地面積（㎡）", condition: "建物・土地の状態", occupancy: "現況", parking: "駐車場", utilities: "設備・ライフライン",
   access: "交通・アクセス", repairs: "修繕の目安", notes: "その他の条件", rights: "権利に関する情報", disclosure: "告知事項",
   handover: "引渡し", availability: "問い合わせ受付状況", zoning: "用途地域", taxAmount: "税額の目安",
-  selectionPriority: "条件で重視すること", preferredUse: "希望する活用方法", images: "登録写真", contactName: "お名前・団体名",
+  selectionPriority: "条件で重視すること", preferredUse: "希望する活用方法", specialNoteTags: "特記事項（掲載者申告・要確認）", images: "登録写真", contactName: "お名前・団体名",
   contactPhone: "電話番号", contactEmail: "メールアドレス",
 };
-const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
+const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", listingRole: "owner", category: "free", price: 0, ownerContribution: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", specialNoteTags: [], images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
 export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Draft>(() => {
     const saved = loadDraft() as Draft | null;
-    return { ...EMPTY_DRAFT, ...(saved || {}), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
+    const legacyTakeover = saved?.category === "paid-takeover";
+    return { ...EMPTY_DRAFT, ...(saved || {}), category: legacyTakeover ? "bargain" : saved?.category || EMPTY_DRAFT.category, price: legacyTakeover ? 0 : saved?.price ?? EMPTY_DRAFT.price, ownerContribution: legacyTakeover ? saved?.ownerContribution ?? saved?.price ?? 0 : saved?.ownerContribution ?? 0, specialNoteTags: normalizeSpecialNoteTags(saved?.specialNoteTags), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
   });
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ id: string; code: string; storedOnServer: boolean; error: string } | null>(null);
@@ -38,9 +41,11 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
   const put = (key: string, value: string | number | string[] | boolean) => setForm((old) => ({ ...old, [key]: value }));
   const confirmValue = (key: string, value: Draft[string]) => {
     if (key === "category") return CAT[String(value) as keyof typeof CAT] || String(value);
+    if (key === "listingRole") return ({ owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "法人・団体" } as Record<string, string>)[String(value)] || String(value);
     if (key === "selectionPriority") return SELECTION_PRIORITY_LABELS[String(value) as keyof typeof SELECTION_PRIORITY_LABELS] || "特に指定なし";
     if (key === "availability") return ({ open: "受付中", paused: "受付を一時停止", closed: "受付終了" } as Record<string, string>)[String(value)] || String(value);
-    if (key === "price") return `${new Intl.NumberFormat("ja-JP").format(Number(value) || 0)}円`;
+    if (key === "price" || key === "ownerContribution") return `${new Intl.NumberFormat("ja-JP").format(Number(value) || 0)}円`;
+    if (key === "specialNoteTags") return specialNoteLabels(normalizeSpecialNoteTags(value)).join(" / ") || "なし";
     if (key === "images") return Array.isArray(value) && value.length ? `${value.length}枚登録済み` : "なし";
     if (Array.isArray(value)) return value.join(" / ") || "なし";
     return String(value) === "" ? "なし" : String(value);
@@ -55,6 +60,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
       const email = String(form.contactEmail || "").trim();
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "メールアドレスの形式を確認してください。";
       if (form.category !== "free" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) return "希望価格は0円以上で入力してください。";
+      if (form.category === "bargain" && (!Number.isFinite(Number(form.ownerContribution)) || Number(form.ownerContribution) < 0)) return "所有者の費用負担額は0円以上で入力してください。";
     }
     if (target >= 2) {
       if (!String(form.title).trim()) return "タイトルを入力してください。";
@@ -100,19 +106,21 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
     <div className="form-card">
       {step === 0 && <Section title="基本情報" subtitle="掲載者の連絡先と物件の大まかな情報を入力します。">
         <div className="form-grid">
+          <Field label="掲載者の立場" required hint="掲載代行の場合は、所有者に掲載と問い合わせ取次ぎの許可を得てください。"><select value={String(form.listingRole)} onChange={(e) => put("listingRole", e.target.value)}><option value="owner">所有者本人</option><option value="authorized-agent">所有者の許可を得た掲載代行</option><option value="business">法人・団体</option></select></Field>
           <Field label="お名前・団体名" required><input value={String(form.contactName)} onChange={(e) => put("contactName", e.target.value)}/></Field>
           <Field label="電話番号" required><input type="tel" value={String(form.contactPhone)} onChange={(e) => put("contactPhone", e.target.value)}/></Field>
           <Field label="メールアドレス"><input type="email" value={String(form.contactEmail)} onChange={(e) => put("contactEmail", e.target.value)}/></Field>
           <Field label="都道府県" required><select value={String(form.prefecture)} onChange={(e) => put("prefecture", e.target.value)}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
           <Field label="市町村" required><input value={String(form.municipality)} onChange={(e) => put("municipality", e.target.value)} placeholder="例：笠間市"/></Field>
-          <Field label="掲載区分" required><select value={String(form.category)} onChange={(e) => { put("category", e.target.value); if (e.target.value === "free") put("price", 0); }}><option value="free">0円譲渡</option><option value="bargain">格安売買</option><option value="paid-transfer">有償譲渡</option></select></Field>
-          <Field label="希望価格・譲渡代金（円）" required><input type="number" min="0" value={Number(form.price)} disabled={form.category === "free"} onChange={(e) => put("price", Number(e.target.value))}/></Field>
+          <Field label="掲載区分" required><select value={String(form.category)} onChange={(e) => { const category = e.target.value; put("category", category); if (category === "free") put("price", 0); if (category !== "bargain") put("ownerContribution", 0); }}><option value="free">0円譲渡</option><option value="bargain">お手頃物件</option><option value="paid-transfer">有償譲渡</option></select></Field>
+          <Field label="希望価格・譲渡代金（円）" required hint="譲渡代金の希望額を入力してください。0円譲渡の場合は0円になります。"><input type="number" min="0" value={Number(form.price)} disabled={form.category === "free"} onChange={(e) => put("price", Number(e.target.value))}/></Field>
+          {form.category === "bargain" && <Field label="所有者の費用負担目安（円・任意）" hint="引取り費用などを所有者が負担する希望がある場合に入力します。条件は当事者間で直接ご確認ください。試作サービスが金銭を預かることはありません。"><input type="number" min="0" value={Number(form.ownerContribution)} onChange={(e) => put("ownerContribution", Number(e.target.value))}/></Field>}
         </div>
       </Section>}
       {step === 1 && <Section title="物件情報" subtitle="建物・土地の状態や特徴を入力します。">
         <div className="form-grid">
           <Field label="タイトル" required><input maxLength={120} value={String(form.title)} onChange={(e) => put("title", e.target.value)} placeholder="例：庭付き平屋、駅まで徒歩圏"/></Field>
-          <Field label="物件種別" required><select value={String(form.propertyType)} onChange={(e) => put("propertyType", e.target.value)}><option>戸建て</option><option>土地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
+          <Field label="物件種別" required><select value={String(form.propertyType)} onChange={(e) => put("propertyType", e.target.value)}><option>戸建て</option><option>古民家</option><option>土地</option><option>空き地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
           <Field label="間取り"><input value={String(form.floorPlan)} onChange={(e) => put("floorPlan", e.target.value)} placeholder="例：4DK"/></Field>
           <Field label="構造"><input value={String(form.structure)} onChange={(e) => put("structure", e.target.value)} placeholder="例：木造2階建て"/></Field>
           <Field label="築年"><input value={String(form.builtYear)} onChange={(e) => put("builtYear", e.target.value)} placeholder="例：1980年頃"/></Field>
@@ -135,6 +143,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
           <Field label="交通・アクセス"><input value={String(form.access)} onChange={(e) => put("access", e.target.value)}/></Field>
           <Field label="修繕の目安"><input value={String(form.repairs)} onChange={(e) => put("repairs", e.target.value)}/></Field>
           <Field label="権利に関する情報"><input value={String(form.rights)} onChange={(e) => put("rights", e.target.value)} placeholder="例：単独名義（サンプル）"/></Field>
+          <div className="span-two"><SpecialNoteTagPicker value={normalizeSpecialNoteTags(form.specialNoteTags)} onChange={(tags) => put("specialNoteTags", tags)}/></div>
           <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={String(form.notes)} onChange={(e) => put("notes", e.target.value)}/></Field></div>
           <div className="span-two"><Field label="告知事項"><textarea rows={2} value={String(form.disclosure)} onChange={(e) => put("disclosure", e.target.value)}/></Field></div>
           <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={(form.images as string[]).filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => put("images", [...(form.images as string[]).filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")])} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images as string[]} onChange={(images) => put("images", images)} onUpload={onUploadImage}/></div>
@@ -144,7 +153,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
         <div className="confirm-list">
           {Object.entries(form).filter(([k]) => k !== "consent").map(([k, v]) => <div key={k}><small>{CONFIRM_LABELS[k] || k}</small><b>{confirmValue(k, v)}</b></div>)}
         </div>
-        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>掲載内容が正確であること、権利関係や条件を確認していることを確認しました。入力内容と写真が試作サーバーに保存され、掲載公開後は写真が閲覧者に表示されること、メール通知は行われないこと、運営者が媒介・代理・交渉・契約締結を行わないことに同意します。</span></label>
+        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>所有者本人、または掲載代行の許可を得て掲載していることを確認しました。掲載内容と権利関係を確認し、入力内容と写真が試作サーバーに保存されること、連絡先開示の申請を私が承認した場合に私の連絡先が申請者へ開示されることに同意します。運営者は媒介・代理・交渉・契約締結を行いません。</span></label>
       </Section>}
       <div className="wizard-nav">
         {step > 0 && step < 4 && <button className="button button-outline" onClick={back}>← 戻る</button>}

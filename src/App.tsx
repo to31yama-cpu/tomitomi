@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { makeId, now, persist, SAMPLE_PROPERTIES, type Inquiry, type Property, type Report, type Wish } from "./types";
-import { loadCompare, loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadWishes } from "./storage";
+import { loadCompare, loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadSkipped, loadWishes } from "./storage";
 import { ApiRequestError, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, submitWish as sendWish, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "./api";
 import { Layout } from "./pages/Layout";
 import { HomePage } from "./pages/HomePage";
@@ -11,10 +11,11 @@ import { WishPage, WishApplicationPage } from "./pages/WishPages";
 import { ContactPage } from "./pages/ContactPage";
 import { ComparePage } from "./pages/ComparePage";
 import { FavoritesPage } from "./pages/FavoritesPage";
+import { DiscoverPage } from "./pages/DiscoverPage";
 import { GuidePage, ArticlesPage, FaqPage } from "./pages/GuidePages";
 import { AdminPage } from "./pages/AdminPage";
 import { LegalPage, SimplePage, ManagePage } from "./pages/LegalAndManage";
-import { PageIntro } from "./ui";
+import { Breadcrumbs, PageIntro } from "./ui";
 
 const makeIndicators = (properties: Property[]) => [
   { label: "空き家等の住宅数（全国・試作サンプル）", value: "約900万戸", note: "架空の数値です。実在の統計とは関係ありません。" },
@@ -30,6 +31,7 @@ function App() {
   const [favorites, setFavorites] = useState<string[]>(loadFavorites);
   const [savedSearches, setSavedSearches] = useState<string[]>(loadSearches);
   const [recent, setRecent] = useState<string[]>(loadRecent);
+  const [skipped, setSkipped] = useState<string[]>(loadSkipped);
   const [compare, setCompare] = useState<string[]>(loadCompare);
   const [route, setRoute] = useState(window.location.pathname + window.location.search);
   const [toast, setToast] = useState("");
@@ -54,6 +56,7 @@ function App() {
   useEffect(() => persist("ib-favorites-v2", favorites), [favorites]);
   useEffect(() => persist("ib-searches-v2", savedSearches), [savedSearches]);
   useEffect(() => persist("ib-recent-v2", recent), [recent]);
+  useEffect(() => persist("ib-skipped-v2", skipped), [skipped]);
   useEffect(() => persist("ib-compare-v2", compare), [compare]);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(""), 3000); return () => window.clearTimeout(timer); }, [toast]);
 
@@ -137,15 +140,16 @@ function App() {
 
   let content: React.ReactNode;
   if (path === "/") content = <HomePage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} indicators={indicators}/>;
+  else if (path === "/discover") content = <DiscoverPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} skipped={skipped} setSkipped={setSkipped}/>;
   else if (path === "/listings") content = <ListingsPage go={go} search={search} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={savedSearches} setSavedSearches={setSavedSearches} toast={setToast} compare={compare} toggleCompare={toggleCompare}/>;
   else if (path.startsWith("/properties/")) content = detail
     ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} compare={compare} toggleCompare={toggleCompare} onInquiry={addInquiry} onReport={addReport} toast={setToast}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
-  else if (path === "/submit") content = <div className="wrap page-wrap narrow"><div className="breadcrumb">ホーム　/　物件を掲載する</div><PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="段階式フォームで物件情報をご登録ください。運営者が内容を確認してから公開します。"/><SubmitWizard onSubmit={addProperty} onUploadImage={uploadImage} toast={setToast}/></div>;
+  else if (path === "/submit") content = <div className="wrap page-wrap narrow"><Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を掲載する" }]} /><PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="段階式フォームで物件情報をご登録ください。運営者が内容を確認してから公開します。"/><SubmitWizard onSubmit={addProperty} onUploadImage={uploadImage} toast={setToast}/></div>;
   else if (path.startsWith("/manage/")) content = <ManagePage id={decodeURIComponent(path.slice(7))} properties={properties} updateProperty={updateProperty} onUploadImage={uploadImage} toast={setToast}/>;
   else if (path === "/wish") content = <WishPage onSubmit={addWish} toast={setToast}/>;
   else if (path === "/wish-application") content = <WishApplicationPage onSubmit={addWish} toast={setToast}/>;
-  else if (path === "/favorites") content = <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={savedSearches} recent={recent}/>;
+  else if (path === "/favorites") content = <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={savedSearches} setSearches={setSavedSearches} recent={recent} skipped={skipped} setSkipped={setSkipped}/>;
   else if (path === "/compare") content = <ComparePage go={go} properties={properties} compare={compare} toggleCompare={toggleCompare} toast={setToast}/>;
   else if (path === "/admin") content = <AdminPage properties={properties} setProperties={setProperties} inquiries={inquiries} setInquiries={setInquiries} wishes={wishes} setWishes={setWishes} reports={reports} setReports={setReports} setFavorites={setFavorites} setSearches={setSavedSearches} setRecent={setRecent} setCompare={setCompare} toast={setToast}/>;
   else if (path === "/owners" || path === "/buyers") content = <GuidePage go={go} owners={path === "/owners"}/>;

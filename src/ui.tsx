@@ -1,13 +1,33 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { LEGAL, SAMPLE_TEXT, type Availability, type Category, type Status } from "./types";
 
 export function Link({ to, go, children, className = "" }: { to: string; go: (to: string) => void; children: ReactNode; className?: string }) {
   return <a href={to} className={className} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); go(to); } }}>{children}</a>;
 }
 
+
+
+type BreadcrumbItem = { label: string; to?: string };
+
+export function Breadcrumbs({ items, go }: { items: BreadcrumbItem[]; go?: (to: string) => void }) {
+  return <nav className="breadcrumb" aria-label="パンくずリスト"><ol>
+    {items.map((item, index) => {
+      const current = index === items.length - 1;
+      const follow = (event: MouseEvent<HTMLAnchorElement>) => {
+        if (!go || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        go(item.to!);
+      };
+      return <li key={index}>{item.to && !current
+        ? <a href={item.to} onClick={follow}>{item.label}</a>
+        : <span aria-current={current ? "page" : undefined}>{item.label}</span>}</li>;
+    })}
+  </ol></nav>;
+}
+
 export function LegalNotice({ small = false }: { small?: boolean }) { return <div className={"legal-note" + (small ? " legal-note-small" : "")}><strong>取引に関するご注意</strong><span>{LEGAL}</span></div>; }
 export function SampleNote() { return <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>; }
-export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{({ free: "0円譲渡", bargain: "格安売買", "paid-transfer": "有償譲渡" } as Record<Category, string>)[category]}</span>; }
+export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{({ free: "0円譲渡", bargain: "お手頃物件", "paid-transfer": "有償譲渡" } as Record<Category, string>)[category]}</span>; }
 export function SectionTitle({ kicker, title, text }: { kicker: string; title: string; text?: string }) { return <div className="section-title"><div className="kicker">{kicker}</div><h2>{title}</h2>{text && <p>{text}</p>}</div>; }
 export function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) { return <label className="field"><span className="field-label">{label}{required && <b>必須</b>}</span>{children}{hint && <small>{hint}</small>}</label>; }
 export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p>{children}</div>; }

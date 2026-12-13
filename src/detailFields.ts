@@ -1,6 +1,7 @@
 export function detailCards() {
   return [
     { key: "category", label: "物件分類" },
+    { key: "listingRole", label: "掲載者区分" },
     { key: "occupancy", label: "現況" },
     { key: "handover", label: "引渡し" },
     { key: "location", label: "所在地" },

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminProperty, updateAdminRecord, type AdminData } from "../api";
 import { CAT, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report, type Wish, type Status } from "../types";
 import { Cover } from "./PropertyCard";
-import { AvailabilityBadge, Field, PageIntro, StatusBadge } from "../ui";
+import { AvailabilityBadge, Breadcrumbs, Field, PageIntro, StatusBadge } from "../ui";
 import { loadProperties, storageKeys } from "../storage";
 
 function mergeById<T extends { id: string }>(remote: T[], local: T[]): T[] {
@@ -109,14 +109,14 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     if (collection === "reports") setReports((all) => all.map((item) => item.id === id ? { ...item, handled: update.handled ?? item.handled } : item));
   };
 
-  if (checking) return <div className="wrap page-wrap narrow"><PageIntro kicker="ADMIN" title="運営者エリア" text="管理者セッションを確認しています。"/></div>;
+  if (checking) return <div className="wrap page-wrap narrow"><Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} /><PageIntro kicker="ADMIN" title="運営者エリア" text="管理者セッションを確認しています。"/></div>;
   if (!apiReady) return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　運営者エリア</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
     <PageIntro kicker="ADMIN" title="運営者エリア" text="管理サーバーへ接続できません。アプリをサーバーモードで起動してください。"/>
     <div className="error-box">管理用APIが停止しています。開発環境では `pnpm dev`、公開環境では `pnpm build` の後に `pnpm start` で起動します。</div>
   </div>;
   if (!authenticated) return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　運営者エリア</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
     <PageIntro kicker="ADMIN LOGIN" title="運営者エリア" text="掲載申請、問い合わせ、希望申込を確認するには、管理者パスワードでログインしてください。"/>
     <form className="form-card admin-login" onSubmit={handleLogin}>
       {!adminConfigured && <div className="error-box">管理者パスワードが未設定です。環境変数 `ADMIN_PASSWORD` を設定してください。</div>}
@@ -164,7 +164,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     let contents = "";
     if (collection === "properties") {
       filename = "ibaraki-akiya-properties.csv";
-      contents = table(["掲載状態", "サンプル", "タイトル", "都道府県", "市町村", "掲載区分", "価格", "物件種別", "間取り", "構造", "築年", "建物面積㎡", "土地面積㎡", "現況", "問い合わせ受付", "建物・土地の状態", "引渡し", "条件で重視すること", "希望する活用方法", "権利", "用途地域", "税額目安", "駐車場", "設備", "交通・アクセス", "修繕", "その他条件", "告知事項", "写真URL", "掲載者名", "メール", "電話", "登録日時", "閲覧数"], properties.map((property) => [statuses[property.status], property.isSample ? "はい" : "いいえ", property.title, property.prefecture, property.municipality, CAT[property.category], property.price, property.propertyType, property.floorPlan, property.structure, property.builtYear, property.buildingArea, property.landArea, property.occupancy, availability[property.availability || "open"], property.condition, property.handover, SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", property.preferredUse, property.rights, property.zoning, property.taxAmount, property.parking, property.utilities, property.access, property.repairs, property.notes, property.disclosure, property.images, property.contactName, property.contactEmail, property.contactPhone, property.createdAt, property.views]));
+      contents = table(["掲載状態", "サンプル", "タイトル", "都道府県", "市町村", "掲載区分", "希望価格", "所有者の費用負担目安", "物件種別", "間取り", "構造", "築年", "建物面積㎡", "土地面積㎡", "現況", "問い合わせ受付", "建物・土地の状態", "引渡し", "条件で重視すること", "希望する活用方法", "権利", "用途地域", "税額目安", "駐車場", "設備", "交通・アクセス", "修繕", "その他条件", "告知事項", "写真URL", "掲載者名", "メール", "電話", "登録日時", "閲覧数"], properties.map((property) => [statuses[property.status], property.isSample ? "はい" : "いいえ", property.title, property.prefecture, property.municipality, CAT[property.category], property.price, property.ownerContribution || 0, property.propertyType, property.floorPlan, property.structure, property.builtYear, property.buildingArea, property.landArea, property.occupancy, availability[property.availability || "open"], property.condition, property.handover, SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", property.preferredUse, property.rights, property.zoning, property.taxAmount, property.parking, property.utilities, property.access, property.repairs, property.notes, property.disclosure, property.images, property.contactName, property.contactEmail, property.contactPhone, property.createdAt, property.views]));
     } else if (collection === "inquiries") {
       filename = "ibaraki-akiya-inquiries.csv";
       contents = table(["受信日時", "種別", "物件・件名", "お名前", "メール", "電話", "内容", "対応状況"], inquiries.map((item) => [item.createdAt, item.kind, item.propertyTitle, item.name, item.email, item.phone, item.message, item.status]));
@@ -188,7 +188,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
   };
 
   return <div className="wrap page-wrap">
-    <div className="breadcrumb">ホーム　/　運営者エリア</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
     <div className="page-heading"><div><div className="kicker">SERVER ADMIN</div><h1>運営管理</h1><p>この試作サーバーに保存された申請と問い合わせを確認できます。メール通知はありません。</p></div><div className="admin-heading-actions"><span className="status status-public">管理者ログイン中</span><button className="button button-outline button-small" onClick={logout}>ログアウト</button></div></div>
     <div className="admin-metrics"><div><small>掲載申請</small><b>{properties.filter((property) => property.status === "pending").length}</b></div><div><small>公開中</small><b>{properties.filter((property) => property.status === "public").length}</b></div><div><small>問い合わせ</small><b>{inquiries.length}</b></div><div><small>掲載報告</small><b>{reports.filter((report) => !report.handled).length}</b></div><div><small>希望条件</small><b>{wishes.length}</b></div></div>
     <div className="admin-tabs"><button className={tab === "properties" ? "active" : ""} onClick={() => setTab("properties")}>物件</button><button className={tab === "inquiries" ? "active" : ""} onClick={() => setTab("inquiries")}>問い合わせ</button><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>掲載報告</button><button className={tab === "wishes" ? "active" : ""} onClick={() => setTab("wishes")}>希望条件</button><button className={tab === "data" ? "active" : ""} onClick={() => setTab("data")}>データ管理</button></div>
@@ -196,7 +196,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
       <div className="admin-panel-head"><h2>掲載物件の審査・管理</h2><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">すべて</option><option value="pending">確認待ち</option><option value="public">公開中</option><option value="hidden">非公開</option><option value="withdrawn">取下げ</option></select></div>
       <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row"><Cover property={property}/><div className="admin-row-main">
         <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/><AvailabilityBadge availability={property.availability}/></div>
-        <span>{property.prefecture} {property.municipality} · {CAT[property.category]} · {money(property.price)}</span>
+        <span>{property.prefecture} {property.municipality} · {CAT[property.category]} · {money(property.price)}{property.ownerContribution > 0 ? ` · 所有者負担 ${money(property.ownerContribution)}` : ""}</span>
         <small>{property.isSample ? "架空サンプル" : "掲載者 " + property.contactName} · {new Date(property.createdAt).toLocaleDateString("ja-JP")} · 閲覧 {property.views}</small>
         <div className="admin-actions">
           <button disabled={property.isSample} onClick={() => void updatePropertyStatus(property, { status: "public" })}>承認して公開</button>

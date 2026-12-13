@@ -5,6 +5,7 @@ import { access, mkdir, readFile, readdir, rename, unlink, writeFile } from "nod
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
+import specialNoteDefinitions from "./src/specialNoteTags.json" with { type: "json" };
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const production = process.argv.includes("--production") || process.env.NODE_ENV === "production";
@@ -13,6 +14,7 @@ const dataFile = path.resolve(process.env.DATA_FILE || path.join(root, "data", "
 const uploadsDirectory = path.join(path.dirname(dataFile), "uploads");
 const distDirectory = path.join(root, "dist");
 const allowedCategories = new Set(["free", "bargain", "paid-transfer"]);
+const allowedListingRoles = new Set(["owner", "authorized-agent", "business"]);
 const allowedAvailability = new Set(["open", "paused", "closed"]);
 const allowedSelectionPriorities = new Set(["reuse", "timing", "price", "other", "any"]);
 const allowedInquiryStatus = new Set(["new", "in-progress", "closed"]);
@@ -24,7 +26,7 @@ const adminPassword = process.env.ADMIN_PASSWORD?.trim() || (production ? "" : "
 const adminTokens = new Map();
 const requestWindows = new Map();
 
-const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [] });
+const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], contactRequests: [] });
 
 async function loadStore() {
   try {
@@ -32,7 +34,7 @@ async function loadStore() {
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.properties) || !Array.isArray(parsed.inquiries) || !Array.isArray(parsed.wishes) || !Array.isArray(parsed.reports)) {
       throw new Error("Saved marketplace data has an unexpected shape.");
     }
-    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports };
+    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports, contactRequests: Array.isArray(parsed.contactRequests) ? parsed.contactRequests : [] };
   } catch (error) {
     if (error?.code === "ENOENT") return emptyStore();
     if (error instanceof SyntaxError || error?.message?.includes("unexpected shape")) {
@@ -102,13 +104,58 @@ function cleanImages(value) {
   });
 }
 
+const specialNoteIds = specialNoteDefinitions.map((tag) => tag.id);
+const specialNoteById = new Map(specialNoteDefinitions.map((tag) => [tag.id, tag]));
+const specialNoteByText = new Map(specialNoteDefinitions.flatMap((tag) => [[tag.label, tag.id], ...tag.legacy.map((word) => [word, tag.id])]));
+
+// Lenient: used for stored records written before tags existed (legacy "相続・私道" strings).
+function normalizeSpecialNoteTags(tags, legacyText) {
+  const found = new Set();
+  const take = (value) => {
+    if (typeof value !== "string") return;
+    const text = value.trim();
+    const id = specialNoteById.has(text) ? text : specialNoteByText.get(text);
+    if (id) found.add(id);
+  };
+  if (Array.isArray(tags)) tags.forEach(take);
+  if (found.size === 0 && typeof legacyText === "string") legacyText.split(/[・、,，/／\s]+/).forEach(take);
+  return specialNoteIds.filter((id) => found.has(id));
+}
+
+// Strict: used for new input from owners. Unknown values are rejected rather than silently dropped.
+function validateSpecialNoteTags(value) {
+  if (!Array.isArray(value) || value.length > specialNoteIds.length || value.some((tag) => typeof tag !== "string" || !specialNoteById.has(tag))) {
+    throw Object.assign(new Error("特記事項は一覧から選択してください。"), { status: 400 });
+  }
+  return specialNoteIds.filter((id) => value.includes(id));
+}
+
+function withSpecialNotes(property) {
+  const specialNoteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
+  const legacyTakeover = property.category === "paid-takeover";
+  const category = legacyTakeover ? "bargain" : property.category;
+  const ownerContribution = category === "bargain" && Number.isFinite(Number(property.ownerContribution)) && Number(property.ownerContribution) >= 0
+    ? Number(property.ownerContribution)
+    : category === "bargain" && legacyTakeover && Number.isFinite(Number(property.price)) && Number(property.price) >= 0 ? Number(property.price) : 0;
+  return { ...property, category, price: legacyTakeover ? 0 : property.price, ownerContribution, specialNoteTags, specialNotes: specialNoteTags.map((id) => specialNoteById.get(id).label).join("・") };
+}
+
 function propertyInput(input, existing = {}) {
   const source = input && typeof input === "object" ? input : {};
-  const category = cleanText(source.category ?? existing.category, 30);
-  const price = category === "free" ? 0 : Number(source.price ?? existing.price);
+  const rawCategory = cleanText(source.category ?? existing.category, 30);
+  const legacyTakeover = rawCategory === "paid-takeover";
+  const category = legacyTakeover ? "bargain" : rawCategory;
+  const listingRole = cleanText(source.listingRole ?? existing.listingRole ?? "owner", 30);
+  const price = legacyTakeover ? 0 : category === "free" ? 0 : Number(source.price ?? existing.price);
+  const requestedOwnerContribution = legacyTakeover
+    ? Number(source.ownerContribution ?? source.price ?? existing.ownerContribution ?? existing.price)
+    : Number(source.ownerContribution ?? existing.ownerContribution ?? 0);
+  const ownerContribution = category === "bargain" ? requestedOwnerContribution : 0;
   const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
   if (!allowedCategories.has(category)) throw Object.assign(new Error("掲載区分を選択してください。"), { status: 400 });
+  if (!allowedListingRoles.has(listingRole)) throw Object.assign(new Error("掲載者の立場を選択してください。"), { status: 400 });
   if (!Number.isFinite(price) || price < 0) throw Object.assign(new Error("希望価格を確認してください。"), { status: 400 });
+  if (!Number.isFinite(ownerContribution) || ownerContribution < 0) throw Object.assign(new Error("所有者の費用負担額を確認してください。"), { status: 400 });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Object.assign(new Error("メールアドレスの形式を確認してください。"), { status: 400 });
   if (!cleanText(source.title ?? existing.title, 120)) throw Object.assign(new Error("物件タイトルを入力してください。"), { status: 400 });
   if (!cleanText(source.prefecture ?? existing.prefecture, 20) || !cleanText(source.municipality ?? existing.municipality, 80)) throw Object.assign(new Error("所在地を入力してください。"), { status: 400 });
@@ -123,21 +170,27 @@ function propertyInput(input, existing = {}) {
   const result = {};
   for (const [key, limit] of textFields) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
   result.category = category;
+  result.listingRole = listingRole;
   result.price = price;
+  result.ownerContribution = ownerContribution;
   result.images = cleanImages(source.images ?? existing.images);
   result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");
   const selectionPriority = cleanText(source.selectionPriority ?? existing.selectionPriority ?? "any", 20);
   result.selectionPriority = allowedSelectionPriorities.has(selectionPriority) ? selectionPriority : "any";
+  result.specialNoteTags = source.specialNoteTags !== undefined
+    ? validateSpecialNoteTags(source.specialNoteTags)
+    : normalizeSpecialNoteTags(existing.specialNoteTags, typeof source.specialNotes === "string" ? source.specialNotes : existing.specialNotes);
+  result.specialNotes = result.specialNoteTags.map((id) => specialNoteById.get(id).label).join("・");
   return result;
 }
 
 function publicProperty(property) {
-  const { editCodeHash, editCodeSalt, contactName, contactEmail, contactPhone, ...rest } = property;
+  const { editCodeHash, editCodeSalt, contactName, contactEmail, contactPhone, ...rest } = withSpecialNotes(property);
   return { ...rest, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
 }
 
 function adminProperty(property) {
-  const { editCodeHash, editCodeSalt, ...rest } = property;
+  const { editCodeHash, editCodeSalt, ...rest } = withSpecialNotes(property);
   return { ...rest, editCode: "" };
 }
 
@@ -219,6 +272,24 @@ function requireAdmin(request, response) {
   return false;
 }
 
+const allowedContactPurposes = new Set(["見学したい", "条件を聞きたい", "譲渡・購入を検討したい", "その他"]);
+const allowedContactTimings = new Set(["できるだけ早く", "1か月以内", "時期は未定"]);
+const contactRequestLifetimeMs = 90 * 24 * 60 * 60 * 1000;
+
+function verifyRequestCode(record, code) {
+  if (!record?.requestCodeHash || !record?.requestCodeSalt) return false;
+  const expected = Buffer.from(record.requestCodeHash, "hex");
+  const actual = hashCode(cleanText(code, 40).toUpperCase(), record.requestCodeSalt);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+function ownerContactRequestView(record) {
+  // 承認前は申請者の連絡先を掲載者にも見せない。承認で双方の連絡先が開示される。
+  const view = { id: record.id, propertyId: record.propertyId, name: record.name, purpose: record.purpose, timing: record.timing, status: record.status, createdAt: record.createdAt };
+  if (record.status === "approved") { view.email = record.email; view.phone = record.phone; }
+  return view;
+}
+
 async function handleApi(request, response, url) {
   const method = request.method || "GET";
   const pathname = url.pathname;
@@ -278,10 +349,11 @@ async function handleApi(request, response, url) {
       inquiries: store.inquiries,
       wishes: store.wishes,
       reports: store.reports,
+      contactRequests: (store.contactRequests || []).map(ownerContactRequestView),
     });
   }
   if (pathname === "/api/admin/reset" && method === "POST") {
-    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; });
+    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.contactRequests = []; });
     await cleanupOrphanUploads();
     return sendJson(response, 200, { ok: true });
   }
@@ -327,6 +399,70 @@ async function handleApi(request, response, url) {
     const record = { id: randomUUID(), propertyId, reason, message: cleanText(body.message, 2000), createdAt: new Date().toISOString(), handled: false };
     await changeStore((next) => { next.reports.unshift(record); });
     return sendJson(response, 201, { report: record });
+  }
+  const contactCreateMatch = pathname.match(/^\/api\/properties\/([^/]+)\/contact-requests$/);
+  if (contactCreateMatch && method === "POST") {
+    if (!allowRequest(`contact-request:${request.socket.remoteAddress || "unknown"}`, 10, 10 * 60 * 1000)) return sendJson(response, 429, { error: "申請回数が多すぎます。時間をおいて再度お試しください。" });
+    const propertyId = decodeURIComponent(contactCreateMatch[1]);
+    const property = store.properties.find((entry) => entry.id === propertyId && entry.status === "public");
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if ((property.availability || "open") !== "open") return sendJson(response, 409, { error: "現在、この物件は連絡先開示の申請を受け付けていません。" });
+    const body = await readJson(request);
+    const name = cleanText(body.name, 120);
+    const email = cleanText(body.email, 254);
+    const phone = cleanText(body.phone, 60);
+    const purpose = cleanText(body.purpose, 40);
+    const timing = cleanText(body.timing, 40);
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendJson(response, 400, { error: "お名前とメールアドレスを確認してください。" });
+    if (!allowedContactPurposes.has(purpose) || !allowedContactTimings.has(timing)) return sendJson(response, 400, { error: "連絡の目的と時期を選択してください。" });
+    const requestCode = randomBytes(5).toString("hex").toUpperCase();
+    const salt = randomBytes(16).toString("hex");
+    const record = { id: randomUUID(), propertyId, name, email, phone, purpose, timing, status: "pending", createdAt: new Date().toISOString(), decidedAt: "", requestCodeSalt: salt, requestCodeHash: hashCode(requestCode, salt).toString("hex") };
+    await changeStore((next) => { next.contactRequests = Array.isArray(next.contactRequests) ? next.contactRequests : []; next.contactRequests.unshift(record); });
+    return sendJson(response, 201, { requestId: record.id, requestCode, status: record.status });
+  }
+  const contactStatusMatch = pathname.match(/^\/api\/contact-requests\/([^/]+)\/status$/);
+  if (contactStatusMatch && method === "POST") {
+    if (!allowRequest(`contact-status:${request.socket.remoteAddress || "unknown"}`, 30, 15 * 60 * 1000)) return sendJson(response, 429, { error: "確認回数が多すぎます。15分後にもう一度お試しください。" });
+    const body = await readJson(request);
+    const record = (store.contactRequests || []).find((entry) => entry.id === decodeURIComponent(contactStatusMatch[1]));
+    if (!record || !verifyRequestCode(record, body.requestCode)) return sendJson(response, 403, { error: "申請コードが一致しません。" });
+    const property = store.properties.find((entry) => entry.id === record.propertyId);
+    const expired = record.status === "pending" && Date.now() - Date.parse(record.createdAt) > contactRequestLifetimeMs;
+    const result = { status: expired ? "declined" : record.status, propertyTitle: property?.title || "" };
+    if (record.status === "approved" && property) result.contact = { name: property.contactName || "", email: property.contactEmail || "", phone: property.contactPhone || "" };
+    return sendJson(response, 200, result);
+  }
+  const contactListMatch = pathname.match(/^\/api\/properties\/([^/]+)\/contact-requests\/list$/);
+  if (contactListMatch && method === "POST") {
+    if (!allowOwnerEditAttempt(request, response)) return;
+    const body = await readJson(request);
+    const propertyId = decodeURIComponent(contactListMatch[1]);
+    const property = store.properties.find((entry) => entry.id === propertyId);
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (!verifyEditCode(property, body.editCode)) return sendJson(response, 403, { error: "編集コードが一致しません。" });
+    const requests = (store.contactRequests || []).filter((entry) => entry.propertyId === propertyId).map(ownerContactRequestView);
+    return sendJson(response, 200, { requests });
+  }
+  const contactDecisionMatch = pathname.match(/^\/api\/properties\/([^/]+)\/contact-requests\/([^/]+)\/decision$/);
+  if (contactDecisionMatch && method === "POST") {
+    if (!allowOwnerEditAttempt(request, response)) return;
+    const body = await readJson(request);
+    const propertyId = decodeURIComponent(contactDecisionMatch[1]);
+    const requestId = decodeURIComponent(contactDecisionMatch[2]);
+    const property = store.properties.find((entry) => entry.id === propertyId);
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (!verifyEditCode(property, body.editCode)) return sendJson(response, 403, { error: "編集コードが一致しません。" });
+    if (!["approved", "declined"].includes(body.decision)) return sendJson(response, 400, { error: "承認または見送りを選択してください。" });
+    const updated = await changeStore((next) => {
+      next.contactRequests = Array.isArray(next.contactRequests) ? next.contactRequests : [];
+      const record = next.contactRequests.find((entry) => entry.id === requestId && entry.propertyId === propertyId);
+      if (!record) return null;
+      if (record.status === "pending") { record.status = body.decision; record.decidedAt = new Date().toISOString(); }
+      return record;
+    });
+    if (!updated) return sendJson(response, 404, { error: "申請が見つかりません。" });
+    return sendJson(response, 200, { request: ownerContactRequestView(updated) });
   }
   const ownerVerifyMatch = pathname.match(/^\/api\/properties\/([^/]+)\/verify$/);
   if (ownerVerifyMatch && method === "POST") {
@@ -415,7 +551,7 @@ async function serveProductionFile(request, response, url) {
   createReadStream(filePath).pipe(response);
 }
 
-const vite = production ? null : await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
+let vite = null;
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", "DENY");
@@ -434,6 +570,9 @@ const server = createServer(async (request, response) => {
     else response.destroy();
   }
 });
+
+// Share the app's HTTP server for HMR so the WebSocket goes through the same proxied port as the page.
+if (!production) vite = await createViteServer({ server: { middlewareMode: true, hmr: { server } }, appType: "spa" });
 
 server.listen(port, "0.0.0.0", () => {
   console.log(`Marketplace ${production ? "production" : "development"} server listening on port ${port}`);

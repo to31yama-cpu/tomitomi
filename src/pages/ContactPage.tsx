@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Inquiry } from "../types";
-import { Field, LegalNotice, PageIntro } from "../ui";
+import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../ui";
 
 export function ContactPage({ onSubmit }: { onSubmit: (value: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }> }) {
   const [sent, setSent] = useState(false);
@@ -18,7 +18,7 @@ export function ContactPage({ onSubmit }: { onSubmit: (value: Omit<Inquiry, "id"
     } finally { setSending(false); }
   };
   return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　お問い合わせ</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "お問い合わせ" }]} />
     <PageIntro kicker="CONTACT" title="お問い合わせ" text="サービスに関するお問い合わせを試作サーバーに保存します。運営画面で確認します。"/>
     {sent ? <div className="form-card success-page"><div className="success-icon">✓</div><h2>{storedOnServer ? "お問い合わせを受け付けました" : "このブラウザーに保存しました"}</h2><p>{storedOnServer ? "運営画面に保存しました。メール通知や個別返信は行われません。" : `サーバーには届いていません。${error}`}</p></div> : <form className="form-card" onSubmit={submit}>
       {error && <div className="error-box" role="alert">{error}</div>}
