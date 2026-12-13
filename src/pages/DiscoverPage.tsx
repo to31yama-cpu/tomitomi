@@ -12,6 +12,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   setSkipped: (ids: string[]) => void;
 }) {
   const [seen, setSeen] = useState<string[]>([]);
+  const [replay, setReplay] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
@@ -19,7 +20,10 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [pressed, setPressed] = useState<"like" | "skip" | null>(null);
   const dragStart = useRef<{ x: number; y: number; pointerId: number; time: number } | null>(null);
   const draggedRef = useRef(false);
-  const pool = properties.filter((property) => !skipped.includes(property.id) && !favorites.includes(property.id) && !seen.includes(property.id));
+  // 最初から見る（replay）では、保存済み・パス済みも含めて全件をもう一度出す
+  const pool = properties.filter((property) => replay
+    ? !seen.includes(property.id)
+    : !skipped.includes(property.id) && !favorites.includes(property.id) && !seen.includes(property.id));
   const property = pool[0];
   const nextProperty = pool[1];
   const SWIPE_THRESHOLD = 85;
@@ -41,7 +45,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       if (!favorites.includes(property.id)) toggleFavorite(property.id);
       setFeedback("気になるリストに保存しました ♡");
     } else {
-      setSkipped([...skipped, property.id]);
+      if (!skipped.includes(property.id)) setSkipped([...skipped, property.id]);
       setFeedback("今回はパスしました。あとで戻せます");
     }
     setSeen((ids) => [...ids, property.id]);
@@ -55,7 +59,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     if (leaving) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     // ボタン類の上ではドラッグを始めない（ポインターキャプチャがクリックを奪うため）
-    if (event.target instanceof HTMLElement && event.target.closest(".deck-actions, .deck-detail")) return;
+    if (event.target instanceof HTMLElement && event.target.closest(".deck-actions, .deck-detail, .deck-empty-actions")) return;
     dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, time: event.timeStamp };
     draggedRef.current = false;
   };
@@ -163,7 +167,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
           </div>
           <p className={"deck-swipe-hint" + (isReady ? ` is-ready-${dragDirection}` : "")}>{isReady ? (dragDirection === "like" ? "離すと「気になる」に保存 ♥" : "離すとパスします ×") : "← パス　·　カードを左右にドラッグ／スワイプ　·　気になる →"}</p>
           {feedback && <p key={feedback + seen.length} className="deck-feedback" role="status">{feedback}</p>}
-        </> : <div className="deck-empty"><span>✧</span><h2>{properties.length === 0 ? "出会いを準備中です" : "今日はここまで"}</h2><p>{properties.length === 0 ? "公開中の物件が掲載されると、ここにカードが並びます。" : "見ていない家をすべて見ました。条件を変えて探すか、スキップした家を見返せます。"}</p><div className="deck-empty-actions">{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setSeen([]); setFeedback(""); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
+        </> : <div className="deck-empty"><span>✧</span><h2>{properties.length === 0 ? "出会いを準備中です" : "今日はここまで"}</h2><p>{properties.length === 0 ? "公開中の物件が掲載されると、ここにカードが並びます。" : "見ていない家をすべて見ました。条件を変えて探すか、スキップした家を見返せます。"}</p><div className="deck-empty-actions">{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setSeen([]); setReplay(true); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
       </div>
     </div>
     <div className="discover-notice">写真・価格・物件状態は掲載者の申告による情報です。掲載例はすべて架空のサンプルです。現地・権利・費用などは当事者間でご確認ください。</div>
