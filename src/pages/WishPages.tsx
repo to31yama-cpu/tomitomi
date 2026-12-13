@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PREFECTURES } from "../domain/constants";
+import { CAT, CATEGORIES, PREFECTURES } from "../domain/constants";
 import type { Wish } from "../domain/types";
 import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../components/ui";
 
@@ -21,7 +21,7 @@ export function WishPage({ onSubmit, toast }: { onSubmit: (value: Omit<Wish, "id
         <Field label="電話番号" hint="メールアドレスか電話番号のいずれかを入力してください。"><input type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })}/></Field>
         <Field label="希望エリア"><select value={f.prefecture} onChange={(e) => setF({ ...f, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
         <Field label="希望市町村"><input value={f.municipality} onChange={(e) => setF({ ...f, municipality: e.target.value })}/></Field>
-        <Field label="希望する掲載区分"><select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}><option>どれでも</option><option>0円譲渡</option><option>お手頃物件</option><option>有償譲渡</option></select></Field>
+        <Field label="希望する掲載区分"><select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}><option>どれでも</option>{CATEGORIES.map((value) => <option key={value}>{CAT[value]}</option>)}</select></Field>
         <Field label="予算の目安"><input value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} placeholder="例：300万円まで"/></Field>
         <div className="span-two"><Field label="希望条件"><textarea rows={4} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} placeholder="間取り、使い方、時期など"/></Field></div>
         <div className="span-two"><label className="consent"><input type="checkbox" required checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })}/><span>連絡先と希望条件が試作サーバーに保存され、管理画面で確認されることに同意します。</span></label></div>
@@ -57,7 +57,7 @@ export function WishPageForm({ onSubmit, toast }: { onSubmit: (value: Omit<Wish,
       <Field label="電話番号" hint="メールアドレスか電話番号のいずれかを入力してください。"><input type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })}/></Field>
       <Field label="希望エリア"><select value={f.prefecture} onChange={(e) => setF({ ...f, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
       <Field label="希望市町村"><input value={f.municipality} onChange={(e) => setF({ ...f, municipality: e.target.value })}/></Field>
-      <Field label="希望する掲載区分"><select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}><option>どれでも</option><option>0円譲渡</option><option>お手頃物件</option><option>有償譲渡</option></select></Field>
+      <Field label="希望する掲載区分"><select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}><option>どれでも</option>{CATEGORIES.map((value) => <option key={value}>{CAT[value]}</option>)}</select></Field>
       <div className="span-two"><Field label="希望条件"><textarea rows={3} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })}/></Field></div>
       <div className="span-two"><label className="consent"><input type="checkbox" required checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })}/><span>連絡先と希望条件が試作サーバーに保存され、管理画面で確認されることに同意します。</span></label></div>
     </div>

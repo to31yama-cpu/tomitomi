@@ -32,7 +32,7 @@ export function Cover({ property, large = false }: { property: Property; large?:
     event.stopPropagation();
     if (images.length > 1) setIndex((value) => (value + delta + images.length) % images.length);
   };
-  return <div className={"cover " + (property.category === "free" ? "cover-moss" : property.category === "bargain" ? "cover-clay" : "cover-blue") + (large ? " cover-large" : "")}
+  return <div className={"cover " + (property.category === "free" || property.category === "owner-pays" ? "cover-moss" : property.category === "bargain" ? "cover-clay" : "cover-blue") + (large ? " cover-large" : "")}
     onTouchStart={(event) => setTouchX(event.touches[0]?.clientX ?? null)}
     onTouchEnd={(event) => {
       if (touchX === null || images.length < 2) return;

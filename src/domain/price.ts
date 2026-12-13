@@ -36,7 +36,7 @@ export type DealSuggestion = { kind: DealKind; category: Category; reason: strin
 export function suggestDealCategory(price: number | null, ownerContribution: number | null): DealSuggestion | null {
   if (price === null) return null;
   const contribution = ownerContribution ?? 0;
-  if (price === 0 && contribution > 0) return { kind: "有償譲渡（引取り費用あり）", category: "bargain", reason: `売買価格は0円で、所有者が引取り・撤去費用など（${formatYen(contribution)}）を負担する条件です。` };
+  if (price === 0 && contribution > 0) return { kind: "有償譲渡（引取り費用あり）", category: "owner-pays", reason: `売買価格は0円で、所有者が引取り・撤去費用など（${formatYen(contribution)}）を負担する条件です。` };
   if (price === 0) return { kind: "無償譲渡", category: "free", reason: "売買価格が0円のため、無償での譲渡と判定しました。" };
   if (price <= BARGAIN_LIMIT_YEN) return { kind: "格安売却", category: "bargain", reason: `希望価格が${formatYen(BARGAIN_LIMIT_YEN)}以下のため、格安での売却と判定しました。` };
   return { kind: "通常売却", category: "paid-transfer", reason: `希望価格が${formatYen(BARGAIN_LIMIT_YEN)}を超えるため、通常の売却と判定しました。` };

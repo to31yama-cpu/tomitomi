@@ -1,7 +1,8 @@
 // 型定義だけを置くファイル。値（定数・関数）は constants.ts / format.ts などに分けています。
 import type { SELECTION_PRIORITY_LABELS } from "./constants";
 
-export type Category = "free" | "bargain" | "paid-transfer";
+/** 取引条件の区分（仕様書 v0.1）：無償譲渡 / 有償譲渡（所有者が引取り費用などを負担）/ 格安売却 / 通常売却。 */
+export type Category = "free" | "owner-pays" | "bargain" | "paid-transfer";
 export type Status = "pending" | "public" | "hidden" | "withdrawn";
 export type Availability = "open" | "paused" | "closed";
 export type SelectionPriority = keyof typeof SELECTION_PRIORITY_LABELS;

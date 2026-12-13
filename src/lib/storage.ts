@@ -57,7 +57,7 @@ export function loadProperties(): Property[] {
       id: String(row.id), title: String(row.title),
       prefecture: typeof row.prefecture === "string" ? row.prefecture : "茨城県",
       municipality: typeof row.municipality === "string" ? row.municipality : "",
-      category: legacyTakeover ? "bargain" : ["free", "bargain", "paid-transfer"].includes(String(row.category)) ? row.category : "bargain",
+      category: legacyTakeover ? "owner-pays" : ["free", "owner-pays", "bargain", "paid-transfer"].includes(String(row.category)) ? row.category : "bargain",
       listingRole: ["owner", "authorized-agent", "business"].includes(String(row.listingRole)) ? row.listingRole : "owner",
       price: legacyTakeover ? 0 : Number.isFinite(Number(row.price)) && Number(row.price) >= 0 ? Number(row.price) : 0,
       ownerContribution: Number.isFinite(Number(row.ownerContribution)) && Number(row.ownerContribution) >= 0 ? Number(row.ownerContribution) : legacyTakeover && Number.isFinite(legacyContribution) && legacyContribution >= 0 ? legacyContribution : sampleDefaults?.ownerContribution ?? 0,
@@ -92,7 +92,7 @@ export function loadProperties(): Property[] {
       selectionPriority: Object.hasOwn(SELECTION_PRIORITY_LABELS, priority) ? priority as SelectionPriority : sampleDefaults?.selectionPriority ?? "any",
       preferredUse: typeof row.preferredUse === "string" ? row.preferredUse : sampleDefaults?.preferredUse ?? "",
     } as Property);
-    });
+    }).map((property) => property.category === "bargain" && property.price === 0 && property.ownerContribution > 0 ? { ...property, category: "owner-pays" as const } : property);
   } catch { return SAMPLE_PROPERTIES; }
 }
 export const loadInquiries = (): Inquiry[] => readArray<Inquiry>(KEYS.inquiries);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { PREFECTURES } from "../domain/constants";
+import { CAT, CATEGORIES, PREFECTURES } from "../domain/constants";
 import type { Filters, Property } from "../domain/types";
 import { activeFilterCount, applyFilters, emptyFilters, filtersFromSearch, tagList } from "../domain/filters";
 import { Breadcrumbs, Field, Link, SampleNote } from "../components/ui";
@@ -64,7 +64,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
         <Field label="問い合わせ受付状況"><select value={f.availability} onChange={(e) => put("availability", e.target.value)}>{AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
         <Field label="都道府県"><select value={f.prefecture} onChange={(e) => setF((old) => ({ ...old, prefecture: e.target.value, municipality: "" }))}><option value="">全国</option>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
         <Field label="市町村"><input list="municipality-options" value={f.municipality} onChange={(e) => put("municipality", e.target.value)} placeholder="例：笠間市"/><datalist id="municipality-options">{municipalityOptions.map((m) => <option key={m} value={m}/>)}</datalist></Field>
-        <Field label="譲渡のかたち"><select value={f.category} onChange={(e) => put("category", e.target.value)}><option value="">すべて</option><option value="free">0円譲渡</option><option value="bargain">お手頃物件</option><option value="paid-transfer">有償譲渡</option></select></Field>
+        <Field label="譲渡のかたち"><select value={f.category} onChange={(e) => put("category", e.target.value)}><option value="">すべて</option>{CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>
         <Field label="物件種別"><select value={f.type} onChange={(e) => put("type", e.target.value)}><option value="">すべて</option>{TYPE_OPTIONS.map((t) => <option key={t}>{t}</option>)}</select></Field>
         <Field label="現況"><select value={f.occupancy} onChange={(e) => put("occupancy", e.target.value)}><option value="">すべて</option>{OCCUPANCY_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>
         <Field label="間取り"><select value={f.floorPlan} onChange={(e) => put("floorPlan", e.target.value)}><option value="">指定しない</option>{FLOOR_PLAN_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>

@@ -1,7 +1,7 @@
 // 利用者から送られてきた値を、保存してよい形に整える・検査する処理。
 import specialNoteDefinitions from "../src/domain/specialNoteTags.json" with { type: "json" };
 import listingRequirements from "../src/domain/listingRequirements.json" with { type: "json" };
-import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, uploadedImagePattern } from "./config.mjs";
+import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, uploadedImagePattern, zeroPriceCategories } from "./config.mjs";
 import { httpError } from "./http.mjs";
 
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -52,15 +52,18 @@ export function validateSpecialNoteTags(value) {
 
 const specialNotesText = (ids) => ids.map((id) => specialNoteById.get(id).label).join("・");
 
-/** 保存済みの物件を、古い形式（paid-takeover など）も含めて現在の形にそろえる。 */
+/** 保存済みの物件を、古い形式（paid-takeover、引取り費用つきの bargain など）も含めて現在の形にそろえる。 */
 export function withSpecialNotes(property) {
   const specialNoteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
   const legacyTakeover = property.category === "paid-takeover";
-  const category = legacyTakeover ? "bargain" : property.category;
-  const ownerContribution = category === "bargain" && Number.isFinite(Number(property.ownerContribution)) && Number(property.ownerContribution) >= 0
-    ? Number(property.ownerContribution)
-    : category === "bargain" && legacyTakeover && Number.isFinite(Number(property.price)) && Number(property.price) >= 0 ? Number(property.price) : 0;
-  return { ...property, category, price: legacyTakeover ? 0 : property.price, ownerContribution, specialNoteTags, specialNotes: specialNotesText(specialNoteTags) };
+  const contributionValue = Number(property.ownerContribution);
+  const ownerContribution = Number.isFinite(contributionValue) && contributionValue >= 0 && property.ownerContribution !== undefined
+    ? contributionValue
+    : legacyTakeover && Number.isFinite(Number(property.price)) && Number(property.price) >= 0 ? Number(property.price) : 0;
+  const price = legacyTakeover ? 0 : property.price;
+  // 区分を4つに分ける前は「0円＋所有者が費用負担」も bargain だった
+  const category = legacyTakeover || (property.category === "bargain" && Number(price) === 0 && ownerContribution > 0) ? "owner-pays" : property.category;
+  return { ...property, category, price, ownerContribution, specialNoteTags, specialNotes: specialNotesText(specialNoteTags) };
 }
 
 /** 掲載の入力方法（通常入力・会話形式・簡単掲載・将来の取り込み）。 */
@@ -86,13 +89,13 @@ export function propertyInput(input, existing = {}) {
   const source = input && typeof input === "object" ? input : {};
   const rawCategory = cleanText(source.category ?? existing.category, 30);
   const legacyTakeover = rawCategory === "paid-takeover";
-  const category = legacyTakeover ? "bargain" : rawCategory;
+  const category = legacyTakeover ? "owner-pays" : rawCategory;
   const listingRole = cleanText(source.listingRole ?? existing.listingRole ?? "owner", 30);
-  const price = legacyTakeover ? 0 : category === "free" ? 0 : Number(source.price ?? existing.price);
-  const requestedOwnerContribution = legacyTakeover
+  const price = zeroPriceCategories.has(category) ? 0 : Number(source.price ?? existing.price);
+  // 引取り・撤去費用（所有者負担）は売買価格とは別に、どの区分でも持てる
+  const ownerContribution = legacyTakeover
     ? Number(source.ownerContribution ?? source.price ?? existing.ownerContribution ?? existing.price)
     : Number(source.ownerContribution ?? existing.ownerContribution ?? 0);
-  const ownerContribution = category === "bargain" ? requestedOwnerContribution : 0;
   const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
   if (!allowedCategories.has(category)) throw httpError("掲載区分を選択してください。", 400);
   if (!allowedListingRoles.has(listingRole)) throw httpError("掲載者の立場を選択してください。", 400);

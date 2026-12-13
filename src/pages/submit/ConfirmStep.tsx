@@ -1,14 +1,10 @@
 import { useState } from "react";
-import { CAT } from "../../domain/constants";
+import { CAT, CATEGORIES, CATEGORY_HINTS } from "../../domain/constants";
 import { CONFIRM_ROWS, categoryOf, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit } from "../../domain/listingDraft";
 import type { Category } from "../../domain/types";
 import { ErrorBox, type DraftProps } from "./shared";
 
-const CATEGORY_OPTIONS: { value: Category; label: string }[] = [
-  { value: "free", label: `${CAT.free}（無償譲渡）` },
-  { value: "bargain", label: `${CAT.bargain}（格安売却・引取り費用あり）` },
-  { value: "paid-transfer", label: `${CAT["paid-transfer"]}（通常売却）` },
-];
+const CATEGORY_OPTIONS = CATEGORIES.map((value) => ({ value, label: `${CAT[value]}（${CATEGORY_HINTS[value]}）` }));
 
 /** 3方式共通の内容確認。取引条件の補助判定を掲載者が確定し、不足項目を確認してから送信する。 */
 export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: DraftProps & { onBack: () => void; onSubmit: () => void; submitting: boolean }) {

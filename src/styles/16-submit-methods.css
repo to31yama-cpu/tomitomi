@@ -58,3 +58,6 @@
   .submit-flow li { font-size: 9px; }
   .convo-messages { max-height: 380px; }
 }
+
+/* 取引区分：有償譲渡（所有者が引取り費用などを負担） */
+.tag-owner-pays { background: #f3eafb; color: #7a5a93; }

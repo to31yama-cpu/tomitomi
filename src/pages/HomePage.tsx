@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { CAT } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Category, Property } from "../domain/types";
 import { CategoryTag, LegalNotice, Link } from "../components/ui";
@@ -8,9 +9,10 @@ import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
 const stories: { mark: string; label: string; category?: Category; type?: string; prefecture?: string }[] = [
   { mark: "茨", label: "茨城県", prefecture: "茨城県" },
-  { mark: "0", label: "0円譲渡", category: "free" },
-  { mark: "¥", label: "お手頃物件", category: "bargain" },
-  { mark: "↗", label: "有償譲渡", category: "paid-transfer" },
+  { mark: "0", label: CAT.free, category: "free" },
+  { mark: "＋", label: CAT["owner-pays"], category: "owner-pays" },
+  { mark: "¥", label: CAT.bargain, category: "bargain" },
+  { mark: "↗", label: CAT["paid-transfer"], category: "paid-transfer" },
   { mark: "古", label: "古民家", type: "古民家" },
   { mark: "土", label: "空き地", type: "空き地" },
 ];
@@ -55,7 +57,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
       </main>
       <aside className="feed-sidebar">
         <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>家マッチ</b><small>茨城県</small></div></section>
-        <section className="feed-side-card"><div className="feed-stats"><div><b>{posts.length}</b><small>掲載</small></div><div><b>{posts.filter((item) => item.category === "free").length}</b><small>0円譲渡</small></div><div><b>{favorites.length}</b><small>保存</small></div></div></section>
+        <section className="feed-side-card"><div className="feed-stats"><div><b>{posts.length}</b><small>掲載</small></div><div><b>{posts.filter((item) => item.category === "free").length}</b><small>{CAT.free}</small></div><div><b>{favorites.length}</b><small>保存</small></div></div></section>
         <section className="feed-side-card feed-post-cta"><h3>家を譲りたい方へ</h3><Link go={go} to="/submit" className="text-link">家を投稿する →</Link></section>
       </aside>
 

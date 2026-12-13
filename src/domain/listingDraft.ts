@@ -1,6 +1,6 @@
 // 物件掲載フォームの共通データ。通常入力・会話形式・簡単掲載の3方式すべてがこの下書きを読み書きするので、
 // 途中で方式を切り替えても入力済みの内容が引き継がれます。
-import { CAT, SELECTION_PRIORITY_LABELS } from "./constants";
+import { CAT, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "./constants";
 import requirements from "./listingRequirements.json";
 import { formatYen, parsePriceText, suggestDealCategory } from "./price";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
@@ -49,7 +49,7 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   if (!s.priceText && typeof s.price === "number" && (s.price > 0 || s.category === "free")) draft.priceText = formatYen(legacyTakeover ? 0 : s.price);
   if (!s.ownerContributionText && typeof s.ownerContribution === "number" && s.ownerContribution > 0) draft.ownerContributionText = formatYen(s.ownerContribution);
   if (legacyTakeover && typeof s.price === "number" && !s.ownerContribution) draft.ownerContributionText = formatYen(s.price);
-  const category = legacyTakeover ? "bargain" : str(s.category);
+  const category = legacyTakeover ? "owner-pays" : str(s.category);
   draft.category = category in CAT ? category : "";
   draft.posterType = s.posterType === "general" || s.posterType === "company" ? s.posterType : "";
   draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" ? s.entryMethod : "";
@@ -106,13 +106,13 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
 export function toSubmission(draft: ListingDraft): Record<string, unknown> {
   const { posterType, priceText, ownerContributionText, consent, ...rest } = draft;
   const category = categoryOf(draft) || "bargain";
-  const price = category === "free" ? 0 : priceOf(draft) ?? 0;
+  const price = ZERO_PRICE_CATEGORIES.includes(category) ? 0 : priceOf(draft) ?? 0;
   return {
     ...rest,
     title: titleOf(draft),
     category,
     price,
-    ownerContribution: category === "bargain" ? contributionOf(draft) ?? 0 : 0,
+    ownerContribution: contributionOf(draft) ?? 0,
     entryMethod: draft.entryMethod || "form",
     images: draft.images.map((x) => x.trim()).filter(Boolean).slice(0, 6),
   };
