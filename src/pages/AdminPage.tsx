@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminProperty, updateAdminRecord, type AdminData } from "../api";
 import { CAT, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report, type Wish, type Status } from "../types";
 import { Cover } from "./PropertyCard";
-import { AvailabilityBadge, Field, PageIntro, StatusBadge } from "../ui";
+import { AvailabilityBadge, Breadcrumbs, Field, PageIntro, StatusBadge } from "../ui";
 import { loadProperties, storageKeys } from "../storage";
 
 function mergeById<T extends { id: string }>(remote: T[], local: T[]): T[] {
@@ -109,14 +109,14 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     if (collection === "reports") setReports((all) => all.map((item) => item.id === id ? { ...item, handled: update.handled ?? item.handled } : item));
   };
 
-  if (checking) return <div className="wrap page-wrap narrow"><PageIntro kicker="ADMIN" title="運営者エリア" text="管理者セッションを確認しています。"/></div>;
+  if (checking) return <div className="wrap page-wrap narrow"><Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} /><PageIntro kicker="ADMIN" title="運営者エリア" text="管理者セッションを確認しています。"/></div>;
   if (!apiReady) return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　運営者エリア</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
     <PageIntro kicker="ADMIN" title="運営者エリア" text="管理サーバーへ接続できません。アプリをサーバーモードで起動してください。"/>
     <div className="error-box">管理用APIが停止しています。開発環境では `pnpm dev`、公開環境では `pnpm build` の後に `pnpm start` で起動します。</div>
   </div>;
   if (!authenticated) return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　運営者エリア</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
     <PageIntro kicker="ADMIN LOGIN" title="運営者エリア" text="掲載申請、問い合わせ、希望申込を確認するには、管理者パスワードでログインしてください。"/>
     <form className="form-card admin-login" onSubmit={handleLogin}>
       {!adminConfigured && <div className="error-box">管理者パスワードが未設定です。環境変数 `ADMIN_PASSWORD` を設定してください。</div>}
@@ -188,7 +188,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
   };
 
   return <div className="wrap page-wrap">
-    <div className="breadcrumb">ホーム　/　運営者エリア</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
     <div className="page-heading"><div><div className="kicker">SERVER ADMIN</div><h1>運営管理</h1><p>この試作サーバーに保存された申請と問い合わせを確認できます。メール通知はありません。</p></div><div className="admin-heading-actions"><span className="status status-public">管理者ログイン中</span><button className="button button-outline button-small" onClick={logout}>ログアウト</button></div></div>
     <div className="admin-metrics"><div><small>掲載申請</small><b>{properties.filter((property) => property.status === "pending").length}</b></div><div><small>公開中</small><b>{properties.filter((property) => property.status === "public").length}</b></div><div><small>問い合わせ</small><b>{inquiries.length}</b></div><div><small>掲載報告</small><b>{reports.filter((report) => !report.handled).length}</b></div><div><small>希望条件</small><b>{wishes.length}</b></div></div>
     <div className="admin-tabs"><button className={tab === "properties" ? "active" : ""} onClick={() => setTab("properties")}>物件</button><button className={tab === "inquiries" ? "active" : ""} onClick={() => setTab("inquiries")}>問い合わせ</button><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>掲載報告</button><button className={tab === "wishes" ? "active" : ""} onClick={() => setTab("wishes")}>希望条件</button><button className={tab === "data" ? "active" : ""} onClick={() => setTab("data")}>データ管理</button></div>

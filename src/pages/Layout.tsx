@@ -1,21 +1,48 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LEGAL } from "../types";
 import { Link } from "../ui";
 
 export function Layout({ go, children }: { go: (to: string) => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const mobileNavRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const utilityMenuRef = useRef<HTMLDetailsElement>(null);
   const mobileGo = (to: string) => { setOpen(false); go(to); };
+  const desktopGo = (to: string) => { if (utilityMenuRef.current) utilityMenuRef.current.open = false; go(to); };
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setOpen(false); menuButtonRef.current?.focus(); }
+    };
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !mobileNavRef.current?.contains(target) && !menuButtonRef.current?.contains(target)) setOpen(false);
+    };
+    const closeOnNavigation = () => setOpen(false);
+    const closeOnResize = () => { if (window.matchMedia("(min-width: 761px)").matches) setOpen(false); };
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    window.addEventListener("popstate", closeOnNavigation);
+    window.addEventListener("resize", closeOnResize);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      window.removeEventListener("popstate", closeOnNavigation);
+      window.removeEventListener("resize", closeOnResize);
+    };
+  }, [open]);
   return <div className="site">
     <div className="sample-banner">試作版｜物件・掲載者・お問い合わせはすべて動作確認用です</div>
     <a className="skip-link" href="#main-content">本文へ移動</a>
     <header className="header"><div className="header-inner">
-      <Link go={go} to="/" className="brand"><span className="brand-mark">家</span><span><strong>いばらき空き家つなぎ</strong><small>AKIYA · NEXT CHAPTER</small></span></Link>
-      <nav className="nav desktop-nav"><Link go={go} to="/listings">物件を探す</Link><Link go={go} to="/owners">譲りたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/articles">読みもの</Link><Link go={go} to="/faq">よくある質問</Link><Link go={go} to="/submit" className="button button-dark button-small">物件を掲載する</Link></nav>
-      <button className="menu-button" onClick={() => setOpen(!open)} aria-label="メニュー" aria-expanded={open} aria-controls="mobile-nav">{open ? "閉じる" : "メニュー"}</button>
+      <Link go={desktopGo} to="/" className="brand"><span className="brand-mark">家</span><span><strong>家マッチ</strong><small>空き家・土地などの情報掲示板</small></span></Link>
+      <nav className="nav desktop-nav" aria-label="メインメニュー"><Link go={desktopGo} to="/listings">物件を探す</Link><Link go={desktopGo} to="/owners">譲りたい方へ</Link><Link go={desktopGo} to="/buyers">探している方へ</Link><Link go={desktopGo} to="/articles">読みもの</Link><Link go={desktopGo} to="/faq">よくある質問</Link><details className="nav-menu" ref={utilityMenuRef}><summary>便利メニュー</summary><div className="nav-menu-panel"><Link go={desktopGo} to="/wish">希望条件を登録</Link><Link go={desktopGo} to="/favorites">お気に入り</Link><Link go={desktopGo} to="/compare">物件を比較</Link><Link go={desktopGo} to="/contact">お問い合わせ</Link></div></details><Link go={desktopGo} to="/submit" className="button button-dark button-small">物件を掲載する</Link></nav>
+      <button ref={menuButtonRef} type="button" className="menu-button" onClick={() => setOpen((value) => !value)} aria-label={open ? "メニューを閉じる" : "メニューを開く"} aria-expanded={open} aria-controls="mobile-nav">{open ? "閉じる" : "メニュー"}</button>
     </div>
-      {open && <nav className="mobile-nav" id="mobile-nav"><Link go={mobileGo} to="/listings">物件を探す</Link><Link go={mobileGo} to="/owners">譲りたい方へ</Link><Link go={mobileGo} to="/buyers">探している方へ</Link><Link go={mobileGo} to="/wish">希望条件を登録</Link><Link go={mobileGo} to="/favorites">お気に入り</Link><Link go={mobileGo} to="/compare">比較</Link><Link go={mobileGo} to="/articles">読みもの</Link><Link go={mobileGo} to="/faq">よくある質問</Link><Link go={mobileGo} to="/submit">物件を掲載する</Link></nav>}
+      <nav ref={mobileNavRef} className="mobile-nav" id="mobile-nav" aria-label="メインメニュー" hidden={!open}><Link go={mobileGo} to="/listings">物件を探す</Link><Link go={mobileGo} to="/owners">譲りたい方へ</Link><Link go={mobileGo} to="/buyers">探している方へ</Link><Link go={mobileGo} to="/wish">希望条件を登録</Link><Link go={mobileGo} to="/favorites">お気に入り</Link><Link go={mobileGo} to="/compare">物件を比較</Link><Link go={mobileGo} to="/articles">読みもの</Link><Link go={mobileGo} to="/faq">よくある質問</Link><Link go={mobileGo} to="/contact">お問い合わせ</Link><Link go={mobileGo} to="/submit">物件を掲載する</Link></nav>
     </header>
     <main id="main-content" tabIndex={-1}>{children}</main>
-    <footer className="footer"><div className="wrap footer-grid"><div><div className="brand footer-brand"><span className="brand-mark">家</span><span><strong>いばらき空き家つなぎ</strong><small>AKIYA · NEXT CHAPTER</small></span></div><p className="footer-copy">{LEGAL}</p></div><div className="footer-links"><Link go={go} to="/listings">物件一覧</Link><Link go={go} to="/owners">譲りたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/contact">お問い合わせ</Link><Link go={go} to="/terms">利用規約</Link><Link go={go} to="/disclaimer">免責事項</Link><Link go={go} to="/privacy">個人情報の取扱い</Link><Link go={go} to="/admin">運営者エリア</Link></div></div><div className="wrap footer-bottom">© 2026 いばらき空き家つなぎ · 試作版 <span>法的ページは仮文面です。本番運用前に専門家確認が必要です。</span></div></footer>
+    <footer className="footer"><div className="wrap footer-grid"><div><div className="brand footer-brand"><span className="brand-mark">家</span><span><strong>家マッチ</strong><small>空き家・土地などの情報掲示板</small></span></div><p className="footer-copy">{LEGAL}</p></div><div className="footer-links"><Link go={go} to="/listings">物件一覧</Link><Link go={go} to="/owners">譲りたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/contact">お問い合わせ</Link><Link go={go} to="/terms">利用規約</Link><Link go={go} to="/disclaimer">免責事項</Link><Link go={go} to="/privacy">個人情報の取扱い</Link><Link go={go} to="/admin">運営者エリア</Link></div></div><div className="wrap footer-bottom">© 2026 家マッチ · 試作版 <span>法的ページは仮文面です。本番運用前に専門家確認が必要です。</span></div></footer>
   </div>;
 }

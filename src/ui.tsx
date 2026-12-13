@@ -1,8 +1,28 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { LEGAL, SAMPLE_TEXT, type Availability, type Category, type Status } from "./types";
 
 export function Link({ to, go, children, className = "" }: { to: string; go: (to: string) => void; children: ReactNode; className?: string }) {
   return <a href={to} className={className} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); go(to); } }}>{children}</a>;
+}
+
+
+
+type BreadcrumbItem = { label: string; to?: string };
+
+export function Breadcrumbs({ items, go }: { items: BreadcrumbItem[]; go?: (to: string) => void }) {
+  return <nav className="breadcrumb" aria-label="パンくずリスト"><ol>
+    {items.map((item, index) => {
+      const current = index === items.length - 1;
+      const follow = (event: MouseEvent<HTMLAnchorElement>) => {
+        if (!go || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        go(item.to!);
+      };
+      return <li key={index}>{item.to && !current
+        ? <a href={item.to} onClick={follow}>{item.label}</a>
+        : <span aria-current={current ? "page" : undefined}>{item.label}</span>}</li>;
+    })}
+  </ol></nav>;
 }
 
 export function LegalNotice({ small = false }: { small?: boolean }) { return <div className={"legal-note" + (small ? " legal-note-small" : "")}><strong>取引に関するご注意</strong><span>{LEGAL}</span></div>; }

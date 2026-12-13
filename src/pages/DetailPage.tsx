@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { CAT, LEGAL, PREFECTURES, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report } from "../types";
-import { AvailabilityBadge, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
+import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
 import { Cover, PropertyCard } from "./PropertyCard";
 import { detailCards, mapLink } from "../detailFields";
+import { SpecialNoteBadges } from "../SpecialNoteTags";
+import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../specialNotes";
 
 export function DetailPage({ property, go, properties, favorite, toggleFavorite, compare, toggleCompare, onInquiry, onReport, toast }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
@@ -39,6 +41,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const share = async () => { const url = window.location.href; try { if (navigator.share) { await navigator.share({ title: property.title, url }); return; } await navigator.clipboard.writeText(url); toast("URLをコピーしました。"); } catch { toast("共有できませんでした。"); } };
   const print = () => window.print();
 
+  const noteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
   const detailMap: Record<string, string> = {
     category: CAT[property.category], occupancy: property.occupancy, handover: property.handover,
     location: property.prefecture + " " + property.municipality + "（詳細住所は非公開）",
@@ -46,12 +49,12 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
     landArea: property.landArea ? property.landArea + "㎡" : "", buildingArea: property.buildingArea ? property.buildingArea + "㎡" : "",
     rights: property.rights, structure: property.structure, builtYear: property.builtYear ? (property.builtYear.endsWith("頃") ? property.builtYear : property.builtYear + "頃") : "",
     zoning: property.zoning, taxAmount: property.taxAmount, parking: property.parking, utilities: property.utilities, repairs: property.repairs,
-    specialNotes: property.specialNotes || "",
+    specialNotes: specialNoteLabels(noteTags).map((label) => label + "（要確認）").join("・"),
     selectionPriority: SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", preferredUse: property.preferredUse,
   };
 
   return <div className="wrap page-wrap">
-    <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　<button onClick={() => go("/listings")}>物件一覧</button>　/　{property.prefecture} {property.municipality}</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
       <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/></div>
       <div className="detail-head-actions">
@@ -68,6 +71,11 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {images.length > 0 && <div className="gallery-hint">写真をタップすると拡大表示できます。</div>}
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる">×</button></div>}
         <div className="detail-price"><span>希望条件</span><strong>{money(property.price)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>
+        {noteTags.length > 0 && <section className="detail-card note-section">
+          <h2>特記事項（掲載者申告）</h2>
+          <SpecialNoteBadges tags={noteTags}/>
+          <p className="note-hint">{SPECIAL_NOTE_DISCLAIMER}</p>
+        </section>}
         <section className="detail-card">
           <h2>物件の基本情報</h2>
           <div className="info-grid">{detailCards().map((d) => <Info key={d.key} label={d.label} value={detailMap[d.key] ?? ""}/>)}</div>

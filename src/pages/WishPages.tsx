@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PREFECTURES, type Wish } from "../types";
-import { Field, LegalNotice, PageIntro } from "../ui";
+import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../ui";
 
 export function WishPage({ onSubmit, toast }: { onSubmit: (value: Omit<Wish, "id" | "createdAt" | "status">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void }) {
   const [done, setDone] = useState(false);
@@ -10,7 +10,7 @@ export function WishPage({ onSubmit, toast }: { onSubmit: (value: Omit<Wish, "id
   const [f, setF] = useState({ name: "", email: "", phone: "", prefecture: "茨城県", municipality: "", category: "どれでも", budget: "", message: "", consent: false });
   const submit = async (e: React.FormEvent) => { e.preventDefault(); if (!f.email.trim() && !f.phone.trim()) { setError("連絡先としてメールアドレスか電話番号を入力してください。"); return; } if (!f.name.trim() || !f.consent) return; setError(""); setSaving(true); try { const { consent, ...value } = f; const result = await onSubmit(value); setStoredOnServer(result.storedOnServer); setError(result.error); setDone(true); toast(result.storedOnServer ? "希望条件をサーバーに保存しました。" : "このブラウザー内に希望条件を保存しました。"); } finally { setSaving(false); } };
   return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　希望条件の登録</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "希望条件の登録" }]} />
     <PageIntro kicker="FINDERS" title="希望条件を登録する" text="希望エリアや物件の条件を試作サーバーに保存できます。"/>
     {done ? <div className="form-card success-page"><div className="success-icon">✓</div><h2>{storedOnServer ? "希望条件を受け付けました" : "このブラウザーに保存しました"}</h2><p>{storedOnServer ? "運営画面で確認できます。希望物件の通知メールは送られません。" : `サーバーには届いていません。${error}`}</p></div> : <form className="form-card" onSubmit={submit}>
       {error && <div className="error-box" role="alert">{error}</div>}
@@ -33,7 +33,7 @@ export function WishPage({ onSubmit, toast }: { onSubmit: (value: Omit<Wish, "id
 
 export function WishApplicationPage({ onSubmit, toast }: { onSubmit: (value: Omit<Wish, "id" | "createdAt" | "status">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void }) {
   return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　希望申込</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "希望申込" }]} />
     <PageIntro kicker="APPLICATION" title="希望条件の登録" text="希望エリアや条件、連絡先を試作サーバーに送信します。"/>
     <WishPageForm onSubmit={onSubmit} toast={toast}/>
     <LegalNotice small/>
