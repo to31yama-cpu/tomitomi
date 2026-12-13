@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type AnimationEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type AnimationEvent } from "react";
 import { money, type Property } from "../types";
 import { Breadcrumbs, CategoryTag } from "../ui";
 import { Cover } from "./PropertyCard";
@@ -18,6 +18,8 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [dragY, setDragY] = useState(0);
   const [leaving, setLeaving] = useState<"like" | "skip" | null>(null);
   const [pressed, setPressed] = useState<"like" | "skip" | null>(null);
+  const [celebrating, setCelebrating] = useState<"like" | "skip" | null>(null);
+  const celebrateTimer = useRef<number | null>(null);
   const dragStart = useRef<{ x: number; y: number; pointerId: number; time: number } | null>(null);
   const draggedRef = useRef(false);
   // 最初から見る（replay）では、保存済み・パス済みも含めて全件をもう一度出す
@@ -27,16 +29,30 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const property = pool[0];
   const nextProperty = pool[1];
   const SWIPE_THRESHOLD = 85;
-  const dragProgress = leaving ? 1 : Math.min(1, Math.abs(dragX) / SWIPE_THRESHOLD);
-  const dragDirection = leaving ?? (dragX > 0 ? "like" : dragX < 0 ? "skip" : null);
+  const dragProgress = leaving || celebrating ? 1 : Math.min(1, Math.abs(dragX) / SWIPE_THRESHOLD);
+  const dragDirection = leaving ?? celebrating ?? (dragX > 0 ? "like" : dragX < 0 ? "skip" : null);
   const isReady = !leaving && Math.abs(dragX) >= SWIPE_THRESHOLD;
 
-  const decide = (direction: "like" | "skip") => {
-    if (!property || leaving) return;
+  useEffect(() => () => {
+    if (celebrateTimer.current) window.clearTimeout(celebrateTimer.current);
+  }, []);
+
+  const decide = (direction: "like" | "skip", viaSwipe = false) => {
+    if (!property || leaving || celebrating) return;
     draggedRef.current = true;
     setPressed(direction);
-    setLeaving(direction);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(12);
+    if (viaSwipe) {
+      // スワイプではドラッグ中に画像上の表示を見せているので、そのまま飛ばす
+      setLeaving(direction);
+    } else {
+      // ボタン・キー操作では、まず画像中央に大きく表示してから飛ばす
+      setCelebrating(direction);
+      celebrateTimer.current = window.setTimeout(() => {
+        setCelebrating(null);
+        setLeaving(direction);
+      }, 420);
+    }
   };
   const finishDecision = (event: AnimationEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || !leaving || !property) return;
@@ -50,13 +66,14 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     }
     setSeen((ids) => [...ids, property.id]);
     setLeaving(null);
+    setCelebrating(null);
     setPressed(null);
     setDragX(0);
     setDragY(0);
   };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (leaving) return;
+    if (leaving || celebrating) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     // ボタン類の上ではドラッグを始めない（ポインターキャプチャがクリックを奪うため）
     if (event.target instanceof HTMLElement && event.target.closest(".deck-actions, .deck-detail, .deck-empty-actions")) return;
@@ -87,7 +104,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     const velocity = Math.abs(dx) / Math.max(1, event.timeStamp - start.time);
     dragStart.current = null;
     if (horizontal && Math.abs(dx) > 12) draggedRef.current = true;
-    if (horizontal && (Math.abs(dx) > SWIPE_THRESHOLD || (Math.abs(dx) > 42 && velocity > 0.55))) decide(dx > 0 ? "like" : "skip");
+    if (horizontal && (Math.abs(dx) > SWIPE_THRESHOLD || (Math.abs(dx) > 42 && velocity > 0.55))) decide(dx > 0 ? "like" : "skip", true);
     else { setDragX(0); setDragY(0); }
   };
   const onPointerCancel = (event: PointerEvent<HTMLElement>) => {
@@ -114,15 +131,15 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const renderCard = (item: Property, isNext: boolean) => (
     <article
       key={item.id}
-      className={"deck-card" + (isNext ? " is-next" : "") + (!isNext && dragX !== 0 && !leaving ? " is-dragging" : "") + (!isNext && leaving ? ` is-throwing-${leaving}` : "") + (!isNext && isReady ? ` is-ready-${dragDirection}` : "")}
+      className={"deck-card" + (isNext ? " is-next" : "") + (!isNext && dragX !== 0 && !leaving ? " is-dragging" : "") + (!isNext && leaving ? ` is-throwing-${leaving}` : "") + (!isNext && isReady ? ` is-ready-${dragDirection}` : "") + (!isNext && celebrating ? ` is-celebrating-${celebrating}` : "")}
       style={!isNext && dragX !== 0 ? { transform: `translate3d(${dragX}px,${dragY}px,0) rotate(${Math.max(-14, Math.min(14, dragX / 18))}deg)` } : undefined}
       onAnimationEnd={isNext ? undefined : finishDecision}
       aria-hidden={isNext || undefined}
       aria-live={isNext ? undefined : "polite"}
     >
-      {!isNext && dragDirection && (leaving || Math.abs(dragX) > 12) && (
+      {!isNext && dragDirection && (leaving || celebrating || Math.abs(dragX) > 12) && (
         <span
-          className={`deck-drag-stamp ${dragDirection === "like" ? "is-like" : "is-pass"}${isReady || leaving ? " is-ready" : ""}`}
+          className={`deck-drag-stamp ${dragDirection === "like" ? "is-like" : "is-pass"}${isReady || leaving || celebrating ? " is-ready" : ""}`}
           style={{
             opacity: 0.25 + dragProgress * 0.75,
             transform: `rotate(${dragDirection === "like" ? -12 : 12}deg) scale(${0.78 + dragProgress * 0.42})`,
@@ -130,6 +147,18 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
           aria-hidden="true"
         >{dragDirection === "like" ? "気になる ♥" : "今回はパス ×"}</span>
       )}
+      {!isNext && dragDirection && (leaving || celebrating || Math.abs(dragX) > 12) && <>
+        <div className={`deck-image-tint is-${dragDirection}`} style={{ opacity: 0.15 + dragProgress * 0.55 }} aria-hidden="true" />
+        <div
+          className={`deck-image-icon is-${dragDirection}${celebrating ? " is-celebrating" : ""}`}
+          style={celebrating ? undefined : {
+            opacity: 0.35 + dragProgress * 0.65,
+            transform: `translate(-50%,-50%) scale(${0.55 + dragProgress * 0.65}) rotate(${dragDirection === "like" ? -8 : 8}deg)`,
+          }}
+          aria-hidden="true"
+        >{dragDirection === "like" ? "♥" : "×"}</div>
+        {celebrating === "like" && [0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`deck-image-burst heart-burst-${i}`} aria-hidden="true">♥</i>)}
+      </>}
       <button type="button" className="deck-cover" tabIndex={isNext ? -1 : undefined} aria-label={`${item.title}の詳細を見る`} onClick={isNext ? undefined : openCard}><Cover property={item} large/></button>
       <div className="deck-body">
         <div className="deck-tags"><CategoryTag category={item.category}/>{item.isSample && <span className="tag tag-sample">掲載例</span>}</div>
@@ -158,9 +187,9 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
             {renderCard(property, false)}
           </div>
           <div className="deck-actions" aria-label="物件への反応">
-            <button className={"deck-pass" + (pressed === "skip" ? " is-pressed" : "")} onClick={() => decide("skip")} disabled={Boolean(leaving)} aria-label="今回はパス">×<span>今回はパス</span></button>
+            <button className={"deck-pass" + (pressed === "skip" ? " is-pressed" : "")} onClick={() => decide("skip")} disabled={Boolean(leaving || celebrating)} aria-label="今回はパス">×<span>今回はパス</span></button>
             <span className="deck-position">あと {pool.length} 件</span>
-            <button className={"deck-like" + (pressed === "like" ? " is-pressed" : "")} onClick={() => decide("like")} disabled={Boolean(leaving)} aria-label="気になる">
+            <button className={"deck-like" + (pressed === "like" ? " is-pressed" : "")} onClick={() => decide("like")} disabled={Boolean(leaving || celebrating)} aria-label="気になる">
               <span className="deck-like-heart">{pressed === "like" ? "♥" : "♡"}</span><span>気になる</span>
               {pressed === "like" && [0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`heart-burst heart-burst-${i}`} aria-hidden="true">♥</i>)}
             </button>
