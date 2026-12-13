@@ -33,10 +33,10 @@ export function Layout({ go, children }: { go: (to: string) => void; children: R
     };
   }, [open]);
   return <div className="site">
-    <div className="sample-banner">第2案｜掲載例は架空のサンプルです · 動作確認用</div>
+    <div className="sample-banner">掲載例は架空サンプル</div>
     <a className="skip-link" href="#main-content">本文へ移動</a>
     <header className="header"><div className="header-inner">
-      <Link go={desktopGo} to="/" className="brand"><span className="brand-mark">家</span><span><strong>家マッチ</strong><small>家と人をつなぐ空き家マッチング</small></span></Link>
+      <Link go={desktopGo} to="/" className="brand"><span className="brand-mark">家</span><span><strong>家マッチ</strong></span></Link>
       <nav className="nav desktop-nav" aria-label="メインメニュー"><Link go={desktopGo} to="/" className="social-nav-item"><span aria-hidden="true">⌂</span><small>ホーム</small></Link><Link go={desktopGo} to="/discover" className="social-nav-item"><span aria-hidden="true">✦</span><small>出会う</small></Link><Link go={desktopGo} to="/listings" className="social-nav-item"><span aria-hidden="true">⌕</span><small>探す</small></Link><Link go={desktopGo} to="/favorites" className="social-nav-item"><span aria-hidden="true">♡</span><small>保存</small></Link><details className="nav-menu" ref={utilityMenuRef}><summary aria-label="その他のメニュー">•••</summary><div className="nav-menu-panel"><Link go={desktopGo} to="/wish">希望条件を登録</Link><Link go={desktopGo} to="/compare">物件を比べる</Link><Link go={desktopGo} to="/owners">譲りたい方へ</Link><Link go={desktopGo} to="/articles">読みもの</Link><Link go={desktopGo} to="/faq">よくある質問</Link><Link go={desktopGo} to="/contact">お問い合わせ</Link></div></details><Link go={desktopGo} to="/submit" className="button button-dark button-small">＋ 投稿</Link></nav>
       <button ref={menuButtonRef} type="button" className="menu-button" onClick={() => setOpen((value) => !value)} aria-label={open ? "メニューを閉じる" : "メニューを開く"} aria-expanded={open} aria-controls="mobile-nav">{open ? "×" : "☰"}</button>
     </div>
@@ -44,6 +44,6 @@ export function Layout({ go, children }: { go: (to: string) => void; children: R
     </header>
     <nav className="mobile-social-nav" aria-label="ショートカット"><Link go={go} to="/" aria-label="ホーム"><span aria-hidden="true">⌂</span><small>ホーム</small></Link><Link go={go} to="/discover" aria-label="家と出会う"><span aria-hidden="true">✦</span><small>出会う</small></Link><Link go={go} to="/listings" aria-label="物件を探す"><span aria-hidden="true">⌕</span><small>探す</small></Link><Link go={go} to="/favorites" aria-label="保存した家"><span aria-hidden="true">♡</span><small>保存</small></Link></nav>
     <main id="main-content" tabIndex={-1}>{children}</main>
-    <footer className="footer"><div className="wrap footer-grid"><div><div className="brand footer-brand"><span className="brand-mark">家</span><span><strong>家マッチ</strong><small>空き家・土地などの情報掲示板</small></span></div><p className="footer-copy">{LEGAL}</p></div><div className="footer-links"><Link go={go} to="/listings">物件一覧</Link><Link go={go} to="/owners">譲りたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/contact">お問い合わせ</Link><Link go={go} to="/terms">利用規約</Link><Link go={go} to="/disclaimer">免責事項</Link><Link go={go} to="/privacy">個人情報の取扱い</Link><Link go={go} to="/admin">運営者エリア</Link></div></div><div className="wrap footer-bottom">© 2026 家マッチ · 試作版 <span>法的ページは仮文面です。本番運用前に専門家確認が必要です。</span></div></footer>
+    <footer className="footer"><div className="wrap footer-grid"><div><div className="brand footer-brand"><span className="brand-mark">家</span><span><strong>家マッチ</strong></span></div><p className="footer-copy">{LEGAL}</p></div><div className="footer-links"><Link go={go} to="/listings">物件一覧</Link><Link go={go} to="/owners">譲りたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/contact">お問い合わせ</Link><Link go={go} to="/terms">利用規約</Link><Link go={go} to="/disclaimer">免責事項</Link><Link go={go} to="/privacy">個人情報の取扱い</Link><Link go={go} to="/admin">運営者エリア</Link></div></div><div className="wrap footer-bottom">© 2026 家マッチ · 試作版 <span>法的ページは仮文面です。本番運用前に専門家確認が必要です。</span></div></footer>
   </div>;
 }

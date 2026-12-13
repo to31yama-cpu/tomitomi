@@ -175,11 +175,11 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   return <div className="wrap page-wrap discover-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "家と出会う" }]} />
     <div className="discover-heading">
-      <div><div className="kicker">MEET YOUR NEXT HOME</div><h1>家と出会う</h1><p>写真を見ながら、気になる家を選んでみよう。</p></div>
-      <button className="text-link" onClick={() => go("/listings")}>条件でじっくり探す　→</button>
+      <h1>出会う</h1>
+      <button className="text-link" onClick={() => go("/listings")}>条件で探す　→</button>
     </div>
     <div className="discover-layout">
-      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、<br/>気になる。</h2><p>カードを右へドラッグ（スマホはスワイプ）すると「気になる」に保存。左へ送ると今回はパス。保存した家はマイページから見返せます。</p><div className="discover-count"><b>{favorites.length}</b><span>気になる家</span><button onClick={() => go("/favorites")}>リストを見る　→</button></div><small>選択内容はこのブラウザーに保存され、掲載者には通知されません。気持ちを伝えるときは物件詳細から問い合わせフォームをご利用ください。</small></aside>
+      <aside className="discover-side"><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
       <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを左右にドラッグするか、右矢印で気になる、左矢印でパスできます。">
         {property ? <>
           <div className="deck-stack" style={{ "--deck-progress": dragProgress } as CSSProperties}>
@@ -199,6 +199,6 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
         </> : <div className="deck-empty"><span>✧</span><h2>{properties.length === 0 ? "出会いを準備中です" : "今日はここまで"}</h2><p>{properties.length === 0 ? "公開中の物件が掲載されると、ここにカードが並びます。" : "見ていない家をすべて見ました。条件を変えて探すか、スキップした家を見返せます。"}</p><div className="deck-empty-actions">{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setSeen([]); setReplay(true); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
       </div>
     </div>
-    <div className="discover-notice">写真・価格・物件状態は掲載者の申告による情報です。掲載例はすべて架空のサンプルです。現地・権利・費用などは当事者間でご確認ください。</div>
+    <div className="discover-notice">掲載例は架空サンプル</div>
   </div>;
 }

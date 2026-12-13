@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { LEGAL, money, type Category, type Property } from "../types";
+import { money, type Category, type Property } from "../types";
 import { CategoryTag, LegalNotice, Link } from "../ui";
 import { Cover } from "./PropertyCard";
 import { SpecialNoteBadges } from "../SpecialNoteTags";
@@ -14,7 +14,7 @@ const stories: { mark: string; label: string; category?: Category; type?: string
   { mark: "土", label: "空き地", type: "空き地" },
 ];
 
-export function HomePage({ go, properties, favorites, toggleFavorite, indicators }: {
+export function HomePage({ go, properties, favorites, toggleFavorite }: {
   go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
   indicators: { label: string; value: string; note: string }[];
 }) {
@@ -37,7 +37,6 @@ export function HomePage({ go, properties, favorites, toggleFavorite, indicators
   };
 
   return <div className="wrap social-home">
-    <div className="social-home-title"><div><span className="kicker">家マッチのフィード</span><h1>家との出会いをのぞいてみよう</h1><p>気になったら保存。写真から、次の暮らしを探せます。</p></div><Link go={go} to="/submit" className="button button-dark">＋ 家を投稿</Link></div>
     <form className="feed-search" onSubmit={search} role="search"><span aria-hidden="true">⌕</span><input aria-label="茨城県の物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="市町村・間取り・キーワードで検索"/><button type="submit">探す</button></form>
 
     <section className="feed-stories" aria-label="テーマから探す">
@@ -49,21 +48,12 @@ export function HomePage({ go, properties, favorites, toggleFavorite, indicators
 
     <div className="feed-layout">
       <main className="feed-main">
-        <div className="feed-section-head"><div><span className="kicker">TIMELINE</span><h2>おすすめの家</h2></div><button className="feed-sort" type="button" onClick={() => go("/listings")}>一覧で見る　→</button></div>
-        <div className="sample-note"><span>ⓘ</span>掲載例は動作確認用の架空サンプルです。実在の物件・価格・条件ではありません。</div>
+        <div className="feed-section-head"><h2>家</h2><button className="feed-sort" type="button" onClick={() => go("/listings")}>一覧　→</button></div>
+        <div className="sample-note"><span>ⓘ</span>掲載例は架空サンプル</div>
         {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span>⌂</span><h2>フィードはまだ空です</h2><p>物件が掲載されると、ここに新しい投稿が並びます。</p><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
       </main>
 
-      <aside className="feed-sidebar">
-        <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>家マッチ</b><small>家との新しい出会いを。</small></div><span className="feed-online-dot" aria-label="茨城県からスタート"/></section>
-        <section className="feed-side-card"><div className="feed-side-title"><b>今のフィード</b><span>試作データ</span></div><div className="feed-stats"><div><b>{posts.length}</b><small>掲載例</small></div><div><b>{posts.filter((item) => item.category === "free").length}</b><small>0円譲渡</small></div></div><p>物件や地域の情報を少しずつ見て、自分に合う家を探してみましょう。</p></section>
-        <section className="feed-side-card feed-post-cta"><span>家を探している人へ</span><h3>条件が決まっているなら</h3><p>価格、地域、広さなどを選んでじっくり検索できます。</p><Link go={go} to="/listings" className="text-link">条件を指定して探す →</Link></section>
-        <section className="feed-side-card feed-post-cta"><span>家を譲りたい人へ</span><h3>あなたの家も投稿できます</h3><p>掲載申請後、運営者の確認を経て公開されます。</p><Link go={go} to="/submit" className="text-link">家を投稿する →</Link></section>
-        {indicators.length > 0 && <section className="feed-side-card feed-hints"><b>空き家のヒント</b>{indicators.slice(0, 2).map((indicator) => <div key={indicator.label}><span>{indicator.label}</span><strong>{indicator.value}</strong><small>{indicator.note}</small></div>)}<small className="feed-hint-disclaimer">※試作用の架空データです。</small></section>}
-        <p className="feed-legal">{LEGAL}</p>
-      </aside>
     </div>
-    <div className="feed-bottom-links"><Link go={go} to="/favorites">♡ 気になるリスト</Link><Link go={go} to="/wish">希望条件を登録</Link><Link go={go} to="/faq">使い方を見る</Link></div>
     <LegalNotice small/>
   </div>;
 }
