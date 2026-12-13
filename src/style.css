@@ -680,3 +680,11 @@ body { background: var(--cream); }
 .contact-status.is-declined { background: #eee9e2; color: #8a7f73; }
 .contact-request-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .contact-request-contact a { color: var(--green-dark); font-weight: 700; }
+
+/* Home feed: two rows of small condition chips */
+.feed-post-conditions { display: grid; gap: 5px; margin-top: 7px; }
+.feed-condition-row { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; align-items: center; }
+.feed-condition-chip { padding: 3px 7px; border-radius: 999px; background: #f1f0e9; color: #5f6d62; font-size: 9px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.feed-condition-chip.is-soft { background: #faf3ea; color: #8a7358; }
+.feed-condition-row-notes .note-badges { gap: 4px; }
+.feed-condition-row-notes .note-badge, .feed-condition-row-notes .note-badge-lead { padding: 3px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; line-height: 1.4; white-space: nowrap; }

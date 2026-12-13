@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { LEGAL, money, type Category, type Property } from "../types";
 import { CategoryTag, LegalNotice, Link } from "../ui";
 import { Cover } from "./PropertyCard";
+import { SpecialNoteBadges } from "../SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../specialNotes";
 
 const stories: { mark: string; label: string; category?: Category; type?: string; prefecture?: string }[] = [
   { mark: "茨", label: "茨城県", prefecture: "茨城県" },
@@ -76,7 +78,20 @@ function FeedPost({ property, go, favorite, toggleFavorite }: { property: Proper
       <div className="feed-post-tags"><CategoryTag category={property.category}/>{property.isSample && <span className="tag tag-sample">掲載例</span>}{property.ownerContribution > 0 && <span className="contribution-chip">所有者負担あり</span>}</div>
       <p className="feed-post-price">{money(property.price)}{property.ownerContribution > 0 && <small>　所有者の費用負担目安 {money(property.ownerContribution)}</small>}</p>
       <h2><Link go={go} to={`/properties/${property.id}`}>{property.title}</Link></h2>
-      <p className="feed-post-facts">{property.propertyType}{property.floorPlan ? ` · ${property.floorPlan}` : ""}{property.landArea ? ` · 土地 ${property.landArea}㎡` : ""}</p>
+      <div className="feed-post-conditions">
+        <div className="feed-condition-row" aria-label="物件の条件">
+          {property.propertyType && <span className="feed-condition-chip">{property.propertyType}</span>}
+          {property.floorPlan && <span className="feed-condition-chip">間取り {property.floorPlan}</span>}
+          {property.landArea && <span className="feed-condition-chip">土地 {property.landArea}㎡</span>}
+          {property.buildingArea && <span className="feed-condition-chip">建物 {property.buildingArea}㎡</span>}
+          {property.occupancy && <span className="feed-condition-chip">{property.occupancy}</span>}
+        </div>
+        <div className="feed-condition-row feed-condition-row-notes">
+          {normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes).length
+            ? <SpecialNoteBadges tags={normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes)} limit={4} compact/>
+            : <><span className="feed-condition-chip is-soft">引渡し {property.handover || "相談"}</span>{property.parking && <span className="feed-condition-chip is-soft">{property.parking.includes("なし") ? "駐車場なし" : "駐車場あり"}</span>}</>}
+        </div>
+      </div>
       {property.condition && <p className="feed-post-description">{property.condition}</p>}
       <button type="button" className="feed-open-detail" onClick={detail}>詳細と条件をみる　→</button>
     </div>
