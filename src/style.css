@@ -787,3 +787,9 @@ body { background: var(--cream); }
 .discover-chip.is-active { border-color: #315b4c; background: #315b4c; color: #fff; }
 .discover-filters select { padding: 7px 9px; border: 1px solid #e3d5c4; border-radius: 999px; background: #fff; color: #41544a; font-size: 12px; font-weight: 600; cursor: pointer; }
 .discover-filter-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
+
+/* Discover card condition chips (same as home) */
+.deck-conditions { margin-top: 10px; }
+.deck-condition-chip { font-size: 10px; }
+.deck-conditions .feed-condition-chip { font-size: 10px; padding: 4px 8px; }
+.deck-conditions .note-badge, .deck-conditions .note-badge-lead { font-size: 10px; padding: 4px 8px; }

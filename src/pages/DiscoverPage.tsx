@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import { CAT, money, type Category, type Property } from "../types";
 import { Breadcrumbs, CategoryTag } from "../ui";
 import { Cover } from "./PropertyCard";
+import { SpecialNoteBadges } from "../SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../specialNotes";
 
 export function DiscoverPage({ go, properties, favorites, toggleFavorite, skipped, setSkipped }: {
   go: (to: string) => void;
@@ -179,7 +181,20 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
         <p className="deck-location">{item.prefecture} · {item.municipality}</p>
         <h2>{item.title}</h2>
         <strong className="deck-price">{money(item.price)}</strong>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
-        <div className="deck-facts">{item.propertyType}{item.floorPlan ? `　·　${item.floorPlan}` : ""}{item.landArea ? `　·　土地 ${item.landArea}㎡` : ""}</div>
+        <div className="feed-post-conditions deck-conditions">
+          <div className="feed-condition-row" aria-label="物件の条件">
+            {item.propertyType && <span className="feed-condition-chip">{item.propertyType}</span>}
+            {item.floorPlan && <span className="feed-condition-chip">間取り {item.floorPlan}</span>}
+            {item.landArea && <span className="feed-condition-chip">土地 {item.landArea}㎡</span>}
+            {item.buildingArea && <span className="feed-condition-chip">建物 {item.buildingArea}㎡</span>}
+            {item.occupancy && <span className="feed-condition-chip">{item.occupancy}</span>}
+          </div>
+          <div className="feed-condition-row feed-condition-row-notes">
+            {normalizeSpecialNoteTags(item.specialNoteTags, item.specialNotes).length
+              ? <SpecialNoteBadges tags={normalizeSpecialNoteTags(item.specialNoteTags, item.specialNotes)} limit={4} compact/>
+              : <><span className="feed-condition-chip is-soft">引渡し {item.handover || "相談"}</span>{item.parking && <span className="feed-condition-chip is-soft">{item.parking.includes("なし") ? "駐車場なし" : "駐車場あり"}</span>}</>}
+          </div>
+        </div>
         <p className="deck-condition">{item.condition}</p>
         <button className="deck-detail" tabIndex={isNext ? -1 : undefined} onClick={isNext ? undefined : () => go("/properties/" + item.id)}>この家をもう少し見る　→</button>
       </div>
