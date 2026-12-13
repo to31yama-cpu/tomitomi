@@ -34,7 +34,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     (filterType === "all" || property.propertyType === filterType) &&
     (filterMaxPrice === "all" || property.price <= Number(filterMaxPrice)));
   const filterActive = filterCategory !== "all" || filterMunicipality !== "all" || filterType !== "all" || filterMaxPrice !== "all";
-  const changeFilter = (apply: () => void) => { apply(); setSeen([]); setReplay(false); setFeedback(""); };
+  const changeFilter = (apply: () => void) => { apply(); setSeen([]); setReplay(true); setFeedback(""); };
   const clearFilters = () => changeFilter(() => { setFilterCategory("all"); setFilterMunicipality("all"); setFilterType("all"); setFilterMaxPrice("all"); });
   // 最初から見る（replay）では、保存済み・パス済みも含めて全件をもう一度出す
   const pool = filtered.filter((property) => replay
