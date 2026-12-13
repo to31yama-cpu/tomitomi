@@ -113,7 +113,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     setDragX(0);
     setDragY(0);
   };
-  const openCard = (event: MouseEvent<HTMLButtonElement>) => {
+  const openCard = (event: MouseEvent<HTMLElement>) => {
     if (draggedRef.current) {
       event.preventDefault();
       event.stopPropagation();
@@ -159,7 +159,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
         >{dragDirection === "like" ? "♥" : "×"}</div>
         {celebrating === "like" && [0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`deck-image-burst heart-burst-${i}`} aria-hidden="true">♥</i>)}
       </>}
-      <button type="button" className="deck-cover" tabIndex={isNext ? -1 : undefined} aria-label={`${item.title}の詳細を見る`} onClick={isNext ? undefined : openCard}><Cover property={item} large/></button>
+      <div className="deck-cover" aria-label={`${item.title}の詳細を見る`} onClick={isNext ? undefined : openCard}><Cover property={item} large/></div>
       <div className="deck-body">
         <div className="deck-tags"><CategoryTag category={item.category}/>{item.isSample && <span className="tag tag-sample">掲載例</span>}</div>
         <p className="deck-location">{item.prefecture} · {item.municipality}</p>
@@ -175,11 +175,11 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   return <div className="wrap page-wrap discover-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "家と出会う" }]} />
     <div className="discover-heading">
-      <h1>出会う</h1>
+      <div><h1>家と出会う</h1><p>気になる家を保存</p></div>
       <button className="text-link" onClick={() => go("/listings")}>条件で探す　→</button>
     </div>
     <div className="discover-layout">
-      <aside className="discover-side"><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
+      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、気になる。</h2><p>右へドラッグで保存、左でパス。</p><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
       <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを左右にドラッグするか、右矢印で気になる、左矢印でパスできます。">
         {property ? <>
           <div className="deck-stack" style={{ "--deck-progress": dragProgress } as CSSProperties}>

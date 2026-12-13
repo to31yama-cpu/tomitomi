@@ -37,6 +37,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
   };
 
   return <div className="wrap social-home">
+    <div className="social-home-title"><div><h1>家との出会い</h1><p>茨城の空き家・土地</p></div><Link go={go} to="/submit" className="button button-dark">＋ 家を投稿</Link></div>
     <form className="feed-search" onSubmit={search} role="search"><span aria-hidden="true">⌕</span><input aria-label="茨城県の物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="市町村・間取り・キーワードで検索"/><button type="submit">探す</button></form>
 
     <section className="feed-stories" aria-label="テーマから探す">
@@ -50,8 +51,13 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
       <main className="feed-main">
         <div className="feed-section-head"><h2>家</h2><button className="feed-sort" type="button" onClick={() => go("/listings")}>一覧　→</button></div>
         <div className="sample-note"><span>ⓘ</span>掲載例は架空サンプル</div>
-        {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span>⌂</span><h2>フィードはまだ空です</h2><p>物件が掲載されると、ここに新しい投稿が並びます。</p><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
+        {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span>⌂</span><h2>まだ家がありません</h2><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
       </main>
+      <aside className="feed-sidebar">
+        <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>家マッチ</b><small>茨城県</small></div></section>
+        <section className="feed-side-card"><div className="feed-stats"><div><b>{posts.length}</b><small>掲載</small></div><div><b>{posts.filter((item) => item.category === "free").length}</b><small>0円譲渡</small></div><div><b>{favorites.length}</b><small>保存</small></div></div></section>
+        <section className="feed-side-card feed-post-cta"><h3>家を譲りたい方へ</h3><Link go={go} to="/submit" className="text-link">家を投稿する →</Link></section>
+      </aside>
 
     </div>
     <LegalNotice small/>
@@ -62,7 +68,7 @@ function FeedPost({ property, go, favorite, toggleFavorite }: { property: Proper
   const detail = () => go("/properties/" + property.id);
   return <article className="feed-post">
     <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "家マッチ掲載例" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
-    <button type="button" className="feed-photo" onClick={detail} aria-label={`${property.title}の詳細を見る`}><Cover property={property} large/></button>
+    <div className="feed-photo" onClick={detail} role="button" tabIndex={0} aria-label={`${property.title}の詳細を見る`} onKeyDown={(event) => { if (event.key === "Enter") detail(); }}><Cover property={property} large/></div>
     <div className="feed-post-content">
       <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-comment" onClick={detail} aria-label="詳細・問い合わせを見る">▢</button><button type="button" className="feed-save" onClick={() => toggleFavorite(property.id)}>{favorite ? "保存済み" : "保存"}</button></div>
       <div className="feed-post-tags"><CategoryTag category={property.category}/>{property.isSample && <span className="tag tag-sample">掲載例</span>}{property.ownerContribution > 0 && <span className="contribution-chip">所有者負担あり</span>}</div>

@@ -746,3 +746,27 @@ body { background: var(--cream); }
   .feed-post .feed-photo .cover { height: 150px; }
   .discover-heading h1 { font-size: 22px; }
 }
+
+/* Middle-ground copy + image carousel */
+.social-home-title { margin-bottom: 12px; }
+.social-home-title h1 { font-size: 24px; }
+.feed-layout { grid-template-columns: minmax(0, 820px) minmax(210px, 245px); }
+.feed-search, .feed-stories { margin-left: 0; margin-right: 0; justify-content: flex-start; }
+.cover > img { animation: cover-fade .25s ease-out; }
+@keyframes cover-fade { from { opacity: .35; } to { opacity: 1; } }
+.cover-arrow { position: absolute; top: 50%; z-index: 5; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: #33473a; font-size: 24px; line-height: 1; cursor: pointer; transform: translateY(-50%); box-shadow: 0 3px 12px rgba(0,0,0,.22); transition: transform .15s ease, background .15s ease; }
+.cover-arrow:hover { background: #fff; transform: translateY(-50%) scale(1.08); }
+.cover-arrow:active { transform: translateY(-50%) scale(.94); }
+.cover-arrow-prev { left: 10px; }
+.cover-arrow-next { right: 10px; }
+.cover-count { position: absolute; top: 10px; right: 10px; z-index: 5; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 10px; font-weight: 700; }
+.cover-dots { position: absolute; left: 50%; bottom: 10px; z-index: 5; display: flex; gap: 5px; transform: translateX(-50%); }
+.cover-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.55); cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.cover-dot.is-active { background: #fff; transform: scale(1.35); }
+.feed-photo, .cover-button, .deck-cover { cursor: pointer; }
+@media (max-width: 1100px) { .feed-layout { grid-template-columns: minmax(0, 820px); } .feed-sidebar { display: none; } }
+@media (max-width: 760px) {
+  .cover-arrow { width: 28px; height: 28px; font-size: 20px; }
+  .social-home-title h1 { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .cover > img { animation: none; } }
