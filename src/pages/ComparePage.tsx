@@ -1,5 +1,6 @@
 import { money, SELECTION_PRIORITY_LABELS, type Property } from "../types";
 import { CAT } from "../types";
+import { Breadcrumbs } from "../ui";
 import { Cover } from "./PropertyCard";
 
 export function ComparePage({ go, properties, compare, toggleCompare, toast }: { go: (to: string) => void; properties: Property[]; compare: string[]; toggleCompare: (id: string) => void; toast: (value: string) => void }) {
@@ -24,7 +25,7 @@ export function ComparePage({ go, properties, compare, toggleCompare, toast }: {
     { key: "repairs", label: "修繕の目安", get: (p) => p.repairs || "記載なし" },
   ];
   return <div className="wrap page-wrap">
-    <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　物件を比較</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を比較" }]} />
     <div className="page-heading"><div><div className="kicker">COMPARE</div><h1>物件を比較する</h1><p>最大3件まで比較できます。比較から外す場合は各物件の「外す」ボタンを使ってください。</p></div>{rows.length > 0 && <button className="button button-outline" onClick={() => { compare.forEach(toggleCompare); toast("比較をすべて解除しました。"); }}>すべて外す</button>}</div>
     {rows.length === 0 ? <div className="empty-state"><span>⇄</span><h2>比較する物件がありません</h2><p>物件一覧や詳細から「⇄ 比較に追加」で最大3件まで追加できます。</p></div> : <div className="compare-wrap table-wrap"><table><thead><tr><th>項目</th>{rows.map((p) => <th key={p.id}><div className="compare-head"><Cover property={p}/><b>{p.title}</b><button onClick={() => { toggleCompare(p.id); toast("比較から外しました。"); }}>外す</button></div></th>)}</tr></thead><tbody>{fields.map((f) => <tr key={f.key}><th>{f.label}</th>{rows.map((p) => <td key={p.id}>{f.get(p)}</td>)}</tr>)}</tbody></table></div>}
   </div>;

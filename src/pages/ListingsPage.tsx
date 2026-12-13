@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PREFECTURES, money, type Filters, type Property } from "../types";
 import { activeFilterCount, applyFilters, emptyFilters, filtersFromSearch, tagList } from "../filters";
-import { Field, Link, SampleNote } from "../ui";
+import { Breadcrumbs, Field, Link, SampleNote } from "../ui";
 import { PropertyCard } from "./PropertyCard";
 import { SpecialNoteTagPicker } from "../SpecialNoteTags";
 import { municipalitiesFor } from "../municipalities";
@@ -54,7 +54,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
     catch { toast("検索URLをコピーできませんでした。ブラウザーの共有機能をご利用ください。"); }
   };
   return <div className="wrap page-wrap">
-    <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　物件を探す</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を探す" }]} />
     <div className="page-heading"><div><div className="kicker">PROPERTY SEARCH</div><h1>全国の空き家情報</h1><p>初期表示は茨城県です。都道府県を切り替えて全国の掲載例を探せます。</p></div><Link go={go} to="/submit" className="button button-dark">物件を掲載する　→</Link></div>
     <SampleNote/>
     <div className="listing-layout">

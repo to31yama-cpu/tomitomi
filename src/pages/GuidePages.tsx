@@ -1,12 +1,12 @@
 import { DOC_CHECKLIST, SAMPLE_TEXT } from "../types";
-import { LegalNotice, PageIntro } from "../ui";
+import { Breadcrumbs, LegalNotice, PageIntro } from "../ui";
 
 export function GuidePage({ go, owners }: { go: (to: string) => void; owners: boolean }) {
   const steps = owners
     ? [["01", "物件情報を登録", "所在地は市町村まで、建物状態や希望条件を入力します。段階式フォームで、途中まで入力して下書き保存もできます。"], ["02", "運営者が内容を確認", "権利関係や必要資料を整理してください。試作では確認書類の提出は受け付けません。"], ["03", "確認後に掲載", "内容確認後に公開する想定です。問い合わせ先は一般公開しません。"]]
     : [["01", "エリア・条件を検索", "都道府県、物件種別、価格、土地面積などから探します。並び替えや条件保存もできます。"], ["02", "詳細と費用を確認", "掲載内容を読み、現地・権利・法令・修繕費を自分で確認します。最大3件の比較も可能です。"], ["03", "掲載者へ問い合わせ・希望申込", "フォームで関心を伝えます。契約条件や手続きは当事者が専門家へ確認します。"]];
   return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　{owners ? "譲りたい方へ" : "探している方へ"}</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: owners ? "譲りたい方へ" : "探している方へ" }]} />
     <PageIntro kicker={owners ? "FOR HOME OWNERS" : "FOR FINDERS"} title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・格安売買・有償譲渡の物件情報を、エリアや条件から探せます。"}/>
     <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>
     <div className="guide-steps">{steps.map((s) => <div key={s[0]}><span>{s[0]}</span><h2>{s[1]}</h2><p>{s[2]}</p></div>)}</div>
@@ -42,7 +42,7 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
     ["空き家関連の制度について", "自治体によって補助金や相談窓口があります。お住まいの自治体の公式情報をご確認ください。"],
   ];
   return <div className="wrap page-wrap">
-    <div className="breadcrumb">ホーム　/　読みもの</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "読みもの" }]} />
     <PageIntro kicker="KNOWLEDGE" title="空き家と地域の読みもの" text="利用者が判断するときに役立つテーマの記事例です。法律・税務などは専門家へご確認ください。"/>
     <section className="resource-checklist" aria-labelledby="resource-checklist-title">
       <div className="resource-checklist-head">
@@ -74,7 +74,7 @@ export function FaqPage() {
     ["希望条件を登録するとどうなりますか？", "希望条件は運営画面に保存されます。外部への通知や自動マッチングは行われません。"],
   ];
   return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　よくある質問</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "よくある質問" }]} />
     <PageIntro kicker="HELP CENTER" title="よくある質問" text="試作版の使い方と、掲載物件を確認する際の注意点をまとめました。"/>
     <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>
     <div className="faq-list">{items.map((item, i) => <details key={item[0]} open={i === 0}><summary><span>Q</span>{item[0]}</summary><p>{item[1]}</p></details>)}</div>

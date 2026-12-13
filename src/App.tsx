@@ -14,7 +14,7 @@ import { FavoritesPage } from "./pages/FavoritesPage";
 import { GuidePage, ArticlesPage, FaqPage } from "./pages/GuidePages";
 import { AdminPage } from "./pages/AdminPage";
 import { LegalPage, SimplePage, ManagePage } from "./pages/LegalAndManage";
-import { PageIntro } from "./ui";
+import { Breadcrumbs, PageIntro } from "./ui";
 
 const makeIndicators = (properties: Property[]) => [
   { label: "空き家等の住宅数（全国・試作サンプル）", value: "約900万戸", note: "架空の数値です。実在の統計とは関係ありません。" },
@@ -141,7 +141,7 @@ function App() {
   else if (path.startsWith("/properties/")) content = detail
     ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} compare={compare} toggleCompare={toggleCompare} onInquiry={addInquiry} onReport={addReport} toast={setToast}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
-  else if (path === "/submit") content = <div className="wrap page-wrap narrow"><div className="breadcrumb">ホーム　/　物件を掲載する</div><PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="段階式フォームで物件情報をご登録ください。運営者が内容を確認してから公開します。"/><SubmitWizard onSubmit={addProperty} onUploadImage={uploadImage} toast={setToast}/></div>;
+  else if (path === "/submit") content = <div className="wrap page-wrap narrow"><Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を掲載する" }]} /><PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="段階式フォームで物件情報をご登録ください。運営者が内容を確認してから公開します。"/><SubmitWizard onSubmit={addProperty} onUploadImage={uploadImage} toast={setToast}/></div>;
   else if (path.startsWith("/manage/")) content = <ManagePage id={decodeURIComponent(path.slice(7))} properties={properties} updateProperty={updateProperty} onUploadImage={uploadImage} toast={setToast}/>;
   else if (path === "/wish") content = <WishPage onSubmit={addWish} toast={setToast}/>;
   else if (path === "/wish-application") content = <WishApplicationPage onSubmit={addWish} toast={setToast}/>;

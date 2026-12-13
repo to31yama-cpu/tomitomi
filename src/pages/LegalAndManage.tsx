@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { isAllowedImageReference, PREFECTURES, SELECTION_PRIORITY_LABELS, type Availability, type Category, type Property } from "../types";
-import { Field, LegalNotice, PageIntro, StatusBadge } from "../ui";
+import { Breadcrumbs, Field, LegalNotice, PageIntro, StatusBadge } from "../ui";
 import { ApiRequestError, verifyOwnerProperty } from "../api";
 import { ImageUploadField } from "../ImageUploadField";
 import { SpecialNoteTagPicker } from "../SpecialNoteTags";
@@ -12,10 +12,10 @@ export function LegalPage({ kind }: { kind: string }) {
     : kind === "/privacy"
       ? { title: "個人情報の取扱い", intro: "このページは試作サービス用の方針案です。実在の個人情報を入力しないでください。", blocks: [["取得する情報", "掲載申請、希望登録、お問い合わせフォームに入力されたお名前、連絡先、メッセージ等と、掲載者がアップロードした写真を取得します。"], ["利用目的", "試作データの保存・表示・運営者による受付確認に使用します。掲載者への自動通知やメール配信には使用しません。"], ["保存・管理", "フォーム送信時は入力内容を試作サーバーのJSONデータファイルに保存し、写真は同じサーバーの画像フォルダーに保存します。管理画面からデータを確認・書き出し・初期化できます。開発用管理パスワードは公開環境で使用しないでください。試作環境の保存期間やバックアップは整備されていません。本番では保存期間、管理方法、委託先、開示・削除の手続き、漏えい時の対応を定め、専門家の確認を受けてください。"]] }
       : { title: "免責事項", intro: "本サービスは企画・動作確認を目的とした試作版です。", blocks: [["情報の正確性", "掲載情報は架空サンプルまたは入力内容です。正確性、完全性、最新性を保証しません。"], ["取引・専門的判断", "運営者は取引の媒介、代理、交渉、契約締結、権利確認、法的・税務的助言を行いません。"], ["試作の制限", "実際の取引判断や個人情報の入力に使用しないでください。本番運用の前に専門家による確認が必要です。"]] };
-  return <div className="wrap page-wrap narrow"><PageIntro kicker="INFORMATION" title={page.title} text={page.intro}/><div className="demo-warning legal-warning"><b>暫定文面</b><span>試作版の仮ページです。本番運用前に専門家による確認・修正が必要です。</span></div><div className="legal-content">{page.blocks.map((b) => <section key={b[0]}><h2>{b[0]}</h2><p>{b[1]}</p></section>)}</div><LegalNotice/></div>;
+  return <div className="wrap page-wrap narrow"><Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: page.title }]} /><PageIntro kicker="INFORMATION" title={page.title} text={page.intro}/><div className="demo-warning legal-warning"><b>暫定文面</b><span>試作版の仮ページです。本番運用前に専門家による確認・修正が必要です。</span></div><div className="legal-content">{page.blocks.map((b) => <section key={b[0]}><h2>{b[0]}</h2><p>{b[1]}</p></section>)}</div><LegalNotice/></div>;
 }
 
-export function SimplePage({ go, title, text }: { go: (to: string) => void; title: string; text: string }) { return <div className="wrap page-wrap narrow empty-page"><div className="empty-state"><span>⌂</span><h1>{title}</h1><p>{text}</p><button className="button button-dark" onClick={() => go("/")}>トップページへ　→</button></div></div>; }
+export function SimplePage({ go, title, text }: { go: (to: string) => void; title: string; text: string }) { return <div className="wrap page-wrap narrow empty-page"><Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: title }]} /><div className="empty-state"><span>⌂</span><h1>{title}</h1><p>{text}</p><button className="button button-dark" onClick={() => go("/")}>トップページへ　→</button></div></div>; }
 
 export function ManagePage({ id, properties, updateProperty, onUploadImage, toast }: { id: string; properties: Property[]; updateProperty: (id: string, code: string, data: Partial<Property>) => Promise<{ ok: boolean; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const localProperty = properties.find((p) => p.id === id);
@@ -49,9 +49,9 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
     } finally { setSaving(false); }
   };
 
-  if (!property && verified) return <div className="wrap page-wrap narrow"><PageIntro kicker="OWNER PAGE" title="掲載内容の管理" text="物件が見つかりません。URLと編集コードを確認してください。"/></div>;
+  if (!property && verified) return <div className="wrap page-wrap narrow"><Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "掲載内容の管理" }]} /><PageIntro kicker="OWNER PAGE" title="掲載内容の管理" text="物件が見つかりません。URLと編集コードを確認してください。"/></div>;
   return <div className="wrap page-wrap narrow">
-    <div className="breadcrumb">ホーム　/　掲載内容の管理</div>
+    <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "掲載内容の管理" }]} />
     <PageIntro kicker="OWNER CONTROL" title="掲載内容の管理" text="申請時に表示された編集コードで本人確認を行います。コードはこのブラウザーに保存しません。"><LegalNotice small/></PageIntro>
     {!verified
       ? <form className="form-card owner-code-form" onSubmit={verify}>

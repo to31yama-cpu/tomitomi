@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CAT, LEGAL, PREFECTURES, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report } from "../types";
-import { AvailabilityBadge, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
+import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
 import { Cover, PropertyCard } from "./PropertyCard";
 import { detailCards, mapLink } from "../detailFields";
 import { SpecialNoteBadges } from "../SpecialNoteTags";
@@ -54,7 +54,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   };
 
   return <div className="wrap page-wrap">
-    <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　<button onClick={() => go("/listings")}>物件一覧</button>　/　{property.prefecture} {property.municipality}</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
       <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/></div>
       <div className="detail-head-actions">

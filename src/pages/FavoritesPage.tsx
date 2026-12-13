@@ -1,6 +1,6 @@
 import { type Property } from "../types";
 import { applyFilters, filtersFromSearch } from "../filters";
-import { SectionTitle } from "../ui";
+import { Breadcrumbs, SectionTitle } from "../ui";
 import { PropertyCard } from "./PropertyCard";
 
 export function FavoritesPage({ go, properties, favorites, toggleFavorite, searches, setSearches, recent }: { go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void; searches: string[]; setSearches: (values: string[]) => void; recent: string[] }) {
@@ -11,7 +11,7 @@ export function FavoritesPage({ go, properties, favorites, toggleFavorite, searc
     .filter((property, index, rows) => !favorites.includes(property.id) && rows.findIndex((item) => item.id === property.id) === index)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
   return <div className="wrap page-wrap">
-    <div className="breadcrumb">ホーム　/　お気に入り</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "お気に入り" }]} />
     <PageIntro kicker="YOUR SHORTLIST" title="お気に入りと閲覧履歴" text="お気に入り、最近見た物件、保存した検索条件はこのブラウザーに保存されます。"/>
     <section className="shortlist-section"><SectionTitle kicker="MATCHED FOR YOU" title="保存した条件に合う物件" text="保存した検索条件に一致する公開物件です。条件はこのブラウザーに保存され、メール通知は行われません。"/>
       {recommendedRows.length ? <div className="card-grid">{recommendedRows.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</div>
