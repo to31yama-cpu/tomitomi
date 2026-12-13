@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { OwnerContactRequest, Property } from "../domain/types";
+import type { Property, TalkSummary } from "../domain/types";
 import { Breadcrumbs, Field, LegalNotice, PageIntro, StatusBadge } from "../components/ui";
-import { ApiRequestError, decideOwnerContactRequest, listOwnerContactRequests, verifyOwnerProperty } from "../lib/api";
+import { ApiRequestError, listOwnerTalks, verifyOwnerProperty } from "../lib/api";
 import { ListingFieldsEdit } from "../components/ListingFieldsEdit";
 import { ChatPanel } from "../components/ChatPanel";
 
@@ -13,24 +13,13 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [contactRequests, setContactRequests] = useState<OwnerContactRequest[] | null>(null);
-  const [decidingId, setDecidingId] = useState("");
-  const [chatWith, setChatWith] = useState("");
+  const [talks, setTalks] = useState<TalkSummary[] | null>(null);
+  const [openTalk, setOpenTalk] = useState("");
   const property = managedProperty || localProperty;
 
-  const loadContactRequests = async (editCode: string) => {
-    try { setContactRequests(await listOwnerContactRequests(id, editCode)); }
-    catch { setContactRequests([]); }
-  };
-  const decideContact = async (requestId: string, decision: "approved" | "declined") => {
-    setDecidingId(requestId); setError("");
-    try {
-      const updated = await decideOwnerContactRequest(id, requestId, code.toUpperCase(), decision);
-      setContactRequests((all) => (all || []).map((entry) => entry.id === requestId ? updated : entry));
-      toast(decision === "approved" ? "連絡先を開示しました。申請者の連絡先も表示されます。" : "申請を見送りました。");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "申請を処理できませんでした。");
-    } finally { setDecidingId(""); }
+  const loadTalks = async (editCode: string) => {
+    try { setTalks(await listOwnerTalks(id, editCode)); }
+    catch { setTalks([]); }
   };
 
   const verify = async (event: React.FormEvent) => {
@@ -38,7 +27,7 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
     try {
       const remote = await verifyOwnerProperty(id, code.toUpperCase());
       setManagedProperty(remote); setVerified(true);
-      void loadContactRequests(code.toUpperCase());
+      void loadTalks(code.toUpperCase());
     } catch (reason) {
       if (reason instanceof ApiRequestError && reason.status === 404 && localProperty?.editCode === code.toUpperCase()) {
         setManagedProperty(localProperty); setVerified(true);
@@ -73,18 +62,14 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
           {saved && <div className="success-box">変更を保存しました。運営者の確認が終わるまで、公開が一時停止されます。</div>}
           {error && <div className="error-box" role="alert">{error}</div>}
           <section className="form-card contact-requests">
-            <div className="form-section-head"><h2>連絡先開示の申請</h2><p>承認すると、あなたの連絡先が申請者に開示され、申請者の連絡先もここに表示されます。承認前は申請者の連絡先は表示されません。承認した相手とは、ここからトークもできます。連絡は当事者間で直接行ってください。</p></div>
-            {contactRequests === null ? <p className="muted">申請を読み込んでいます…</p>
-              : contactRequests.length === 0 ? <p className="muted">まだ申請はありません。申請があるとここに表示されます（メール通知はありません）。</p>
-              : <ul className="contact-request-list">{contactRequests.map((entry) => <li key={entry.id} className="contact-request-item">
-                  <div className="contact-request-head"><b>{entry.name}さん</b><span className={`contact-status is-${entry.status}`}>{entry.status === "pending" ? "承認待ち" : entry.status === "approved" ? "開示済み" : "見送り"}</span></div>
-                  <p>目的：{entry.purpose}　·　時期：{entry.timing}　·　{new Date(entry.createdAt).toLocaleDateString("ja-JP")}申請</p>
-                  {entry.status === "approved" && <p className="contact-request-contact">{entry.email && <>メール：<a href={`mailto:${entry.email}`}>{entry.email}</a><br/></>}{entry.phone && <>電話：<a href={`tel:${entry.phone.replace(/[^0-9+]/g, "")}`}>{entry.phone}</a></>}</p>}
-                  {entry.status === "approved" && <div className="chat-toggle"><button className="button button-outline" onClick={() => setChatWith((current) => current === entry.id ? "" : entry.id)} aria-expanded={chatWith === entry.id}>{chatWith === entry.id ? "トークを閉じる" : "💬 トークする"}</button>{chatWith === entry.id && <ChatPanel requestId={entry.id} role="owner" code={code.toUpperCase()}/>}</div>}
-                  {entry.status === "pending" && <div className="contact-request-actions">
-                    <button className="button button-dark" disabled={decidingId === entry.id} onClick={() => void decideContact(entry.id, "approved")}>承認して連絡先を開示</button>
-                    <button className="button button-outline" disabled={decidingId === entry.id} onClick={() => void decideContact(entry.id, "declined")}>見送る</button>
-                  </div>}
+            <div className="form-section-head"><h2>トーク</h2><p>物件ページからメッセージが届くと、ここに表示されます。連絡先はお互いに表示されません（メール通知はありません）。</p></div>
+            <div className="talk-list-actions"><button type="button" className="text-link" onClick={() => void loadTalks(code.toUpperCase())}>最新の状態にする</button></div>
+            {talks === null ? <p className="muted">トークを読み込んでいます…</p>
+              : talks.length === 0 ? <p className="muted">まだトークはありません。</p>
+              : <ul className="contact-request-list">{talks.map((talk) => <li key={talk.id} className="contact-request-item">
+                  <div className="contact-request-head"><b>{talk.name}さん</b><span className={`contact-status is-${talk.status === "open" ? "approved" : "declined"}`}>{talk.status === "open" ? (talk.lastSender === "requester" ? "返信待ち" : "やり取り中") : "終了"}</span></div>
+                  <p>メッセージ {talk.messageCount}件　·　最終 {new Date(talk.lastMessageAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                  <div className="chat-toggle"><button className="button button-outline" onClick={() => setOpenTalk((current) => current === talk.id ? "" : talk.id)} aria-expanded={openTalk === talk.id}>{openTalk === talk.id ? "トークを閉じる" : "💬 トークを開く"}</button>{openTalk === talk.id && <ChatPanel talkId={talk.id} role="owner" code={code.toUpperCase()}/>}</div>
                 </li>)}</ul>}
           </section>
           <ListingFieldsEdit key={property.id + "-edit"} initial={property} saving={saving} onSave={(data) => void save(data)} onUploadImage={onUploadImage}/>

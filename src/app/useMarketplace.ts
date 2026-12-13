@@ -2,9 +2,9 @@
 // サーバーAPIに保存できなかった場合は、従来どおりブラウザー内に保存して画面を使い続けられるようにしています。
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { makeId, now } from "../domain/format";
-import type { Inquiry, Property, PropertyDraft, Report, Wish } from "../domain/types";
-import { ApiRequestError, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, submitWish as sendWish, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "../lib/api";
-import { loadCompare, loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadSkipped, loadWishes, persist, storageKeys } from "../lib/storage";
+import type { Inquiry, Property, PropertyDraft, Report } from "../domain/types";
+import { ApiRequestError, recordView, sendLike, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "../lib/api";
+import { loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadSkipped, loadSavedTalks, getClientId, persist, storageKeys, type SavedTalk } from "../lib/storage";
 
 export type SaveResult = { storedOnServer: boolean; error: string };
 export type AddPropertyResult = SaveResult & { id: string; code: string };
@@ -27,7 +27,7 @@ function usePersistentState<T>(key: string, load: () => T): [T, Dispatch<SetStat
 
 /**
  * サーバーへ送信し、成功したらその記録を、失敗したらブラウザー内で作った記録を一覧の先頭に入れる。
- * 問い合わせ・希望条件・報告で共通の動き。
+ * 問い合わせ・報告で共通の動き。
  */
 async function submitWithFallback<T extends { id: string }>(send: () => Promise<T>, makeLocal: () => T, setList: Dispatch<SetStateAction<T[]>>): Promise<SaveResult> {
   try {
@@ -43,13 +43,11 @@ async function submitWithFallback<T extends { id: string }>(send: () => Promise<
 export function useMarketplace(setToast: (message: string) => void) {
   const [properties, setProperties] = usePersistentState<Property[]>(storageKeys.properties, loadProperties);
   const [inquiries, setInquiries] = usePersistentState<Inquiry[]>(storageKeys.inquiries, loadInquiries);
-  const [wishes, setWishes] = usePersistentState<Wish[]>(storageKeys.wishes, loadWishes);
   const [reports, setReports] = usePersistentState<Report[]>(storageKeys.reports, loadReports);
   const [favorites, setFavorites] = usePersistentState<string[]>(storageKeys.favorites, loadFavorites);
   const [savedSearches, setSavedSearches] = usePersistentState<string[]>(storageKeys.searches, loadSearches);
   const [recent, setRecent] = usePersistentState<string[]>(storageKeys.recent, loadRecent);
   const [skipped, setSkipped] = usePersistentState<string[]>(storageKeys.skipped, loadSkipped);
-  const [compare, setCompare] = usePersistentState<string[]>(storageKeys.compare, loadCompare);
 
   // サーバーの公開物件を取り込む。APIが使えない環境（静的ホスティング等）ではサンプルのまま動く。
   useEffect(() => {
@@ -65,12 +63,19 @@ export function useMarketplace(setToast: (message: string) => void) {
     return () => { active = false; };
   }, []);
 
-  const toggleFavorite = (id: string) => setFavorites((all) => all.includes(id) ? all.filter((x) => x !== id) : [id, ...all]);
-  const toggleCompare = (id: string) => setCompare((all) => {
-    if (all.includes(id)) return all.filter((x) => x !== id);
-    if (all.length >= 3) { setToast("比較は最大3件までです。"); return all; }
-    return [...all, id];
-  });
+  const [savedTalks, setSavedTalks] = usePersistentState<SavedTalk[]>(storageKeys.talks, loadSavedTalks);
+
+  const setLikes = (id: string, likes: (current: number) => number) =>
+    setProperties((all) => all.map((p) => p.id === id ? { ...p, likes: Math.max(0, likes(p.likes ?? 0)) } : p));
+
+  /** お気に入り＝いいね。サンプル以外はサーバーで数え、返ってきた件数に合わせる。 */
+  const toggleFavorite = (id: string) => {
+    const liked = !favorites.includes(id);
+    setFavorites((all) => liked ? [id, ...all.filter((x) => x !== id)] : all.filter((x) => x !== id));
+    setLikes(id, (current) => current + (liked ? 1 : -1));
+    const target = properties.find((p) => p.id === id);
+    if (target && !target.isSample) sendLike(id, getClientId(), liked).then((likes) => setLikes(id, () => likes)).catch(() => { /* 表示上の件数はそのまま */ });
+  };
 
   const uploadImage = (file: File) => sendPropertyImage(file);
 
@@ -105,8 +110,6 @@ export function useMarketplace(setToast: (message: string) => void) {
 
   const addInquiry = (item: Omit<Inquiry, "id" | "status" | "createdAt">) =>
     submitWithFallback(() => sendInquiry(item), () => ({ ...item, id: makeId(), status: "new" as const, createdAt: now() }), setInquiries);
-  const addWish = (value: Omit<Wish, "id" | "createdAt" | "status">) =>
-    submitWithFallback(() => sendWish(value), () => ({ ...value, id: makeId(), createdAt: now(), status: "new" as const }), setWishes);
   const addReport = (value: Omit<Report, "id" | "createdAt" | "handled">) =>
     submitWithFallback(() => sendReport(value), () => ({ ...value, id: makeId(), createdAt: now(), handled: false }), setReports);
 
@@ -114,13 +117,16 @@ export function useMarketplace(setToast: (message: string) => void) {
   const markViewed = (id: string) => {
     setRecent((all) => [id, ...all.filter((x) => x !== id)].slice(0, 12));
     setProperties((all) => all.map((p) => p.id === id ? { ...p, views: p.views + 1 } : p));
+    const target = properties.find((p) => p.id === id);
+    // サーバーは同じ人の1時間以内の再訪を数えないので、返ってきた件数に合わせる
+    if (target && !target.isSample) recordView(id).then((views) => setProperties((all) => all.map((p) => p.id === id ? { ...p, views } : p))).catch(() => { /* 表示上の件数はそのまま */ });
   };
 
   return {
-    properties, setProperties, inquiries, setInquiries, wishes, setWishes, reports, setReports,
-    favorites, setFavorites, savedSearches, setSavedSearches, recent, setRecent, skipped, setSkipped, compare, setCompare,
+    properties, setProperties, inquiries, setInquiries, reports, setReports,
+    favorites, setFavorites, savedSearches, setSavedSearches, recent, setRecent, skipped, setSkipped, savedTalks, setSavedTalks,
     visible: properties.filter((p) => p.status === "public"),
-    toggleFavorite, toggleCompare, uploadImage, addProperty, updateProperty, addInquiry, addWish, addReport, markViewed,
+    toggleFavorite, uploadImage, addProperty, updateProperty, addInquiry, addReport, markViewed,
   };
 }
 

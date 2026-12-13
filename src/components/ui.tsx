@@ -35,4 +35,8 @@ export function PageIntro({ kicker, title, text, children }: { kicker: string; t
 export function StatusBadge({ status }: { status: Status }) { const labels: Record<Status, string> = { pending: "確認待ち", public: "公開中", hidden: "非公開", withdrawn: "取下げ" }; return <span className={"status status-" + status}>{labels[status]}</span>; }
 export function AvailabilityBadge({ availability }: { availability?: Availability }) { const value = availability || "open"; const labels: Record<Availability, string> = { open: "問い合わせ受付中", paused: "受付一時停止", closed: "受付終了" }; return <span className={"availability-badge availability-" + value}>{labels[value]}</span>; }
 export function FormSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) { return <section className="form-section"><div className="form-section-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{children}</section>; }
+/** 閲覧数といいね数。 */
+export function PropertyStats({ views, likes, className = "" }: { views?: number; likes?: number; className?: string }) {
+  return <span className={"property-stats " + className}><span aria-label={`閲覧数 ${views ?? 0}`}><i aria-hidden="true">👁</i>{views ?? 0}</span><span aria-label={`いいね ${likes ?? 0}`}><i aria-hidden="true">♥</i>{likes ?? 0}</span></span>;
+}
 export function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>; }

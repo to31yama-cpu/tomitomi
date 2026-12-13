@@ -36,17 +36,6 @@ export const submissionRoutes = [
     return sendJson(response, 201, { inquiry: record });
   } },
 
-  { method: "POST", path: "/api/wishes", handler: async ({ request, response }) => {
-    if (!allowSubmission(request, response)) return;
-    const body = await readJson(request);
-    const email = cleanText(body.email, 254);
-    const phone = cleanText(body.phone, 60);
-    const name = cleanText(body.name, 120);
-    if (!name || (!email && !phone) || (email && !isEmail(email))) return sendJson(response, 400, { error: "お名前とメールアドレスまたは電話番号を確認してください。" });
-    const record = { id: randomUUID(), name, email, phone, prefecture: cleanText(body.prefecture, 20), municipality: cleanText(body.municipality, 80), category: cleanText(body.category, 40), budget: cleanText(body.budget, 120), message: cleanText(body.message, 3000), createdAt: new Date().toISOString(), status: "new" };
-    await changeStore((next) => { next.wishes.unshift(record); });
-    return sendJson(response, 201, { wish: record });
-  } },
 
   { method: "POST", path: "/api/reports", handler: async ({ request, response }) => {
     if (!allowSubmission(request, response)) return;

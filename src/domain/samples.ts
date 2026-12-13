@@ -2,6 +2,9 @@
 import { normalizeSpecialNoteTags } from "./specialNotes";
 import type { Category, Property } from "./types";
 
+/** サンプルのいいね数（架空・物件ごとに固定）。 */
+const sampleLikes = (id: string) => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 14 + 2;
+
 export function sample(id: string, title: string, city: string, category: Category, price: number, floorPlan: string, landArea: string, createdAt: string, condition: string, notes: string, occupancy = "空き家", propType = "戸建て", specialNotes = "", ownerContribution = 0): Property {
   const specialNoteTags = normalizeSpecialNoteTags([], specialNotes);
   return {
@@ -11,7 +14,7 @@ export function sample(id: string, title: string, city: string, category: Catego
     structure: "木造", builtYear: "1980年頃", buildingArea: "86", landArea, condition, occupancy,
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
     repairs: "専門家による点検を推奨", notes, rights: "サンプル情報。権利関係は未確認です。", disclosure: "サンプル情報。現地・法令・災害リスクを確認してください。",
-    images: [1, 2, 3].map((n) => `https://picsum.photos/seed/iematch-${id}-${n}/900/620`), contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 20,
+    images: [1, 2, 3].map((n) => `https://picsum.photos/seed/iematch-${id}-${n}/900/620`), contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 20, likes: sampleLikes(id),
     handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし", selectionPriority: "reuse", preferredUse: "地域の暮らしや小規模事業での活用を希望（架空の条件）", specialNotes,
   };
 }

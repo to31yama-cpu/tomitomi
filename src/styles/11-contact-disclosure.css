@@ -1,4 +1,4 @@
-/* 連絡先開示（双方の同意） */
+/* トーク欄・掲載者のトーク一覧（旧：連絡先開示） */
 /* Contact disclosure (mutual consent) */
 .contact-steps { display: flex; gap: 6px; padding: 0; margin: 14px 0 10px; list-style: none; counter-reset: contact-step; }
 .contact-steps li { flex: 1; padding: 8px 4px; border-radius: 999px; background: #f3e9dc; color: #9b8f83; font-size: 10px; font-weight: 700; text-align: center; }

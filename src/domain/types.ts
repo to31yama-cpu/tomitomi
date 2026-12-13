@@ -23,15 +23,12 @@ export type Property = {
   entryMethod?: string;
   /** provisional: 仮掲載（本公開に必要な項目が不足）/ full: 本公開に必要な項目がそろっている。サーバーが判定する。 */
   listingStage?: "provisional" | "full";
+  /** いいね数（サーバーが数える。サンプルはこのブラウザー内だけ）。 */
+  likes?: number;
 };
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };
-export type Wish = { id: string; name: string; email: string; phone: string; prefecture: string; municipality: string; category: string; budget: string; message: string; createdAt: string; status: "new" | "in-progress" | "closed" };
 export type Report = { id: string; propertyId: string; reason: string; message: string; createdAt: string; handled: boolean };
-export type ContactRequestStatus = "pending" | "approved" | "declined";
-export type ContactRequestInput = { name: string; email: string; phone: string; purpose: string; timing: string };
-export type OwnerContactRequest = { id: string; propertyId: string; name: string; purpose: string; timing: string; status: ContactRequestStatus; createdAt: string; email?: string; phone?: string };
-export type ContactRequestStatusResult = { status: ContactRequestStatus; propertyTitle: string; contact?: { name: string; email: string; phone: string } };
 export type PropertyDraft = Omit<Property, "id" | "status" | "isSample" | "editCode" | "createdAt" | "views">;
 
 export type Filters = {
@@ -43,7 +40,12 @@ export type Filters = {
   tags: string;
 };
 
-/** トーク（マッチした掲載者と申請者のやり取り）。 */
+/** トーク（掲載者と検討者のサイト内のやり取り。連絡先は開示しない）。 */
 export type ChatRole = "owner" | "requester";
+export type TalkStatus = "open" | "closed";
 export type ChatMessage = { id: string; sender: ChatRole; text: string; createdAt: string };
-export type ChatSession = { token: string; expiresAt: number; role: ChatRole; propertyTitle: string; counterpartName: string };
+export type ChatSession = { token: string; expiresAt: number; role: ChatRole; propertyTitle: string; counterpartName: string; status: TalkStatus };
+/** 物件ページから始めたトーク（検討者側）。トークコードはこのブラウザーにだけ保存する。 */
+export type StartedTalk = ChatSession & { talkId: string; talkCode: string };
+/** 掲載者の一覧に出すトークの概要。 */
+export type TalkSummary = { id: string; propertyId: string; name: string; status: TalkStatus; createdAt: string; messageCount: number; lastMessageAt: string; lastSender: ChatRole | "" };

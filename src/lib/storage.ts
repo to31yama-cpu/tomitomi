@@ -1,19 +1,19 @@
 // ブラウザー内（localStorage）に保存するデータの読み書き。キー名はここだけで管理します。
 import { SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { SAMPLE_PROPERTIES } from "../domain/samples";
-import type { Inquiry, Property, Report, SelectionPriority, Wish } from "../domain/types";
+import type { ChatMessage, Inquiry, Property, Report, SelectionPriority } from "../domain/types";
 
 export const storageKeys = {
   properties: "ib-properties-v2",
   inquiries: "ib-inquiries-v2",
-  wishes: "ib-wishes-v2",
   reports: "ib-reports-v2",
   favorites: "ib-favorites-v2",
   searches: "ib-searches-v2",
   recent: "ib-recent-v2",
   skipped: "ib-skipped-v2",
-  compare: "ib-compare-v2",
   draft: "ib-submit-draft-v2",
+  talks: "ib-talks-v1",
+  clientId: "ib-client-id-v1",
 } as const;
 const KEYS = storageKeys;
 
@@ -86,6 +86,7 @@ export function loadProperties(): Property[] {
       editCode: typeof row.editCode === "string" ? row.editCode : "",
       createdAt: typeof row.createdAt === "string" && !Number.isNaN(Date.parse(row.createdAt)) ? row.createdAt : new Date().toISOString(),
       views: Number.isFinite(Number(row.views)) && Number(row.views) >= 0 ? Number(row.views) : 0,
+      likes: Number.isFinite(Number(row.likes)) && Number(row.likes) >= 0 ? Number(row.likes) : sampleDefaults?.likes ?? 0,
       handover: typeof row.handover === "string" ? row.handover : "相談",
       zoning: typeof row.zoning === "string" ? row.zoning : "",
       taxAmount: typeof row.taxAmount === "string" ? row.taxAmount : "",
@@ -96,16 +97,53 @@ export function loadProperties(): Property[] {
   } catch { return SAMPLE_PROPERTIES; }
 }
 export const loadInquiries = (): Inquiry[] => readArray<Inquiry>(KEYS.inquiries);
-export const loadWishes = (): Wish[] => readArray<Wish>(KEYS.wishes);
 export const loadReports = (): Report[] => readArray<Report>(KEYS.reports);
 export const loadFavorites = (): string[] => readStringArray(KEYS.favorites);
 export const loadSearches = (): string[] => readStringArray(KEYS.searches, (x) => x.startsWith("?"));
 export const loadRecent = (): string[] => readStringArray(KEYS.recent, undefined, 12);
 export const loadSkipped = (): string[] => readStringArray(KEYS.skipped);
-export const loadCompare = (): string[] => readStringArray(KEYS.compare, undefined, 3);
 export const loadDraft = (): Record<string, unknown> | null => {
   try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.draft) || "null"); return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null; } catch { return null; }
 };
 export const saveDraft = (value: unknown) => { try { localStorage.setItem(KEYS.draft, JSON.stringify(value)); } catch { /* full */ } };
 export const clearDraft = () => { try { localStorage.removeItem(KEYS.draft); } catch { /* ignore */ } };
 
+
+// ---- トーク（検討者側）：トークIDとトークコードはこのブラウザーにだけ保存する ----
+export type SavedTalk = {
+  talkId: string; talkCode: string; propertyId: string; propertyTitle: string; startedAt: string;
+  /** 架空サンプル物件で試したデモのトーク（サーバーには送らない）。 */
+  sample?: boolean; demoMessages?: ChatMessage[];
+};
+
+const LEGACY_CONTACT_PREFIX = "ib-contact-request-";
+
+/** 保存済みのトーク一覧。旧方式（連絡先開示の申請）の記録もトークとして読み込む。 */
+export function loadSavedTalks(): SavedTalk[] {
+  const list = readArray<SavedTalk>(KEYS.talks).filter((talk) => typeof talk.talkId === "string" && typeof talk.talkCode === "string");
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(LEGACY_CONTACT_PREFIX)) continue;
+      const legacy = read<{ requestId?: string; requestCode?: string; sample?: boolean } | null>(key, null);
+      const propertyId = key.slice(LEGACY_CONTACT_PREFIX.length);
+      if (legacy?.requestId && legacy.requestCode && !legacy.sample && !list.some((talk) => talk.talkId === legacy.requestId)) {
+        list.push({ talkId: legacy.requestId, talkCode: legacy.requestCode, propertyId, propertyTitle: "", startedAt: "" });
+      }
+      localStorage.removeItem(key);
+    }
+  } catch { /* storage unavailable */ }
+  return list;
+}
+export const saveSavedTalks = (talks: SavedTalk[]) => persist(KEYS.talks, talks);
+
+/** いいねを数えるための、このブラウザーの匿名ID（個人を特定する情報は含まない）。 */
+export function getClientId(): string {
+  const saved = read<string>(KEYS.clientId, "");
+  if (/^[A-Za-z0-9_-]{16,64}$/.test(saved)) return saved;
+  const bytes = new Uint8Array(18);
+  globalThis.crypto?.getRandomValues?.(bytes);
+  const id = Array.from(bytes, (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[b % 64]).join("") || Math.random().toString(36).slice(2).padEnd(16, "0");
+  persist(KEYS.clientId, id);
+  return id;
+}

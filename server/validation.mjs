@@ -128,12 +128,12 @@ export function propertyInput(input, existing = {}) {
 
 /** 一般公開用：掲載者の連絡先と編集コード関連の値を外す。 */
 export function publicProperty(property) {
-  const { editCodeHash, editCodeSalt, editCodeAlgorithm, contactName, contactEmail, contactPhone, ...rest } = withSpecialNotes(property);
-  return { ...rest, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
+  const { editCodeHash, editCodeSalt, editCodeAlgorithm, contactName, contactEmail, contactPhone, likedBy, ...rest } = withSpecialNotes(property);
+  return { ...rest, views: Number(rest.views) || 0, likes: Array.isArray(likedBy) ? likedBy.length : 0, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
 }
 
 /** 運営者・掲載者本人用：編集コード関連の値だけ外す。 */
 export function adminProperty(property) {
-  const { editCodeHash, editCodeSalt, editCodeAlgorithm, ...rest } = withSpecialNotes(property);
-  return { ...rest, editCode: "" };
+  const { editCodeHash, editCodeSalt, editCodeAlgorithm, likedBy, ...rest } = withSpecialNotes(property);
+  return { ...rest, views: Number(rest.views) || 0, likes: Array.isArray(likedBy) ? likedBy.length : 0, editCode: "" };
 }

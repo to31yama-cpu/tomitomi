@@ -2,17 +2,19 @@ import { useEffect, useState } from "react";
 import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Inquiry, Property, Report } from "../domain/types";
-import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, SampleNote, StatusBadge } from "../components/ui";
+import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
 import { Cover, PropertyCard } from "../components/PropertyCard";
-import { ContactDisclosure } from "../components/ContactDisclosure";
+import { TalkStart } from "../components/TalkStart";
+import type { SavedTalk } from "../lib/storage";
 import { detailCards, mapLink } from "../domain/detailFields";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
 
-export function DetailPage({ property, go, properties, favorite, toggleFavorite, compare, toggleCompare, onReport, toast }: {
+export function DetailPage({ property, go, properties, favorite, toggleFavorite, onReport, toast, savedTalks, setSavedTalks }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
-  compare: string[]; toggleCompare: (id: string) => void; onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
+  onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
   onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void;
+  savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void;
 }) {
   const [reportMessage, setReportMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -48,10 +50,9 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/></div>
       <div className="detail-head-actions">
-        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>
-        <button className={"button " + (compare.includes(property.id) ? "button-saved" : "button-outline")} onClick={() => toggleCompare(property.id)}>{compare.includes(property.id) ? "✓ 比較に追加済み" : "⇄ 比較に追加"}</button>
+        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
       </div>
     </div>
     {property.isSample && <SampleNote/>}
@@ -103,7 +104,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
       </div>
       <aside className="inquiry-card">
         <div className="inquiry-sticky">
-          <ContactDisclosure property={property} accepting={acceptingInquiries} toast={toast}/>
+          <TalkStart property={property} accepting={acceptingInquiries} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>
       </aside>

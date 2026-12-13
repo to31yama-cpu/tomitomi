@@ -61,3 +61,25 @@
 
 /* 取引区分：有償譲渡（所有者が引取り費用などを負担） */
 .tag-owner-pays { background: #f3eafb; color: #7a5a93; }
+
+/* 閲覧数・いいね数 */
+.property-stats { display: inline-flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.property-stats > span { display: inline-flex; align-items: center; gap: 4px; }
+.property-stats i { font-style: normal; font-size: 11px; opacity: .8; }
+.property-stats > span:last-child i { color: #e87556; opacity: 1; }
+.card-stats { margin: 2px 0 4px; }
+.feed-post-stats { margin: 2px 0 8px; }
+.detail-stats { margin-top: 8px; font-size: 12px; }
+.deck-stats { margin-left: 10px; }
+
+/* トーク（物件ページ・一覧・管理） */
+.chat-closed { margin: 0; padding: 10px 12px; border-radius: 12px; background: #eee9e2; color: #6e6359; font-size: 11px; }
+.chat-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.chat-foot .chat-count { margin: 0; }
+.chat-close { color: #934a3a; font-size: 11px; }
+.talk-code { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #fffaf5; border: 1px solid #f0ded0; font-size: 11px; line-height: 1.8; }
+.talk-code code { padding: 1px 6px; border-radius: 6px; background: #f3e9dc; font-weight: 700; overflow-wrap: anywhere; }
+.talk-code small { color: var(--muted); font-size: 10px; }
+.talk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 10px; }
+.talk-list { display: grid; gap: 12px; padding: 0; margin: 18px 0 0; list-style: none; }
+.talk-list-actions { display: flex; justify-content: flex-end; margin: -6px 0 8px; }

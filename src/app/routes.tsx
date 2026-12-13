@@ -6,9 +6,7 @@ import { HomePage } from "../pages/HomePage";
 import { ListingsPage } from "../pages/ListingsPage";
 import { DetailPage } from "../pages/DetailPage";
 import { SubmitPage } from "../pages/submit/SubmitPage";
-import { WishPage, WishApplicationPage } from "../pages/WishPages";
 import { ContactPage } from "../pages/ContactPage";
-import { ComparePage } from "../pages/ComparePage";
 import { FavoritesPage } from "../pages/FavoritesPage";
 import { DiscoverPage } from "../pages/DiscoverPage";
 import { GuidePage, ArticlesPage, FaqPage } from "../pages/GuidePages";
@@ -16,6 +14,7 @@ import { AdminPage } from "../pages/AdminPage";
 import { LegalPage } from "../pages/LegalPage";
 import { SimplePage } from "../pages/SimplePage";
 import { ManagePage } from "../pages/ManagePage";
+import { TalksPage } from "../pages/TalksPage";
 
 export type RouteContext = { path: string; search: string; go: (to: string) => void; toast: (message: string) => void; m: Marketplace; detail?: Property };
 
@@ -26,20 +25,18 @@ export function propertyIdFromPath(path: string): string | undefined {
 }
 
 export function renderRoute({ path, search, go, toast, m, detail }: RouteContext): ReactNode {
-  const { visible, properties, favorites, toggleFavorite, compare, toggleCompare } = m;
+  const { visible, properties, favorites, toggleFavorite } = m;
   if (path === "/") return <HomePage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite}/>;
   if (path === "/discover") return <DiscoverPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} skipped={m.skipped} setSkipped={m.setSkipped}/>;
-  if (path === "/listings") return <ListingsPage go={go} search={search} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={m.savedSearches} setSavedSearches={m.setSavedSearches} toast={toast} compare={compare} toggleCompare={toggleCompare}/>;
+  if (path === "/listings") return <ListingsPage go={go} search={search} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={m.savedSearches} setSavedSearches={m.setSavedSearches} toast={toast}/>;
   if (path.startsWith("/properties/")) return detail
-    ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} compare={compare} toggleCompare={toggleCompare} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast}/>
+    ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
   if (path === "/submit") return <SubmitPage go={go} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path.startsWith("/manage/")) return <ManagePage id={decodeURIComponent(path.slice("/manage/".length))} properties={properties} updateProperty={m.updateProperty} onUploadImage={m.uploadImage} toast={toast}/>;
-  if (path === "/wish") return <WishPage onSubmit={m.addWish} toast={toast}/>;
-  if (path === "/wish-application") return <WishApplicationPage onSubmit={m.addWish} toast={toast}/>;
+  if (path === "/talks") return <TalksPage go={go} properties={properties} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>;
   if (path === "/favorites") return <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={m.savedSearches} setSearches={m.setSavedSearches} recent={m.recent} skipped={m.skipped} setSkipped={m.setSkipped}/>;
-  if (path === "/compare") return <ComparePage go={go} properties={properties} compare={compare} toggleCompare={toggleCompare} toast={toast}/>;
-  if (path === "/admin") return <AdminPage properties={properties} setProperties={m.setProperties} inquiries={m.inquiries} setInquiries={m.setInquiries} wishes={m.wishes} setWishes={m.setWishes} reports={m.reports} setReports={m.setReports} setFavorites={m.setFavorites} setSearches={m.setSavedSearches} setRecent={m.setRecent} setCompare={m.setCompare} toast={toast}/>;
+  if (path === "/admin") return <AdminPage properties={properties} setProperties={m.setProperties} inquiries={m.inquiries} setInquiries={m.setInquiries} reports={m.reports} setReports={m.setReports} setFavorites={m.setFavorites} setSearches={m.setSavedSearches} setRecent={m.setRecent} toast={toast}/>;
   if (path === "/owners" || path === "/buyers") return <GuidePage go={go} owners={path === "/owners"}/>;
   if (path === "/articles") return <ArticlesPage go={go}/>;
   if (path === "/faq") return <FaqPage/>;

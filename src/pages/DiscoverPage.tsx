@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import { CAT } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Category, Property } from "../domain/types";
-import { Breadcrumbs, CategoryTag } from "../components/ui";
+import { Breadcrumbs, CategoryTag, PropertyStats } from "../components/ui";
 import { Cover } from "../components/PropertyCard";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
@@ -182,7 +182,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
         <div className="deck-tags"><CategoryTag category={item.category}/>{item.isSample && <span className="tag tag-sample">掲載例</span>}</div>
         <p className="deck-location">{item.prefecture} · {item.municipality}</p>
         <h2>{item.title}</h2>
-        <strong className="deck-price">{money(item.price)}</strong>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
+        <strong className="deck-price">{money(item.price)}</strong><PropertyStats views={item.views} likes={item.likes} className="deck-stats"/>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
         <div className="feed-post-conditions deck-conditions">
           <div className="feed-condition-row" aria-label="物件の条件">
             {item.propertyType && <span className="feed-condition-chip">{item.propertyType}</span>}

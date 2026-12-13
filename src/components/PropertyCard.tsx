@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { CAT } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Property } from "../domain/types";
-import { AvailabilityBadge, CategoryTag, Link } from "./ui";
+import { AvailabilityBadge, CategoryTag, Link, PropertyStats } from "./ui";
 import { SpecialNoteBadges } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
-export function PropertyCard({ property, go, favorite, toggleFavorite, inCompare, toggleCompare }: {
-  property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void; inCompare?: boolean; toggleCompare?: (id: string) => void;
+export function PropertyCard({ property, go, favorite, toggleFavorite }: {
+  property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void;
 }) {
   const [popping, setPopping] = useState(false);
   return <article className="property-card"><div className="cover-button" onClick={() => go("/properties/" + property.id)} role="button" tabIndex={0} aria-label={property.title} onKeyDown={(event) => { if (event.key === "Enter") go("/properties/" + property.id); }}><Cover property={property}/></div>
     <div className="property-body">
-      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}>{favorite ? "♥" : "♡"}</button>{toggleCompare && <button className={"compare-toggle" + (inCompare ? " is-active" : "")} onClick={() => toggleCompare(property.id)} aria-label="比較に追加">{inCompare ? "✓" : "⇄"}</button>}</div></div>
-      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p><p className="price">{money(property.price)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
+      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}>{favorite ? "♥" : "♡"}</button></div></div>
+      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{money(property.price)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
       <div className="fact-row"><span>{property.propertyType}</span>{property.floorPlan && <span>{property.floorPlan}</span>}{property.landArea && <span>土地 {property.landArea}㎡</span>}{property.occupancy && <span>{property.occupancy}</span>}</div>
       <SpecialNoteBadges tags={normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes)} limit={3} compact/>
       <div className="card-footer"><span>{property.isSample ? "掲載例" : "掲載申請"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る　→</Link></div>
@@ -51,4 +50,3 @@ export function Cover({ property, large = false }: { property: Property; large?:
   </div>;
 }
 
-export function compareLabel(p: Property): string { return CAT[p.category]; }

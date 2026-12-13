@@ -19,11 +19,8 @@ export const allowedAvailability = new Set(["open", "paused", "closed"]);
 export const allowedSelectionPriorities = new Set(["reuse", "timing", "price", "other", "any"]);
 export const allowedInquiryStatus = new Set(["new", "in-progress", "closed"]);
 export const allowedPropertyStatus = ["pending", "public", "hidden", "withdrawn"];
-export const allowedContactPurposes = new Set(["見学したい", "条件を聞きたい", "譲渡・購入を検討したい", "その他"]);
-export const allowedContactTimings = new Set(["できるだけ早く", "1か月以内", "時期は未定"]);
 
 export const maxBodyBytes = 512 * 1024;
 export const maxImageBytes = 3 * 1024 * 1024;
 export const uploadedImagePattern = /^\/api\/uploads\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/;
 export const tokenLifetimeMs = 8 * 60 * 60 * 1000;
-export const contactRequestLifetimeMs = 90 * 24 * 60 * 60 * 1000;

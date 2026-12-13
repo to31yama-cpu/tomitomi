@@ -5,7 +5,13 @@ import path from "node:path";
 import { dataFile, uploadedImagePattern, uploadsDirectory } from "./config.mjs";
 import { decryptText, encryptText } from "./encryption.mjs";
 
-const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], contactRequests: [], chatMessages: [] });
+const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], talks: [], chatMessages: [] });
+
+/** 旧方式（連絡先開示の申請）の記録をトークに変換する。見送り済みは終了したトーク、それ以外は進行中のトークになる。連絡先は引き継がない。 */
+function talkFromContactRequest(record) {
+  const { email, phone, purpose, timing, decidedAt, status, ...rest } = record;
+  return { ...rest, status: status === "declined" ? "closed" : "open", closedAt: status === "declined" ? decidedAt || "" : "" };
+}
 
 async function loadStore() {
   try {
@@ -13,7 +19,11 @@ async function loadStore() {
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.properties) || !Array.isArray(parsed.inquiries) || !Array.isArray(parsed.wishes) || !Array.isArray(parsed.reports)) {
       throw new Error("Saved marketplace data has an unexpected shape.");
     }
-    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports, contactRequests: Array.isArray(parsed.contactRequests) ? parsed.contactRequests : [], chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages : [] };
+    return {
+      version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports,
+      talks: Array.isArray(parsed.talks) ? parsed.talks : Array.isArray(parsed.contactRequests) ? parsed.contactRequests.map(talkFromContactRequest) : [],
+      chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages.map(({ requestId, ...message }) => ({ talkId: message.talkId ?? requestId, ...message })) : [],
+    };
   } catch (error) {
     if (error?.code === "ENOENT") return emptyStore();
     if (error instanceof SyntaxError || error?.message?.includes("unexpected shape")) {

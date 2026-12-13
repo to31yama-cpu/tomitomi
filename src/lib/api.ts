@@ -1,7 +1,7 @@
-import type { ChatMessage, ChatRole, ChatSession, ContactRequestInput, ContactRequestStatusResult, Inquiry, OwnerContactRequest, Property, PropertyDraft, Report, Wish } from "../domain/types";
+import type { ChatMessage, ChatRole, ChatSession, Inquiry, Property, PropertyDraft, Report, StartedTalk, TalkStatus, TalkSummary } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
-export type AdminData = { properties: Property[]; inquiries: Inquiry[]; wishes: Wish[]; reports: Report[]; contactRequests?: unknown[] };
+export type AdminData = { properties: Property[]; inquiries: Inquiry[]; reports: Report[]; talks?: TalkSummary[] };
 
 export class ApiRequestError extends Error {
   status: number;
@@ -56,29 +56,6 @@ export async function submitInquiry(value: Omit<Inquiry, "id" | "status" | "crea
   return result.inquiry;
 }
 
-export async function createContactRequest(propertyId: string, value: ContactRequestInput): Promise<{ requestId: string; requestCode: string; status: string }> {
-  return request(`/api/properties/${encodeURIComponent(propertyId)}/contact-requests`, { method: "POST", body: JSON.stringify(value) });
-}
-
-export async function getContactRequestStatus(requestId: string, requestCode: string): Promise<ContactRequestStatusResult> {
-  return request(`/api/contact-requests/${encodeURIComponent(requestId)}/status`, { method: "POST", body: JSON.stringify({ requestCode }) });
-}
-
-export async function listOwnerContactRequests(propertyId: string, editCode: string): Promise<OwnerContactRequest[]> {
-  const result = await request<{ requests: OwnerContactRequest[] }>(`/api/properties/${encodeURIComponent(propertyId)}/contact-requests/list`, { method: "POST", body: JSON.stringify({ editCode }) });
-  return result.requests;
-}
-
-export async function decideOwnerContactRequest(propertyId: string, requestId: string, editCode: string, decision: "approved" | "declined"): Promise<OwnerContactRequest> {
-  const result = await request<{ request: OwnerContactRequest }>(`/api/properties/${encodeURIComponent(propertyId)}/contact-requests/${encodeURIComponent(requestId)}/decision`, { method: "POST", body: JSON.stringify({ editCode, decision }) });
-  return result.request;
-}
-
-export async function submitWish(value: Omit<Wish, "id" | "createdAt" | "status">): Promise<Wish> {
-  const result = await request<{ wish: Wish }>("/api/wishes", { method: "POST", body: JSON.stringify(value) });
-  return result.wish;
-}
-
 export async function submitReport(value: Omit<Report, "id" | "createdAt" | "handled">): Promise<Report> {
   const result = await request<{ report: Report }>("/api/reports", { method: "POST", body: JSON.stringify(value) });
   return result.report;
@@ -101,7 +78,7 @@ export async function deleteAdminProperty(token: string, id: string): Promise<vo
   await request(`/api/admin/properties/${encodeURIComponent(id)}`, { method: "DELETE" }, token);
 }
 
-export async function updateAdminRecord(token: string, collection: "inquiries" | "wishes" | "reports", id: string, update: { status?: Inquiry["status"]; handled?: boolean }): Promise<void> {
+export async function updateAdminRecord(token: string, collection: "inquiries" | "reports", id: string, update: { status?: Inquiry["status"]; handled?: boolean }): Promise<void> {
   await request(`/api/admin/${collection}/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(update) }, token);
 }
 
@@ -115,17 +92,41 @@ export async function logoutAdmin(token: string): Promise<void> {
 
 
 // ---- トーク ----
-export async function openChatSession(requestId: string, role: ChatRole, code: string): Promise<ChatSession> {
-  return request(`/api/chats/${encodeURIComponent(requestId)}/session`, { method: "POST", body: JSON.stringify({ role, code }) });
+export async function startTalk(propertyId: string, name: string, message: string): Promise<StartedTalk> {
+  return request(`/api/properties/${encodeURIComponent(propertyId)}/talks`, { method: "POST", body: JSON.stringify({ name, message }) });
 }
 
-export async function listChatMessages(requestId: string, token: string, after = ""): Promise<ChatMessage[]> {
+export async function listOwnerTalks(propertyId: string, editCode: string): Promise<TalkSummary[]> {
+  const result = await request<{ talks: TalkSummary[] }>(`/api/properties/${encodeURIComponent(propertyId)}/talks/list`, { method: "POST", body: JSON.stringify({ editCode }) });
+  return result.talks;
+}
+
+export async function openTalkSession(talkId: string, role: ChatRole, code: string): Promise<ChatSession> {
+  return request(`/api/talks/${encodeURIComponent(talkId)}/session`, { method: "POST", body: JSON.stringify({ role, code }) });
+}
+
+export async function listTalkMessages(talkId: string, token: string, after = ""): Promise<{ messages: ChatMessage[]; status: TalkStatus }> {
   const query = after ? `?after=${encodeURIComponent(after)}` : "";
-  const result = await request<{ messages: ChatMessage[] }>(`/api/chats/${encodeURIComponent(requestId)}/messages${query}`, {}, token);
-  return result.messages;
+  return request(`/api/talks/${encodeURIComponent(talkId)}/messages${query}`, {}, token);
 }
 
-export async function sendChatMessage(requestId: string, token: string, text: string): Promise<ChatMessage> {
-  const result = await request<{ message: ChatMessage }>(`/api/chats/${encodeURIComponent(requestId)}/messages`, { method: "POST", body: JSON.stringify({ text }) }, token);
+export async function sendTalkMessage(talkId: string, token: string, text: string): Promise<ChatMessage> {
+  const result = await request<{ message: ChatMessage }>(`/api/talks/${encodeURIComponent(talkId)}/messages`, { method: "POST", body: JSON.stringify({ text }) }, token);
   return result.message;
+}
+
+export async function closeTalk(talkId: string, token: string): Promise<TalkStatus> {
+  const result = await request<{ status: TalkStatus }>(`/api/talks/${encodeURIComponent(talkId)}/close`, { method: "POST", body: "{}" }, token);
+  return result.status;
+}
+
+// ---- 閲覧数・いいね ----
+export async function recordView(propertyId: string): Promise<number> {
+  const result = await request<{ views: number }>(`/api/properties/${encodeURIComponent(propertyId)}/view`, { method: "POST", body: "{}" });
+  return result.views;
+}
+
+export async function sendLike(propertyId: string, clientId: string, liked: boolean): Promise<number> {
+  const result = await request<{ likes: number }>(`/api/properties/${encodeURIComponent(propertyId)}/like`, { method: "POST", body: JSON.stringify({ clientId, liked }) });
+  return result.likes;
 }

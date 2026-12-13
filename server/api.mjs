@@ -2,8 +2,7 @@
 import { sendJson, sameOrigin } from "./http.mjs";
 import { requireAdmin } from "./security.mjs";
 import { adminRoutes, adminSessionRoutes } from "./routes/admin.mjs";
-import { chatRoutes } from "./routes/chats.mjs";
-import { contactRequestRoutes } from "./routes/contactRequests.mjs";
+import { talkRoutes } from "./routes/talks.mjs";
 import { ownerRoutes } from "./routes/owner.mjs";
 import { publicRoutes } from "./routes/public.mjs";
 import { submissionRoutes } from "./routes/submissions.mjs";
@@ -14,9 +13,8 @@ const routes = [
   ...adminSessionRoutes,
   ...adminRoutes,
   ...submissionRoutes,
-  ...contactRequestRoutes,
   ...ownerRoutes,
-  ...chatRoutes,
+  ...talkRoutes,
 ];
 const sessionPaths = new Set(adminSessionRoutes.map((route) => route.path));
 

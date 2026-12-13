@@ -4,7 +4,7 @@ import { clientIp, readJson, sendJson } from "../http.mjs";
 import { allowRequest, issueAdminToken, passwordMatches, revokeAdminToken, tokenFor } from "../security.mjs";
 import { changeStore, cleanupOrphanUploads, currentStore } from "../store.mjs";
 import { adminProperty } from "../validation.mjs";
-import { ownerContactRequestView } from "./contactRequests.mjs";
+import { talkSummary } from "./talks.mjs";
 
 /** ログイン確認が不要な運営者API（ログイン・ログアウト）。 */
 export const adminSessionRoutes = [
@@ -28,14 +28,14 @@ export const adminRoutes = [
     return sendJson(response, 200, {
       properties: store.properties.map(adminProperty),
       inquiries: store.inquiries,
-      wishes: store.wishes,
       reports: store.reports,
-      contactRequests: (store.contactRequests || []).map(ownerContactRequestView),
+      // トークは件数と状態だけ。内容は運営者にも表示しない。
+      talks: (store.talks || []).map((talk) => talkSummary(talk, store.chatMessages || [])),
     });
   } },
 
   { method: "POST", path: "/api/admin/reset", handler: async ({ response }) => {
-    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.contactRequests = []; next.chatMessages = []; });
+    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.talks = []; next.chatMessages = []; });
     await cleanupOrphanUploads();
     return sendJson(response, 200, { ok: true });
   } },
@@ -58,17 +58,17 @@ export const adminRoutes = [
     const removed = await changeStore((next) => {
       const index = next.properties.findIndex((entry) => entry.id === id);
       if (index < 0) return null;
-      // 物件を消すときは、その物件への連絡先開示申請とトークも一緒に消す（個人情報を残さない）。
-      const requestIds = new Set((next.contactRequests || []).filter((entry) => entry.propertyId === id).map((entry) => entry.id));
-      next.contactRequests = (next.contactRequests || []).filter((entry) => !requestIds.has(entry.id));
-      next.chatMessages = (next.chatMessages || []).filter((entry) => !requestIds.has(entry.requestId));
+      // 物件を消すときは、その物件のトークとメッセージも一緒に消す（個人情報を残さない）。
+      const talkIds = new Set((next.talks || []).filter((entry) => entry.propertyId === id).map((entry) => entry.id));
+      next.talks = (next.talks || []).filter((entry) => !talkIds.has(entry.id));
+      next.chatMessages = (next.chatMessages || []).filter((entry) => !talkIds.has(entry.talkId));
       return next.properties.splice(index, 1)[0];
     });
     if (removed) await cleanupOrphanUploads(removed.images || []);
     return removed ? sendJson(response, 200, { ok: true }) : sendJson(response, 404, { error: "物件が見つかりません。" });
   } },
 
-  { method: "PATCH", path: /^\/api\/admin\/(inquiries|wishes|reports)\/([^/]+)$/, handler: async ({ request, response, params }) => {
+  { method: "PATCH", path: /^\/api\/admin\/(inquiries|reports)\/([^/]+)$/, handler: async ({ request, response, params }) => {
     const [, collection, rawId] = params;
     const id = decodeURIComponent(rawId);
     const body = await readJson(request);

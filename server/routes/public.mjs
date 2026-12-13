@@ -1,13 +1,13 @@
 // だれでも呼べるAPI：稼働確認、公開物件一覧、写真のアップロードと配信。
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { adminPassword, demoAdminEnabled, maxImageBytes, production, uploadsDirectory } from "../config.mjs";
-import { clientIp, httpError, readBuffer, sendJson } from "../http.mjs";
+import { clientIp, httpError, readBuffer, readJson, sendJson } from "../http.mjs";
 import { allowRequest, imageFileType } from "../security.mjs";
 import { stripImageMetadata } from "../imageMetadata.mjs";
-import { currentStore } from "../store.mjs";
+import { changeStore, currentStore } from "../store.mjs";
 import { publicProperty } from "../validation.mjs";
 
 export const publicRoutes = [
@@ -17,6 +17,39 @@ export const publicRoutes = [
   { method: "GET", path: "/api/properties", handler: ({ response }) => {
     const properties = currentStore().properties.filter((property) => property.status === "public").map(publicProperty);
     return sendJson(response, 200, { properties });
+  } },
+
+  // 閲覧数：同じ人（IP）が同じ物件を1時間以内に何度開いても1回と数える
+  { method: "POST", path: /^\/api\/properties\/([^/]+)\/view$/, handler: async ({ request, response, params }) => {
+    const id = decodeURIComponent(params[1]);
+    const property = currentStore().properties.find((entry) => entry.id === id && entry.status === "public");
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (!allowRequest(`view:${clientIp(request)}:${id}`, 1, 60 * 60 * 1000)) return sendJson(response, 200, { views: Number(property.views) || 0 });
+    const views = await changeStore((next) => {
+      const target = next.properties.find((entry) => entry.id === id);
+      target.views = (Number(target.views) || 0) + 1;
+      return target.views;
+    });
+    return sendJson(response, 200, { views });
+  } },
+
+  // いいね：ブラウザーごとの匿名ID（ハッシュ化して保存）で1物件1回まで
+  { method: "POST", path: /^\/api\/properties\/([^/]+)\/like$/, handler: async ({ request, response, params }) => {
+    if (!allowRequest(`like:${clientIp(request)}`, 120, 10 * 60 * 1000)) return sendJson(response, 429, { error: "操作が多すぎます。少し時間をおいてください。" });
+    const id = decodeURIComponent(params[1]);
+    const body = await readJson(request, 4 * 1024);
+    const clientId = typeof body.clientId === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(body.clientId) ? body.clientId : "";
+    if (!clientId) return sendJson(response, 400, { error: "いいねを記録できませんでした。" });
+    if (!currentStore().properties.some((entry) => entry.id === id && entry.status === "public")) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    const hash = createHash("sha256").update(`like:${clientId}`).digest("hex");
+    const likes = await changeStore((next) => {
+      const target = next.properties.find((entry) => entry.id === id);
+      const likedBy = new Set(Array.isArray(target.likedBy) ? target.likedBy : []);
+      if (body.liked === false) likedBy.delete(hash); else likedBy.add(hash);
+      target.likedBy = [...likedBy];
+      return likedBy.size;
+    });
+    return sendJson(response, 200, { likes });
   } },
 
   { method: "GET", path: /^\/api\/uploads\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/, handler: async ({ response, params }) => {
