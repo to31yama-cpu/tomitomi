@@ -110,7 +110,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
 }
 
 
-type SavedContactRequest = { requestId: string; requestCode: string; sample?: boolean };
+type SavedContactRequest = { requestId: string; requestCode: string; sample?: boolean; demoApproved?: boolean };
 
 function ContactDisclosure({ property, accepting, toast }: { property: Property; accepting: boolean; toast: (value: string) => void }) {
   const storageKey = `ib-contact-request-${property.id}`;
@@ -122,7 +122,11 @@ function ContactDisclosure({ property, accepting, toast }: { property: Property;
   const [error, setError] = useState("");
 
   const checkStatus = async (target: SavedContactRequest) => {
-    if (target.sample) { setStatus((current) => current ?? "pending"); return; }
+    if (target.sample) {
+      if (target.demoApproved) { setStatus("approved"); setOwnerContact({ name: "サンプル掲載者（架空）", email: "sample@example.com", phone: "000-0000-0000（架空）" }); }
+      else setStatus((current) => current ?? "pending");
+      return;
+    }
     setBusy(true); setError("");
     try {
       const result = await getContactRequestStatus(target.requestId, target.requestCode);
@@ -152,6 +156,7 @@ function ContactDisclosure({ property, accepting, toast }: { property: Property;
   };
 
   const demoApprove = () => {
+    if (saved) { const record = { ...saved, demoApproved: true }; setSaved(record); persist(storageKey, record); }
     setStatus("approved");
     setOwnerContact({ name: "サンプル掲載者（架空）", email: "sample@example.com", phone: "000-0000-0000（架空）" });
   };
