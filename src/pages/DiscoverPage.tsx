@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type AnimationEvent } from "react";
-import { CAT, money, type Category, type Property } from "../types";
-import { Breadcrumbs, CategoryTag } from "../ui";
-import { Cover } from "./PropertyCard";
-import { SpecialNoteBadges } from "../SpecialNoteTags";
-import { normalizeSpecialNoteTags } from "../specialNotes";
+import { CAT } from "../domain/constants";
+import { money } from "../domain/format";
+import type { Category, Property } from "../domain/types";
+import { Breadcrumbs, CategoryTag } from "../components/ui";
+import { Cover } from "../components/PropertyCard";
+import { SpecialNoteBadges } from "../components/SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
 export function DiscoverPage({ go, properties, favorites, toggleFavorite, skipped, setSkipped }: {
   go: (to: string) => void;

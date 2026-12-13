@@ -1,7 +1,7 @@
-import { type Property } from "../types";
-import { applyFilters, filtersFromSearch } from "../filters";
-import { Breadcrumbs, SectionTitle } from "../ui";
-import { PropertyCard } from "./PropertyCard";
+import type { Property } from "../domain/types";
+import { applyFilters, filtersFromSearch } from "../domain/filters";
+import { Breadcrumbs, PageIntro, SectionTitle } from "../components/ui";
+import { PropertyCard } from "../components/PropertyCard";
 
 export function FavoritesPage({ go, properties, favorites, toggleFavorite, searches, setSearches, recent, skipped, setSkipped }: { go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void; searches: string[]; setSearches: (values: string[]) => void; recent: string[]; skipped: string[]; setSkipped: (values: string[]) => void }) {
   const favRows = properties.filter((p) => favorites.includes(p.id));
@@ -26,6 +26,3 @@ export function FavoritesPage({ go, properties, favorites, toggleFavorite, searc
   </div>;
 }
 
-function PageIntro({ kicker, title, text }: { kicker: string; title: string; text: string }) {
-  return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p></div>;
-}

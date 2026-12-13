@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { CAT, money, type Property } from "../types";
-import { AvailabilityBadge, CategoryTag, Link } from "../ui";
-import { SpecialNoteBadges } from "../SpecialNoteTags";
-import { normalizeSpecialNoteTags } from "../specialNotes";
+import { CAT } from "../domain/constants";
+import { money } from "../domain/format";
+import type { Property } from "../domain/types";
+import { AvailabilityBadge, CategoryTag, Link } from "./ui";
+import { SpecialNoteBadges } from "./SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
 export function PropertyCard({ property, go, favorite, toggleFavorite, inCompare, toggleCompare }: {
   property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void; inCompare?: boolean; toggleCompare?: (id: string) => void;

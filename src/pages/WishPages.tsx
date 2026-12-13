@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { PREFECTURES, type Wish } from "../types";
-import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../ui";
+import { PREFECTURES } from "../domain/constants";
+import type { Wish } from "../domain/types";
+import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../components/ui";
 
 export function WishPage({ onSubmit, toast }: { onSubmit: (value: Omit<Wish, "id" | "createdAt" | "status">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void }) {
   const [done, setDone] = useState(false);

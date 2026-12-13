@@ -1,0 +1,19 @@
+/*
+  スタイルの入口。番号順に読み込まれ、後のファイルほど優先されます（第2案は既存スタイルを上書きする作りのため、順番を変えないでください）。
+*/
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap');
+
+@import "./01-tokens.css";
+@import "./02-layout-and-components.css";
+@import "./03-badges-pagination-upload.css";
+@import "./04-special-notes.css";
+@import "./05-print-checklist.css";
+@import "./06-saved-searches.css";
+@import "./07-v2-theme.css";
+@import "./08-swipe-feedback.css";
+@import "./09-image-overlay.css";
+@import "./10-feed-and-navigation.css";
+@import "./11-contact-disclosure.css";
+@import "./12-home-feed-cards.css";
+@import "./13-simple-ui-carousel.css";
+@import "./14-discover.css";

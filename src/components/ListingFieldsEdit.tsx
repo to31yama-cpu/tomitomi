@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { isAllowedImageReference } from "../domain/images";
+import { PREFECTURES, SELECTION_PRIORITY_LABELS } from "../domain/constants";
+import type { Availability, Category, Property } from "../domain/types";
+import { Field } from "./ui";
+import { ImageUploadField } from "./ImageUploadField";
+import { SpecialNoteTagPicker } from "./SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../domain/specialNotes";
+
+/** 掲載者が自分の物件情報を編集するフォーム（/manage 内）。 */
+export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial: Property; onSave: (value: Partial<Property>) => void; onUploadImage: (file: File) => Promise<string>; saving: boolean }) {
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({
+    title: initial.title, prefecture: initial.prefecture, municipality: initial.municipality,
+    category: initial.category, price: initial.price, ownerContribution: initial.ownerContribution || 0, propertyType: initial.propertyType,
+    floorPlan: initial.floorPlan, structure: initial.structure, builtYear: initial.builtYear,
+    buildingArea: initial.buildingArea, landArea: initial.landArea, occupancy: initial.occupancy,
+    condition: initial.condition, handover: initial.handover, availability: initial.availability || "open" as Availability,
+    zoning: initial.zoning, taxAmount: initial.taxAmount, parking: initial.parking, utilities: initial.utilities,
+    access: initial.access, repairs: initial.repairs, notes: initial.notes, rights: initial.rights,
+    disclosure: initial.disclosure, selectionPriority: initial.selectionPriority || "any", preferredUse: initial.preferredUse || "",
+    specialNoteTags: normalizeSpecialNoteTags(initial.specialNoteTags, initial.specialNotes),
+    images: Array.isArray(initial.images) ? initial.images : [],
+    contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
+  });
+  const save = () => {
+    if (!form.title.trim() || !form.municipality.trim()) { setError("タイトルと市町村を入力してください。"); return; }
+    if (!Number.isFinite(form.price) || form.price < 0) { setError("希望価格は0円以上で入力してください。"); return; }
+    if (form.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) { setError("メールアドレスの形式を確認してください。"); return; }
+    const images = form.images.map((x) => x.trim()).filter(Boolean);
+    if (images.length > 6) { setError("写真URLは6件までです。"); return; }
+    if (images.some((src) => !isAllowedImageReference(src))) { setError("写真URLはhttps://から始まるURLか、アップロード済みの画像を指定してください。"); return; }
+    setError("");
+    onSave({ ...form, price: form.category === "free" ? 0 : form.price, ownerContribution: form.category === "bargain" ? form.ownerContribution : 0, images });
+  };
+  return <div className="form-card">
+    <div className="form-section-head"><h2>掲載内容の編集</h2><p>変更はサーバーに保存され、運営者の確認後に再公開されます。</p></div>
+    {error && <div className="error-box" role="alert">{error}</div>}
+    <div className="form-grid">
+      <Field label="タイトル" required><input maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
+      <Field label="都道府県"><select value={form.prefecture} onChange={(e) => setForm({ ...form, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+      <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
+      <Field label="掲載区分"><select value={form.category} onChange={(e) => { const category = e.target.value as Category; setForm({ ...form, category, price: category === "free" ? 0 : form.price, ownerContribution: category === "bargain" ? form.ownerContribution : 0 }); }}><option value="free">0円譲渡</option><option value="bargain">お手頃物件</option><option value="paid-transfer">有償譲渡</option></select></Field>
+      <Field label="希望価格（円）"><input type="number" min="0" value={form.price} disabled={form.category === "free"} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}/></Field>
+      {form.category === "bargain" && <Field label="所有者の費用負担目安（円・任意）" hint="引取り費用などを所有者が負担する場合の希望額です。"><input type="number" min="0" value={form.ownerContribution} onChange={(e) => setForm({ ...form, ownerContribution: Number(e.target.value) })}/></Field>}
+      <Field label="物件種別"><select value={form.propertyType} onChange={(e) => setForm({ ...form, propertyType: e.target.value })}><option>戸建て</option><option>古民家</option><option>土地</option><option>空き地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
+      <Field label="間取り"><input value={form.floorPlan} onChange={(e) => setForm({ ...form, floorPlan: e.target.value })}/></Field>
+      <Field label="構造"><input value={form.structure} onChange={(e) => setForm({ ...form, structure: e.target.value })}/></Field>
+      <Field label="築年"><input value={form.builtYear} onChange={(e) => setForm({ ...form, builtYear: e.target.value })}/></Field>
+      <Field label="建物面積（㎡）"><input type="number" min="0" value={form.buildingArea} onChange={(e) => setForm({ ...form, buildingArea: e.target.value })}/></Field>
+      <Field label="土地面積（㎡）"><input type="number" min="0" value={form.landArea} onChange={(e) => setForm({ ...form, landArea: e.target.value })}/></Field>
+      <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option></select></Field>
+      <Field label="問い合わせ受付状況"><select value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
+      <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+      <Field label="条件で重視すること"><select value={form.selectionPriority} onChange={(e) => setForm({ ...form, selectionPriority: e.target.value as keyof typeof SELECTION_PRIORITY_LABELS })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+      <Field label="希望する活用方法"><input maxLength={1000} value={form.preferredUse} onChange={(e) => setForm({ ...form, preferredUse: e.target.value })}/></Field>
+      <Field label="用途地域"><input value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
+      <Field label="税額（目安）"><input value={form.taxAmount} onChange={(e) => setForm({ ...form, taxAmount: e.target.value })}/></Field>
+      <Field label="駐車場"><input value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>
+      <Field label="設備・ライフライン"><input value={form.utilities} onChange={(e) => setForm({ ...form, utilities: e.target.value })}/></Field>
+      <Field label="交通・アクセス"><input value={form.access} onChange={(e) => setForm({ ...form, access: e.target.value })}/></Field>
+      <Field label="修繕の目安"><input value={form.repairs} onChange={(e) => setForm({ ...form, repairs: e.target.value })}/></Field>
+      <Field label="権利に関する情報"><input value={form.rights} onChange={(e) => setForm({ ...form, rights: e.target.value })}/></Field>
+      <Field label="掲載者名"><input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })}/></Field>
+      <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
+      <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
+      <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
+      <div className="span-two"><SpecialNoteTagPicker value={form.specialNoteTags} onChange={(specialNoteTags) => setForm({ ...form, specialNoteTags })}/></div>
+      <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}/></Field></div>
+      <div className="span-two"><Field label="告知事項"><textarea rows={2} value={form.disclosure} onChange={(e) => setForm({ ...form, disclosure: e.target.value })}/></Field></div>
+      <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={form.images.filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => setForm({ ...form, images: [...form.images.filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")] })} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images} onChange={(images) => setForm({ ...form, images })} onUpload={onUploadImage} disabled={saving}/></div>
+    </div>
+    <button className="button button-dark" disabled={saving} onClick={save}>{saving ? "保存しています…" : "変更を保存する　→"}</button>
+    <p className="tiny muted">変更後は運営者の確認待ちになり、確認後に公開へ戻せます。</p>
+  </div>;
+}
+

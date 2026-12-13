@@ -1,4 +1,4 @@
-import { SPECIAL_NOTE_DISCLAIMER, SPECIAL_NOTE_TAGS, specialNoteLabels } from "./specialNotes";
+import { SPECIAL_NOTE_DISCLAIMER, SPECIAL_NOTE_TAGS, specialNoteLabels } from "../domain/specialNotes";
 
 export function SpecialNoteTagPicker({ value, onChange, legend = "特記事項（該当するものを選択）", hint = true }: { value: string[]; onChange: (next: string[]) => void; legend?: string; hint?: boolean }) {
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : SPECIAL_NOTE_TAGS.map((t) => t.id).filter((t) => t === id || value.includes(t)));

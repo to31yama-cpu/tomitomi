@@ -1,4 +1,4 @@
-import type { ContactRequestInput, ContactRequestStatusResult, Inquiry, OwnerContactRequest, Property, PropertyDraft, Report, Wish } from "./types";
+import type { ContactRequestInput, ContactRequestStatusResult, Inquiry, OwnerContactRequest, Property, PropertyDraft, Report, Wish } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
 export type AdminData = { properties: Property[]; inquiries: Inquiry[]; wishes: Wish[]; reports: Report[]; contactRequests?: unknown[] };

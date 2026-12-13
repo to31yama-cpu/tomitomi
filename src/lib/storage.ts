@@ -1,6 +1,9 @@
-import { SAMPLE_PROPERTIES, SELECTION_PRIORITY_LABELS, type Property, type SelectionPriority, type Inquiry, type Wish, type Report } from "./types";
+// ブラウザー内（localStorage）に保存するデータの読み書き。キー名はここだけで管理します。
+import { SELECTION_PRIORITY_LABELS } from "../domain/constants";
+import { SAMPLE_PROPERTIES } from "../domain/samples";
+import type { Inquiry, Property, Report, SelectionPriority, Wish } from "../domain/types";
 
-const KEYS = {
+export const storageKeys = {
   properties: "ib-properties-v2",
   inquiries: "ib-inquiries-v2",
   wishes: "ib-wishes-v2",
@@ -11,14 +14,28 @@ const KEYS = {
   skipped: "ib-skipped-v2",
   compare: "ib-compare-v2",
   draft: "ib-submit-draft-v2",
-};
+} as const;
+const KEYS = storageKeys;
 
-export const storageKeys = KEYS;
+export function read<T>(key: string, fallback: T): T {
+  try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value) as T; } catch { return fallback; }
+}
+export function persist(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be full */ } }
 
 function readArray<T>(key: string): T[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(value) ? value.filter((item) => item && typeof item === "object") as T[] : [];
+  } catch { return []; }
+}
+
+/** 文字列の配列として保存された値を読み出す。条件に合わない要素は捨て、limit件までに切り詰める。 */
+function readStringArray(key: string, accept: (value: string) => boolean = () => true, limit?: number): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(value)) return [];
+    const rows = value.filter((x): x is string => typeof x === "string" && accept(x));
+    return limit === undefined ? rows : rows.slice(0, limit);
   } catch { return []; }
 }
 
@@ -81,11 +98,11 @@ export function loadProperties(): Property[] {
 export const loadInquiries = (): Inquiry[] => readArray<Inquiry>(KEYS.inquiries);
 export const loadWishes = (): Wish[] => readArray<Wish>(KEYS.wishes);
 export const loadReports = (): Report[] => readArray<Report>(KEYS.reports);
-export const loadFavorites = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.favorites) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
-export const loadSearches = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.searches) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.startsWith("?")) : []; } catch { return []; } };
-export const loadRecent = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.recent) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 12) : []; } catch { return []; } };
-export const loadSkipped = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.skipped) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
-export const loadCompare = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.compare) || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 3) : []; } catch { return []; } };
+export const loadFavorites = (): string[] => readStringArray(KEYS.favorites);
+export const loadSearches = (): string[] => readStringArray(KEYS.searches, (x) => x.startsWith("?"));
+export const loadRecent = (): string[] => readStringArray(KEYS.recent, undefined, 12);
+export const loadSkipped = (): string[] => readStringArray(KEYS.skipped);
+export const loadCompare = (): string[] => readStringArray(KEYS.compare, undefined, 3);
 export const loadDraft = (): Record<string, unknown> | null => {
   try { const v: unknown = JSON.parse(localStorage.getItem(KEYS.draft) || "null"); return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null; } catch { return null; }
 };

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminProperty, updateAdminRecord, type AdminData } from "../api";
-import { CAT, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report, type Wish, type Status } from "../types";
-import { Cover } from "./PropertyCard";
-import { AvailabilityBadge, Breadcrumbs, Field, PageIntro, StatusBadge } from "../ui";
-import { loadProperties, storageKeys } from "../storage";
+import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminProperty, updateAdminRecord, type AdminData } from "../lib/api";
+import { CAT, SELECTION_PRIORITY_LABELS } from "../domain/constants";
+import { money } from "../domain/format";
+import type { Inquiry, Property, Report, Wish, Status } from "../domain/types";
+import { Cover } from "../components/PropertyCard";
+import { AvailabilityBadge, Breadcrumbs, Field, PageIntro, StatusBadge } from "../components/ui";
+import { loadProperties, storageKeys } from "../lib/storage";
 
 function mergeById<T extends { id: string }>(remote: T[], local: T[]): T[] {
   const remoteIds = new Set(remote.map((item) => item.id));

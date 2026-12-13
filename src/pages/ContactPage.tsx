@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Inquiry } from "../types";
-import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../ui";
+import type { Inquiry } from "../domain/types";
+import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../components/ui";
 
 export function ContactPage({ onSubmit }: { onSubmit: (value: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }> }) {
   const [sent, setSent] = useState(false);

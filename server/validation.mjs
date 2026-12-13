@@ -1,0 +1,119 @@
+// 利用者から送られてきた値を、保存してよい形に整える・検査する処理。
+import specialNoteDefinitions from "../src/domain/specialNoteTags.json" with { type: "json" };
+import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, uploadedImagePattern } from "./config.mjs";
+import { httpError } from "./http.mjs";
+
+export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+/** 文字列以外は空文字にし、制御文字を除いて前後の空白を削り、上限文字数で切る。 */
+export function cleanText(value, limit = 1000) {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, limit);
+}
+
+/** 写真は最大6枚。自サーバーのアップロード画像か https のURLだけを残す。 */
+export function cleanImages(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 6).map((image) => cleanText(image, 2000)).filter((image) => {
+    if (uploadedImagePattern.test(image)) return true;
+    try { return new URL(image).protocol === "https:"; } catch { return false; }
+  });
+}
+
+const specialNoteIds = specialNoteDefinitions.map((tag) => tag.id);
+const specialNoteById = new Map(specialNoteDefinitions.map((tag) => [tag.id, tag]));
+const specialNoteByText = new Map(specialNoteDefinitions.flatMap((tag) => [[tag.label, tag.id], ...tag.legacy.map((word) => [word, tag.id])]));
+
+// Lenient: used for stored records written before tags existed (legacy "相続・私道" strings).
+export function normalizeSpecialNoteTags(tags, legacyText) {
+  const found = new Set();
+  const take = (value) => {
+    if (typeof value !== "string") return;
+    const text = value.trim();
+    const id = specialNoteById.has(text) ? text : specialNoteByText.get(text);
+    if (id) found.add(id);
+  };
+  if (Array.isArray(tags)) tags.forEach(take);
+  if (found.size === 0 && typeof legacyText === "string") legacyText.split(/[・、,，/／\s]+/).forEach(take);
+  return specialNoteIds.filter((id) => found.has(id));
+}
+
+// Strict: used for new input from owners. Unknown values are rejected rather than silently dropped.
+export function validateSpecialNoteTags(value) {
+  if (!Array.isArray(value) || value.length > specialNoteIds.length || value.some((tag) => typeof tag !== "string" || !specialNoteById.has(tag))) {
+    throw httpError("特記事項は一覧から選択してください。", 400);
+  }
+  return specialNoteIds.filter((id) => value.includes(id));
+}
+
+const specialNotesText = (ids) => ids.map((id) => specialNoteById.get(id).label).join("・");
+
+/** 保存済みの物件を、古い形式（paid-takeover など）も含めて現在の形にそろえる。 */
+export function withSpecialNotes(property) {
+  const specialNoteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
+  const legacyTakeover = property.category === "paid-takeover";
+  const category = legacyTakeover ? "bargain" : property.category;
+  const ownerContribution = category === "bargain" && Number.isFinite(Number(property.ownerContribution)) && Number(property.ownerContribution) >= 0
+    ? Number(property.ownerContribution)
+    : category === "bargain" && legacyTakeover && Number.isFinite(Number(property.price)) && Number(property.price) >= 0 ? Number(property.price) : 0;
+  return { ...property, category, price: legacyTakeover ? 0 : property.price, ownerContribution, specialNoteTags, specialNotes: specialNotesText(specialNoteTags) };
+}
+
+/** 物件の各テキスト項目と上限文字数。 */
+const PROPERTY_TEXT_FIELDS = [
+  ["title", 120], ["prefecture", 20], ["municipality", 80], ["propertyType", 60], ["floorPlan", 60],
+  ["structure", 100], ["builtYear", 60], ["buildingArea", 40], ["landArea", 40], ["condition", 4000],
+  ["occupancy", 50], ["parking", 500], ["utilities", 800], ["access", 800], ["repairs", 1500],
+  ["notes", 3000], ["rights", 1000], ["disclosure", 1500], ["contactName", 120], ["contactEmail", 254],
+  ["contactPhone", 60], ["handover", 100], ["zoning", 300], ["taxAmount", 100], ["preferredUse", 1000],
+];
+
+/** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
+export function propertyInput(input, existing = {}) {
+  const source = input && typeof input === "object" ? input : {};
+  const rawCategory = cleanText(source.category ?? existing.category, 30);
+  const legacyTakeover = rawCategory === "paid-takeover";
+  const category = legacyTakeover ? "bargain" : rawCategory;
+  const listingRole = cleanText(source.listingRole ?? existing.listingRole ?? "owner", 30);
+  const price = legacyTakeover ? 0 : category === "free" ? 0 : Number(source.price ?? existing.price);
+  const requestedOwnerContribution = legacyTakeover
+    ? Number(source.ownerContribution ?? source.price ?? existing.ownerContribution ?? existing.price)
+    : Number(source.ownerContribution ?? existing.ownerContribution ?? 0);
+  const ownerContribution = category === "bargain" ? requestedOwnerContribution : 0;
+  const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
+  if (!allowedCategories.has(category)) throw httpError("掲載区分を選択してください。", 400);
+  if (!allowedListingRoles.has(listingRole)) throw httpError("掲載者の立場を選択してください。", 400);
+  if (!Number.isFinite(price) || price < 0) throw httpError("希望価格を確認してください。", 400);
+  if (!Number.isFinite(ownerContribution) || ownerContribution < 0) throw httpError("所有者の費用負担額を確認してください。", 400);
+  if (email && !isEmail(email)) throw httpError("メールアドレスの形式を確認してください。", 400);
+  if (!cleanText(source.title ?? existing.title, 120)) throw httpError("物件タイトルを入力してください。", 400);
+  if (!cleanText(source.prefecture ?? existing.prefecture, 20) || !cleanText(source.municipality ?? existing.municipality, 80)) throw httpError("所在地を入力してください。", 400);
+  if (!cleanText(source.contactName ?? existing.contactName, 120) || !cleanText(source.contactPhone ?? existing.contactPhone, 60)) throw httpError("掲載者の連絡先を入力してください。", 400);
+  const result = {};
+  for (const [key, limit] of PROPERTY_TEXT_FIELDS) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
+  result.category = category;
+  result.listingRole = listingRole;
+  result.price = price;
+  result.ownerContribution = ownerContribution;
+  result.images = cleanImages(source.images ?? existing.images);
+  result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");
+  const selectionPriority = cleanText(source.selectionPriority ?? existing.selectionPriority ?? "any", 20);
+  result.selectionPriority = allowedSelectionPriorities.has(selectionPriority) ? selectionPriority : "any";
+  result.specialNoteTags = source.specialNoteTags !== undefined
+    ? validateSpecialNoteTags(source.specialNoteTags)
+    : normalizeSpecialNoteTags(existing.specialNoteTags, typeof source.specialNotes === "string" ? source.specialNotes : existing.specialNotes);
+  result.specialNotes = specialNotesText(result.specialNoteTags);
+  return result;
+}
+
+/** 一般公開用：掲載者の連絡先と編集コード関連の値を外す。 */
+export function publicProperty(property) {
+  const { editCodeHash, editCodeSalt, contactName, contactEmail, contactPhone, ...rest } = withSpecialNotes(property);
+  return { ...rest, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
+}
+
+/** 運営者・掲載者本人用：編集コード関連の値だけ外す。 */
+export function adminProperty(property) {
+  const { editCodeHash, editCodeSalt, ...rest } = withSpecialNotes(property);
+  return { ...rest, editCode: "" };
+}

@@ -1,5 +1,5 @@
-import { DOC_CHECKLIST, SAMPLE_TEXT } from "../types";
-import { Breadcrumbs, LegalNotice, PageIntro } from "../ui";
+import { DOC_CHECKLIST, SAMPLE_TEXT } from "../domain/constants";
+import { Breadcrumbs, LegalNotice, PageIntro } from "../components/ui";
 
 export function GuidePage({ go, owners }: { go: (to: string) => void; owners: boolean }) {
   const steps = owners

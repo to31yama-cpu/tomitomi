@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isAllowedImageReference } from "./types";
+import { isAllowedImageReference } from "../domain/images";
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);

@@ -1,7 +1,8 @@
-import { money, SELECTION_PRIORITY_LABELS, type Property } from "../types";
-import { CAT } from "../types";
-import { Breadcrumbs } from "../ui";
-import { Cover } from "./PropertyCard";
+import { money } from "../domain/format";
+import { SELECTION_PRIORITY_LABELS, CAT } from "../domain/constants";
+import type { Property } from "../domain/types";
+import { Breadcrumbs } from "../components/ui";
+import { Cover } from "../components/PropertyCard";
 
 export function ComparePage({ go, properties, compare, toggleCompare, toast }: { go: (to: string) => void; properties: Property[]; compare: string[]; toggleCompare: (id: string) => void; toast: (value: string) => void }) {
   const rows = properties.filter((p) => compare.includes(p.id));

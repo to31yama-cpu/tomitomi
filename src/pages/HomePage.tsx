@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { money, type Category, type Property } from "../types";
-import { CategoryTag, LegalNotice, Link } from "../ui";
-import { Cover } from "./PropertyCard";
-import { SpecialNoteBadges } from "../SpecialNoteTags";
-import { normalizeSpecialNoteTags } from "../specialNotes";
+import { money } from "../domain/format";
+import type { Category, Property } from "../domain/types";
+import { CategoryTag, LegalNotice, Link } from "../components/ui";
+import { Cover } from "../components/PropertyCard";
+import { SpecialNoteBadges } from "../components/SpecialNoteTags";
+import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
 const stories: { mark: string; label: string; category?: Category; type?: string; prefecture?: string }[] = [
   { mark: "茨", label: "茨城県", prefecture: "茨城県" },
@@ -16,7 +17,6 @@ const stories: { mark: string; label: string; category?: Category; type?: string
 
 export function HomePage({ go, properties, favorites, toggleFavorite }: {
   go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
-  indicators: { label: string; value: string; note: string }[];
 }) {
   const [keyword, setKeyword] = useState("");
   const posts = [...properties].filter((property) => property.status === "public" && property.availability !== "closed")

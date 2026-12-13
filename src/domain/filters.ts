@@ -1,4 +1,5 @@
-import { PREFECTURES, SELECTION_PRIORITY_LABELS, type Filters, type Property } from "./types";
+import { PREFECTURES, SELECTION_PRIORITY_LABELS } from "./constants";
+import type { Filters, Property } from "./types";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 
 export const emptyFilters: Filters = {

@@ -1,22 +1,15 @@
 import { useEffect, useState } from "react";
-import { PREFECTURES } from "../types";
-import { Field, Link } from "../ui";
-import { clearDraft, loadDraft, saveDraft } from "../storage";
-import { CAT, isAllowedImageReference, SELECTION_PRIORITY_LABELS } from "../types";
-import { ImageUploadField } from "../ImageUploadField";
-import { SpecialNoteTagPicker } from "../SpecialNoteTags";
-import { normalizeSpecialNoteTags, specialNoteLabels } from "../specialNotes";
+import { CAT, DOC_CHECKLIST, PREFECTURES, SELECTION_PRIORITY_LABELS } from "../domain/constants";
+import { Field } from "../components/ui";
+import { clearDraft, loadDraft, saveDraft } from "../lib/storage";
+import { isAllowedImageReference } from "../domain/images";
+import { ImageUploadField } from "../components/ImageUploadField";
+import { SpecialNoteTagPicker } from "../components/SpecialNoteTags";
+import { normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
 
 type Draft = Record<string, string | number | string[] | boolean>;
 
 const STEP_LABELS = ["基本情報", "物件情報", "条件・写真", "内容確認", "送信完了"];
-const DOC_CHECKLIST = [
-  "登記情報が確認できる書類（登記事項証明書など）",
-  "固定資産税・都市計画税の納税通知書または課税明細書",
-  "測量図・図面・間取り図があればそれら",
-  "権利関係（相続・共有）が分かる資料",
-  "残置物の有無と処分の考え方のメモ",
-];
 const CONFIRM_LABELS: Record<string, string> = {
   title: "物件タイトル", prefecture: "都道府県", municipality: "市町村", listingRole: "掲載者の立場", category: "掲載区分", price: "希望価格・譲渡代金", ownerContribution: "所有者の費用負担目安",
   propertyType: "物件種別", floorPlan: "間取り", structure: "構造", builtYear: "築年", buildingArea: "建物面積（㎡）",

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LEGAL } from "../types";
-import { Link } from "../ui";
+import { LEGAL } from "../domain/constants";
+import { Link } from "./ui";
 
 export function Layout({ go, children }: { go: (to: string) => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { PREFECTURES, money, type Filters, type Property } from "../types";
-import { activeFilterCount, applyFilters, emptyFilters, filtersFromSearch, tagList } from "../filters";
-import { Breadcrumbs, Field, Link, SampleNote } from "../ui";
-import { PropertyCard } from "./PropertyCard";
-import { SpecialNoteTagPicker } from "../SpecialNoteTags";
-import { municipalitiesFor } from "../municipalities";
-import { MunicipalityMapEntry } from "./MunicipalityMapEntry";
+import { PREFECTURES } from "../domain/constants";
+import type { Filters, Property } from "../domain/types";
+import { activeFilterCount, applyFilters, emptyFilters, filtersFromSearch, tagList } from "../domain/filters";
+import { Breadcrumbs, Field, Link, SampleNote } from "../components/ui";
+import { PropertyCard } from "../components/PropertyCard";
+import { SpecialNoteTagPicker } from "../components/SpecialNoteTags";
+import { municipalitiesFor } from "../domain/municipalities";
+import { MunicipalityMapEntry } from "../components/MunicipalityMapEntry";
 
 const OCCUPANCY_OPTIONS = ["空き家", "居住中", "賃貸中", "その他"];
 const TYPE_OPTIONS = ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"];
