@@ -145,7 +145,7 @@ function App() {
   else if (path.startsWith("/manage/")) content = <ManagePage id={decodeURIComponent(path.slice(7))} properties={properties} updateProperty={updateProperty} onUploadImage={uploadImage} toast={setToast}/>;
   else if (path === "/wish") content = <WishPage onSubmit={addWish} toast={setToast}/>;
   else if (path === "/wish-application") content = <WishApplicationPage onSubmit={addWish} toast={setToast}/>;
-  else if (path === "/favorites") content = <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={savedSearches} recent={recent}/>;
+  else if (path === "/favorites") content = <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={savedSearches} setSearches={setSavedSearches} recent={recent}/>;
   else if (path === "/compare") content = <ComparePage go={go} properties={properties} compare={compare} toggleCompare={toggleCompare} toast={setToast}/>;
   else if (path === "/admin") content = <AdminPage properties={properties} setProperties={setProperties} inquiries={inquiries} setInquiries={setInquiries} wishes={wishes} setWishes={setWishes} reports={reports} setReports={setReports} setFavorites={setFavorites} setSearches={setSavedSearches} setRecent={setRecent} setCompare={setCompare} toast={setToast}/>;
   else if (path === "/owners" || path === "/buyers") content = <GuidePage go={go} owners={path === "/owners"}/>;
