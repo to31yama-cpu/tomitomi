@@ -1,7 +1,7 @@
-import type { Inquiry, Property, PropertyDraft, Report, Wish } from "./types";
+import type { ContactRequestInput, ContactRequestStatusResult, Inquiry, OwnerContactRequest, Property, PropertyDraft, Report, Wish } from "./types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
-export type AdminData = { properties: Property[]; inquiries: Inquiry[]; wishes: Wish[]; reports: Report[] };
+export type AdminData = { properties: Property[]; inquiries: Inquiry[]; wishes: Wish[]; reports: Report[]; contactRequests?: unknown[] };
 
 export class ApiRequestError extends Error {
   status: number;
@@ -54,6 +54,24 @@ export async function updateOwnerProperty(id: string, editCode: string, value: P
 export async function submitInquiry(value: Omit<Inquiry, "id" | "status" | "createdAt">): Promise<Inquiry> {
   const result = await request<{ inquiry: Inquiry }>("/api/inquiries", { method: "POST", body: JSON.stringify(value) });
   return result.inquiry;
+}
+
+export async function createContactRequest(propertyId: string, value: ContactRequestInput): Promise<{ requestId: string; requestCode: string; status: string }> {
+  return request(`/api/properties/${encodeURIComponent(propertyId)}/contact-requests`, { method: "POST", body: JSON.stringify(value) });
+}
+
+export async function getContactRequestStatus(requestId: string, requestCode: string): Promise<ContactRequestStatusResult> {
+  return request(`/api/contact-requests/${encodeURIComponent(requestId)}/status`, { method: "POST", body: JSON.stringify({ requestCode }) });
+}
+
+export async function listOwnerContactRequests(propertyId: string, editCode: string): Promise<OwnerContactRequest[]> {
+  const result = await request<{ requests: OwnerContactRequest[] }>(`/api/properties/${encodeURIComponent(propertyId)}/contact-requests/list`, { method: "POST", body: JSON.stringify({ editCode }) });
+  return result.requests;
+}
+
+export async function decideOwnerContactRequest(propertyId: string, requestId: string, editCode: string, decision: "approved" | "declined"): Promise<OwnerContactRequest> {
+  const result = await request<{ request: OwnerContactRequest }>(`/api/properties/${encodeURIComponent(propertyId)}/contact-requests/${encodeURIComponent(requestId)}/decision`, { method: "POST", body: JSON.stringify({ editCode, decision }) });
+  return result.request;
 }
 
 export async function submitWish(value: Omit<Wish, "id" | "createdAt" | "status">): Promise<Wish> {

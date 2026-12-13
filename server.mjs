@@ -26,7 +26,7 @@ const adminPassword = process.env.ADMIN_PASSWORD?.trim() || (production ? "" : "
 const adminTokens = new Map();
 const requestWindows = new Map();
 
-const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [] });
+const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], contactRequests: [] });
 
 async function loadStore() {
   try {
@@ -34,7 +34,7 @@ async function loadStore() {
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.properties) || !Array.isArray(parsed.inquiries) || !Array.isArray(parsed.wishes) || !Array.isArray(parsed.reports)) {
       throw new Error("Saved marketplace data has an unexpected shape.");
     }
-    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports };
+    return { version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports, contactRequests: Array.isArray(parsed.contactRequests) ? parsed.contactRequests : [] };
   } catch (error) {
     if (error?.code === "ENOENT") return emptyStore();
     if (error instanceof SyntaxError || error?.message?.includes("unexpected shape")) {
@@ -272,6 +272,24 @@ function requireAdmin(request, response) {
   return false;
 }
 
+const allowedContactPurposes = new Set(["見学したい", "条件を聞きたい", "譲渡・購入を検討したい", "その他"]);
+const allowedContactTimings = new Set(["できるだけ早く", "1か月以内", "時期は未定"]);
+const contactRequestLifetimeMs = 90 * 24 * 60 * 60 * 1000;
+
+function verifyRequestCode(record, code) {
+  if (!record?.requestCodeHash || !record?.requestCodeSalt) return false;
+  const expected = Buffer.from(record.requestCodeHash, "hex");
+  const actual = hashCode(cleanText(code, 40).toUpperCase(), record.requestCodeSalt);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+function ownerContactRequestView(record) {
+  // 承認前は申請者の連絡先を掲載者にも見せない。承認で双方の連絡先が開示される。
+  const view = { id: record.id, propertyId: record.propertyId, name: record.name, purpose: record.purpose, timing: record.timing, status: record.status, createdAt: record.createdAt };
+  if (record.status === "approved") { view.email = record.email; view.phone = record.phone; }
+  return view;
+}
+
 async function handleApi(request, response, url) {
   const method = request.method || "GET";
   const pathname = url.pathname;
@@ -331,10 +349,11 @@ async function handleApi(request, response, url) {
       inquiries: store.inquiries,
       wishes: store.wishes,
       reports: store.reports,
+      contactRequests: (store.contactRequests || []).map(ownerContactRequestView),
     });
   }
   if (pathname === "/api/admin/reset" && method === "POST") {
-    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; });
+    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.contactRequests = []; });
     await cleanupOrphanUploads();
     return sendJson(response, 200, { ok: true });
   }
@@ -380,6 +399,70 @@ async function handleApi(request, response, url) {
     const record = { id: randomUUID(), propertyId, reason, message: cleanText(body.message, 2000), createdAt: new Date().toISOString(), handled: false };
     await changeStore((next) => { next.reports.unshift(record); });
     return sendJson(response, 201, { report: record });
+  }
+  const contactCreateMatch = pathname.match(/^\/api\/properties\/([^/]+)\/contact-requests$/);
+  if (contactCreateMatch && method === "POST") {
+    if (!allowRequest(`contact-request:${request.socket.remoteAddress || "unknown"}`, 10, 10 * 60 * 1000)) return sendJson(response, 429, { error: "申請回数が多すぎます。時間をおいて再度お試しください。" });
+    const propertyId = decodeURIComponent(contactCreateMatch[1]);
+    const property = store.properties.find((entry) => entry.id === propertyId && entry.status === "public");
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if ((property.availability || "open") !== "open") return sendJson(response, 409, { error: "現在、この物件は連絡先開示の申請を受け付けていません。" });
+    const body = await readJson(request);
+    const name = cleanText(body.name, 120);
+    const email = cleanText(body.email, 254);
+    const phone = cleanText(body.phone, 60);
+    const purpose = cleanText(body.purpose, 40);
+    const timing = cleanText(body.timing, 40);
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendJson(response, 400, { error: "お名前とメールアドレスを確認してください。" });
+    if (!allowedContactPurposes.has(purpose) || !allowedContactTimings.has(timing)) return sendJson(response, 400, { error: "連絡の目的と時期を選択してください。" });
+    const requestCode = randomBytes(5).toString("hex").toUpperCase();
+    const salt = randomBytes(16).toString("hex");
+    const record = { id: randomUUID(), propertyId, name, email, phone, purpose, timing, status: "pending", createdAt: new Date().toISOString(), decidedAt: "", requestCodeSalt: salt, requestCodeHash: hashCode(requestCode, salt).toString("hex") };
+    await changeStore((next) => { next.contactRequests = Array.isArray(next.contactRequests) ? next.contactRequests : []; next.contactRequests.unshift(record); });
+    return sendJson(response, 201, { requestId: record.id, requestCode, status: record.status });
+  }
+  const contactStatusMatch = pathname.match(/^\/api\/contact-requests\/([^/]+)\/status$/);
+  if (contactStatusMatch && method === "POST") {
+    if (!allowRequest(`contact-status:${request.socket.remoteAddress || "unknown"}`, 30, 15 * 60 * 1000)) return sendJson(response, 429, { error: "確認回数が多すぎます。15分後にもう一度お試しください。" });
+    const body = await readJson(request);
+    const record = (store.contactRequests || []).find((entry) => entry.id === decodeURIComponent(contactStatusMatch[1]));
+    if (!record || !verifyRequestCode(record, body.requestCode)) return sendJson(response, 403, { error: "申請コードが一致しません。" });
+    const property = store.properties.find((entry) => entry.id === record.propertyId);
+    const expired = record.status === "pending" && Date.now() - Date.parse(record.createdAt) > contactRequestLifetimeMs;
+    const result = { status: expired ? "declined" : record.status, propertyTitle: property?.title || "" };
+    if (record.status === "approved" && property) result.contact = { name: property.contactName || "", email: property.contactEmail || "", phone: property.contactPhone || "" };
+    return sendJson(response, 200, result);
+  }
+  const contactListMatch = pathname.match(/^\/api\/properties\/([^/]+)\/contact-requests\/list$/);
+  if (contactListMatch && method === "POST") {
+    if (!allowOwnerEditAttempt(request, response)) return;
+    const body = await readJson(request);
+    const propertyId = decodeURIComponent(contactListMatch[1]);
+    const property = store.properties.find((entry) => entry.id === propertyId);
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (!verifyEditCode(property, body.editCode)) return sendJson(response, 403, { error: "編集コードが一致しません。" });
+    const requests = (store.contactRequests || []).filter((entry) => entry.propertyId === propertyId).map(ownerContactRequestView);
+    return sendJson(response, 200, { requests });
+  }
+  const contactDecisionMatch = pathname.match(/^\/api\/properties\/([^/]+)\/contact-requests\/([^/]+)\/decision$/);
+  if (contactDecisionMatch && method === "POST") {
+    if (!allowOwnerEditAttempt(request, response)) return;
+    const body = await readJson(request);
+    const propertyId = decodeURIComponent(contactDecisionMatch[1]);
+    const requestId = decodeURIComponent(contactDecisionMatch[2]);
+    const property = store.properties.find((entry) => entry.id === propertyId);
+    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (!verifyEditCode(property, body.editCode)) return sendJson(response, 403, { error: "編集コードが一致しません。" });
+    if (!["approved", "declined"].includes(body.decision)) return sendJson(response, 400, { error: "承認または見送りを選択してください。" });
+    const updated = await changeStore((next) => {
+      next.contactRequests = Array.isArray(next.contactRequests) ? next.contactRequests : [];
+      const record = next.contactRequests.find((entry) => entry.id === requestId && entry.propertyId === propertyId);
+      if (!record) return null;
+      if (record.status === "pending") { record.status = body.decision; record.decidedAt = new Date().toISOString(); }
+      return record;
+    });
+    if (!updated) return sendJson(response, 404, { error: "申請が見つかりません。" });
+    return sendJson(response, 200, { request: ownerContactRequestView(updated) });
   }
   const ownerVerifyMatch = pathname.match(/^\/api\/properties\/([^/]+)\/verify$/);
   if (ownerVerifyMatch && method === "POST") {

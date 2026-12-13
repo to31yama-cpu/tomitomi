@@ -654,3 +654,29 @@ body { background: var(--cream); }
   .feed-legal { grid-column: auto; }
   .feed-posts { gap: 13px; }
 }
+
+/* Contact disclosure (mutual consent, no in-site messaging) */
+.contact-steps { display: flex; gap: 6px; padding: 0; margin: 14px 0 10px; list-style: none; counter-reset: contact-step; }
+.contact-steps li { flex: 1; padding: 8px 4px; border-radius: 999px; background: #f3e9dc; color: #9b8f83; font-size: 10px; font-weight: 700; text-align: center; }
+.contact-steps li.is-current { background: #e87556; color: #fff; box-shadow: 0 6px 16px rgba(232,117,86,.35); }
+.contact-flow-note { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.contact-pending, .contact-approved { padding: 16px; border-radius: 16px; font-size: 12px; line-height: 1.8; }
+.contact-pending { border: 1px solid #f0ded0; background: #fffaf5; }
+.contact-pending code { padding: 2px 8px; border-radius: 6px; background: #f3e9dc; font-weight: 800; letter-spacing: .08em; }
+.contact-approved { border: 1px solid #cfe0cb; background: #f2f8ef; animation: deck-feedback-pop .45s cubic-bezier(.2,1.5,.3,1) both; }
+.contact-approved dl { margin: 10px 0; }
+.contact-approved dl div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid #dde9d8; }
+.contact-approved dt { color: var(--muted); font-size: 11px; }
+.contact-approved dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.contact-approved a { color: var(--green-dark); }
+.contact-reset { display: block; margin: 10px auto 0; }
+.contact-requests { margin-bottom: 18px; }
+.contact-request-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.contact-request-item { padding: 14px 16px; border: 1px solid #efdfd1; border-radius: 16px; background: #fffdf9; font-size: 12px; line-height: 1.8; }
+.contact-request-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.contact-status { padding: 2px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+.contact-status.is-pending { background: #fdf0e4; color: #c05f3c; }
+.contact-status.is-approved { background: #e6f2e2; color: #3d5f42; }
+.contact-status.is-declined { background: #eee9e2; color: #8a7f73; }
+.contact-request-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.contact-request-contact a { color: var(--green-dark); font-weight: 700; }

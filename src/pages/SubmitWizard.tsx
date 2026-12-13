@@ -153,7 +153,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
         <div className="confirm-list">
           {Object.entries(form).filter(([k]) => k !== "consent").map(([k, v]) => <div key={k}><small>{CONFIRM_LABELS[k] || k}</small><b>{confirmValue(k, v)}</b></div>)}
         </div>
-        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>所有者本人、または掲載代行の許可を得て掲載していることを確認しました。掲載内容と権利関係を確認し、入力内容と写真が試作サーバーに保存されることに同意します。運営者は媒介・代理・交渉・契約締結を行いません。</span></label>
+        <label className="consent"><input type="checkbox" checked={Boolean(form.consent)} onChange={(e) => put("consent", e.target.checked)}/><span>所有者本人、または掲載代行の許可を得て掲載していることを確認しました。掲載内容と権利関係を確認し、入力内容と写真が試作サーバーに保存されること、連絡先開示の申請を私が承認した場合に私の連絡先が申請者へ開示されることに同意します。運営者は媒介・代理・交渉・契約締結を行いません。</span></label>
       </Section>}
       <div className="wizard-nav">
         {step > 0 && step < 4 && <button className="button button-outline" onClick={back}>← 戻る</button>}
