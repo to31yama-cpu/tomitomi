@@ -14,7 +14,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [seen, setSeen] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const dragStart = useRef<{ x: number; y: number } | null>(null);
-  const pool = properties.filter((property) => !skipped.includes(property.id) && !seen.includes(property.id));
+  const pool = properties.filter((property) => !skipped.includes(property.id) && !favorites.includes(property.id) && !seen.includes(property.id));
   const property = pool[0];
 
   const decide = (direction: "like" | "skip") => {
