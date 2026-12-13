@@ -5,6 +5,8 @@ import { missingForPublic, missingRecommended, normalizeDraft } from "../domain/
 import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price";
 import type { Availability, Category, Property } from "../domain/types";
 import { Field } from "./ui";
+import { BUILDING_STATES } from "../domain/filters";
+import { ChoiceInput, DETAIL_CHOICES } from "../pages/submit/shared";
 import { ImageUploadField } from "./ImageUploadField";
 import { SpecialNoteTagPicker } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
@@ -24,6 +26,8 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     specialNoteTags: normalizeSpecialNoteTags(initial.specialNoteTags, initial.specialNotes),
     images: Array.isArray(initial.images) ? initial.images : [],
     contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
+    description: initial.description || "", buildingState: initial.buildingState || "", gas: initial.gas || "", boundary: initial.boundary || "", leftovers: initial.leftovers || "", registry: initial.registry || "",
+    roofLeak: initial.roofLeak || "", termite: initial.termite || "", rebuild: initial.rebuild || "", inheritanceRegistration: initial.inheritanceRegistration || "", detailAddress: initial.detailAddress || "",
   });
   const contributionEnabled = parsePriceText(form.priceText) === 0;
   const suggestion = suggestDealCategory(parsePriceText(form.priceText), contributionEnabled && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0);
@@ -78,6 +82,12 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="掲載者名"><input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })}/></Field>
       <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
       <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
+      <div className="span-two"><Field label="物件説明"><textarea rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
+      <Field label="建物の状態"><select value={form.buildingState} onChange={(e) => setForm({ ...form, buildingState: e.target.value })}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state}>{state}</option>)}</select></Field>
+      <Field label="町名・番地（非公開）" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>
+      {([["gas", "ガス"], ["boundary", "境界確定状況"], ["leftovers", "残置物の有無"], ["roofLeak", "雨漏り"], ["termite", "シロアリ被害"], ["rebuild", "再建築の可否"], ["inheritanceRegistration", "相続登記の状況"]] as const).map(([key, label]) =>
+        <Field key={key} label={label}><ChoiceInput id={`edit-${key}`} value={form[key]} choices={DETAIL_CHOICES[key]} onChange={(value) => setForm({ ...form, [key]: value })}/></Field>)}
+      <Field label="登記情報"><input maxLength={500} value={form.registry} onChange={(e) => setForm({ ...form, registry: e.target.value })}/></Field>
       <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
       <div className="span-two"><SpecialNoteTagPicker value={form.specialNoteTags} onChange={(specialNoteTags) => setForm({ ...form, specialNoteTags })}/></div>
       <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}/></Field></div>

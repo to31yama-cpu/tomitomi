@@ -12,9 +12,12 @@ export function useRouter(onNavigate?: () => void) {
 
   const go = (to: string) => {
     window.history.pushState({}, "", to);
-    setRoute(to);
+    // 「#identity」などのページ内リンクは、表示後にその場所までスクロールする
+    const [withoutHash, hash] = to.split("#");
+    setRoute(withoutHash);
     onNavigate?.();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const path = route.split("?")[0];

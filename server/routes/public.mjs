@@ -8,21 +8,25 @@ import { clientIp, httpError, readBuffer, readJson, sendJson } from "../http.mjs
 import { allowRequest, imageFileType } from "../security.mjs";
 import { stripImageMetadata } from "../imageMetadata.mjs";
 import { changeStore, currentStore } from "../store.mjs";
-import { publicProperty } from "../validation.mjs";
+import { effectiveStatus, LISTED_STATUSES, publicProperty } from "../validation.mjs";
+import { badgesOf } from "../auth.mjs";
 
 export const publicRoutes = [
   { method: "GET", path: "/api/health", handler: ({ response }) =>
     sendJson(response, 200, { ok: true, mode: production ? "production" : "development", adminLoginConfigured: Boolean(adminPassword), demoAdminEnabled, storage: "json-file" }) },
 
   { method: "GET", path: "/api/properties", handler: ({ response }) => {
-    const properties = currentStore().properties.filter((property) => property.status === "public").map(publicProperty);
+    // 掲載中に加えて、掲載休止中・成約済みも一覧に出す（詳細は見られない形で）
+    const store = currentStore();
+    const badgesFor = (property) => badgesOf(property.ownerUserId ? store.users.find((user) => user.id === property.ownerUserId) : null);
+    const properties = store.properties.filter((property) => LISTED_STATUSES.has(effectiveStatus(property))).map((property) => publicProperty(property, badgesFor(property)));
     return sendJson(response, 200, { properties });
   } },
 
   // 閲覧数：同じ人（IP）が同じ物件を1時間以内に何度開いても1回と数える
   { method: "POST", path: /^\/api\/properties\/([^/]+)\/view$/, handler: async ({ request, response, params }) => {
     const id = decodeURIComponent(params[1]);
-    const property = currentStore().properties.find((entry) => entry.id === id && entry.status === "public");
+    const property = currentStore().properties.find((entry) => entry.id === id && effectiveStatus(entry) === "public");
     if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
     if (!allowRequest(`view:${clientIp(request)}:${id}`, 1, 60 * 60 * 1000)) return sendJson(response, 200, { views: Number(property.views) || 0 });
     const views = await changeStore((next) => {
@@ -40,7 +44,7 @@ export const publicRoutes = [
     const body = await readJson(request, 4 * 1024);
     const clientId = typeof body.clientId === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(body.clientId) ? body.clientId : "";
     if (!clientId) return sendJson(response, 400, { error: "いいねを記録できませんでした。" });
-    if (!currentStore().properties.some((entry) => entry.id === id && entry.status === "public")) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (!currentStore().properties.some((entry) => entry.id === id && effectiveStatus(entry) === "public")) return sendJson(response, 404, { error: "物件が見つかりません。" });
     const hash = createHash("sha256").update(`like:${clientId}`).digest("hex");
     const likes = await changeStore((next) => {
       const target = next.properties.find((entry) => entry.id === id);

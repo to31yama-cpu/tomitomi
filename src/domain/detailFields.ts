@@ -19,6 +19,15 @@ export function detailCards() {
     { key: "parking", label: "駐車場" },
     { key: "utilities", label: "設備" },
     { key: "repairs", label: "修繕の目安" },
+    { key: "buildingState", label: "建物の状態" },
+    { key: "gas", label: "ガス" },
+    { key: "boundary", label: "境界確定状況" },
+    { key: "leftovers", label: "残置物" },
+    { key: "roofLeak", label: "雨漏り" },
+    { key: "termite", label: "シロアリ被害" },
+    { key: "rebuild", label: "再建築の可否" },
+    { key: "inheritanceRegistration", label: "相続登記の状況" },
+    { key: "registry", label: "登記情報" },
   ] as const;
 }
 

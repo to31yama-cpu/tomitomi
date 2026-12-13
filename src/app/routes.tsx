@@ -2,6 +2,12 @@
 import type { ReactNode } from "react";
 import type { Property } from "../domain/types";
 import type { Marketplace } from "./useMarketplace";
+import type { Auth } from "./useAuth";
+import { LoginRequired } from "../components/LoginRequired";
+import { LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from "../pages/auth/AuthPages";
+import { MyPage } from "../pages/mypage/MyPage";
+import { MyPropertyEdit } from "../pages/mypage/MyPropertyEdit";
+import { STATUS_LABELS } from "../domain/constants";
 import { HomePage } from "../pages/HomePage";
 import { ListingsPage } from "../pages/ListingsPage";
 import { DetailPage } from "../pages/DetailPage";
@@ -16,7 +22,7 @@ import { SimplePage } from "../pages/SimplePage";
 import { ManagePage } from "../pages/ManagePage";
 import { TalksPage } from "../pages/TalksPage";
 
-export type RouteContext = { path: string; search: string; go: (to: string) => void; toast: (message: string) => void; m: Marketplace; detail?: Property };
+export type RouteContext = { path: string; search: string; go: (to: string) => void; toast: (message: string) => void; m: Marketplace; detail?: Property; auth: Auth };
 
 /** /properties/:id の id を取り出す（該当しなければ undefined）。 */
 export function propertyIdFromPath(path: string): string | undefined {
@@ -24,23 +30,36 @@ export function propertyIdFromPath(path: string): string | undefined {
   return match ? decodeURIComponent(match[1]) : undefined;
 }
 
-export function renderRoute({ path, search, go, toast, m, detail }: RouteContext): ReactNode {
-  const { visible, properties, favorites, toggleFavorite } = m;
+export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteContext): ReactNode {
+  const { visible, listed, properties, favorites, toggleFavorite } = m;
+  const gate = (purpose: string, need: "login" | "email" = "login") => <div className="wrap page-wrap narrow"><LoginRequired auth={auth} go={go} next={path + search} need={need} purpose={purpose}/></div>;
   if (path === "/") return <HomePage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite}/>;
   if (path === "/discover") return <DiscoverPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} skipped={m.skipped} setSkipped={m.setSkipped}/>;
-  if (path === "/listings") return <ListingsPage go={go} search={search} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={m.savedSearches} setSavedSearches={m.setSavedSearches} toast={toast}/>;
+  if (path === "/listings") return <ListingsPage go={go} search={search} properties={listed} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={m.savedSearches} setSavedSearches={m.setSavedSearches} toast={toast}/>;
+  // 掲載休止中・成約済みは詳細を見られない（仕様書 v0.2 の 8-3・8-6）
+  if (path.startsWith("/properties/") && detail && (detail.summaryOnly || detail.status !== "public"))
+    return <SimplePage go={go} title={`${detail.title}（${STATUS_LABELS[detail.status] ?? "公開終了"}）`} text={detail.status === "sold" ? "この物件は成約済みのため、詳細はご覧いただけません。" : "この物件は掲載休止中のため、詳細はご覧いただけません。掲載者が更新すると再び公開されます。"}/>;
   if (path.startsWith("/properties/")) return detail
-    ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
+    ? <DetailPage auth={auth} property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
+  if (path === "/submit" && auth.ready && !auth.user) return gate("物件の掲載（無料）");
+  if (path === "/submit" && auth.user && !auth.user.emailVerified) return gate("物件の掲載", "email");
   if (path === "/submit") return <SubmitPage go={go} search={search} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path.startsWith("/manage/")) return <ManagePage id={decodeURIComponent(path.slice("/manage/".length))} properties={properties} updateProperty={m.updateProperty} onUploadImage={m.uploadImage} toast={toast}/>;
-  if (path === "/talks") return <TalksPage go={go} properties={properties} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>;
-  if (path === "/favorites") return <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={m.savedSearches} setSearches={m.setSavedSearches} recent={m.recent} skipped={m.skipped} setSkipped={m.setSkipped}/>;
+  if (path === "/talks") return <TalksPage go={go} auth={auth} properties={properties} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>;
+  if (path === "/favorites") return <FavoritesPage go={go} properties={listed} favorites={favorites} toggleFavorite={toggleFavorite} searches={m.savedSearches} setSearches={m.setSavedSearches} recent={m.recent} skipped={m.skipped} setSkipped={m.setSkipped}/>;
   if (path === "/admin") return <AdminPage properties={properties} setProperties={m.setProperties} inquiries={m.inquiries} setInquiries={m.setInquiries} reports={m.reports} setReports={m.setReports} setFavorites={m.setFavorites} setSearches={m.setSavedSearches} setRecent={m.setRecent} toast={toast}/>;
   if (path === "/owners" || path === "/buyers") return <GuidePage go={go} owners={path === "/owners"}/>;
   if (path === "/articles") return <ArticlesPage go={go}/>;
   if (path === "/faq") return <FaqPage/>;
+  if (path === "/contact" && auth.ready && !auth.user) return gate("運営者への問い合わせ");
   if (path === "/contact") return <ContactPage onSubmit={m.addInquiry}/>;
+  if (path === "/login") return <LoginPage go={go} search={search} auth={auth}/>;
+  if (path === "/signup") return <SignupPage go={go} search={search} auth={auth} favorites={favorites}/>;
+  if (path === "/verify-email") return <VerifyEmailPage go={go} search={search} auth={auth}/>;
+  if (path === "/reset-password") return <ResetPasswordPage go={go} search={search}/>;
+  if (path === "/mypage") return <MyPage go={go} search={search} auth={auth} properties={properties} favorites={favorites} toast={toast}/>;
+  if (path.startsWith("/mypage/properties/")) return <MyPropertyEdit id={decodeURIComponent(path.slice("/mypage/properties/".length))} go={go} auth={auth} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path === "/terms" || path === "/privacy" || path === "/disclaimer") return <LegalPage kind={path}/>;
   return <SimplePage go={go} title="ページが見つかりません" text="お探しのページは移動したか、公開を終了しました。"/>;
 }

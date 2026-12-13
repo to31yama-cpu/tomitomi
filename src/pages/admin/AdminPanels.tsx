@@ -1,0 +1,115 @@
+// 運営画面の各パネル（仕様書 v0.2 の 6-3・15 章）：審査・会員・通報・送信メール・操作履歴。
+import { useState } from "react";
+import { Badges } from "../../components/LoginRequired";
+import { Cover } from "../../components/PropertyCard";
+import { AvailabilityBadge, StatusBadge } from "../../components/ui";
+import { CAT, STATUS_LABELS } from "../../domain/constants";
+import { money } from "../../domain/format";
+import type { Property, Status } from "../../domain/types";
+import { decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
+
+const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
+const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
+
+/** 審査：自動チェックの結果を見て、公開承認・修正依頼・却下・掲載停止などを行う。 */
+export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: { token: string; properties: AdminProperty[]; onUpdated: (property: Property) => void; onDelete: (property: Property) => void; toast: (message: string) => void }) {
+  const [filter, setFilter] = useState<"all" | Status>("pending");
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [openHistory, setOpenHistory] = useState("");
+  const rows = (filter === "all" ? properties : properties.filter((property) => property.status === filter))
+    .sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0) || b.createdAt.localeCompare(a.createdAt));
+  const act = async (property: AdminProperty, action: Parameters<typeof reviewProperty>[2]) => {
+    const note = (notes[property.id] || "").trim();
+    if ((action === "revision" || action === "reject") && !note) { toast("修正依頼・却下の理由をメモ欄に入力してください。"); return; }
+    try { const updated = await reviewProperty(token, property.id, action, note); onUpdated(updated); setNotes((all) => ({ ...all, [property.id]: "" })); toast(`「${property.title}」を${STATUS_LABELS[updated.status]}にしました。`); }
+    catch (reason) { toast(errorText(reason, "操作できませんでした。")); }
+  };
+  const counts = (status: Status) => properties.filter((property) => property.status === status).length;
+  return <section className="admin-panel">
+    <div className="admin-panel-head"><h2>掲載審査・物件管理</h2>
+      <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+        <option value="pending">審査待ち（{counts("pending")}）</option><option value="revision">修正依頼中（{counts("revision")}）</option><option value="public">掲載中（{counts("public")}）</option>
+        <option value="expired">掲載休止中（{counts("expired")}）</option><option value="sold">成約済み（{counts("sold")}）</option><option value="hidden">掲載停止（{counts("hidden")}）</option>
+        <option value="rejected">掲載見送り（{counts("rejected")}）</option><option value="closed">掲載終了（{counts("closed")}）</option><option value="all">すべて（{properties.length}）</option>
+      </select></div>
+    <p className="tiny muted">自動チェックは審査の補助です。所有権や売却権限を証明するものではありません。相続・代理・共有名義などは、必要に応じて追加資料（登記事項証明書・委任状・相続関係資料・共有者の同意資料）の提出を掲載者に依頼してください。</p>
+    {rows.length === 0 ? <div className="empty-state compact-empty">該当する物件はありません。</div> : <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row review-row"><Cover property={property}/><div className="admin-row-main">
+      <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional">仮掲載・情報不足</span>}<AvailabilityBadge availability={property.availability}/>{property.negotiating && <span className="status">交渉中</span>}</div>
+      <span>{property.prefecture} {property.municipality}{property.detailAddress ? `（詳細住所：${property.detailAddress}）` : ""} · {CAT[property.category]} · {money(property.price)}{property.ownerContribution > 0 ? ` · 引取り費用 ${money(property.ownerContribution)}` : ""}</span>
+      <small>{property.isSample ? "架空サンプル" : property.owner ? <>掲載者 {property.owner.name || "（表示名なし）"}（{property.owner.email}） <Badges badges={property.owner.badges}/></> : `以前の方式の掲載 · ${property.contactName}`} · 申請 {dateText(property.createdAt)}{property.expiresAt ? ` · 期限 ${dateText(property.expiresAt)}` : ""} · 閲覧 {property.views}</small>
+      {property.checks && property.checks.length > 0 && <ul className="review-checks">{property.checks.map((check, i) => <li key={i} className={"is-" + check.level}>{check.level === "error" ? "要対応" : check.level === "warn" ? "要確認" : "参考"}：{check.message}</li>)}</ul>}
+      {!property.isSample && <>
+        <textarea className="review-note-input" rows={2} placeholder="掲載者へのメモ（修正依頼・却下では必須。掲載者のマイページとメールに表示されます）" value={notes[property.id] || ""} onChange={(e) => setNotes((all) => ({ ...all, [property.id]: e.target.value }))}/>
+        <div className="admin-actions">
+          {["pending", "revision", "rejected", "hidden"].includes(property.status) && <button onClick={() => void act(property, "approve")}>公開承認</button>}
+          {["pending", "public"].includes(property.status) && <button onClick={() => void act(property, "revision")}>修正依頼</button>}
+          {["pending", "revision"].includes(property.status) && <button onClick={() => void act(property, "reject")}>却下</button>}
+          {["public", "expired"].includes(property.status) && <button onClick={() => void act(property, "stop")}>掲載停止</button>}
+          {["public", "expired"].includes(property.status) && <button onClick={() => void act(property, "sold")}>成約済みにする</button>}
+          {["hidden", "expired", "sold"].includes(property.status) && <button onClick={() => void act(property, "restore")}>掲載再開</button>}
+          <button onClick={() => setOpenHistory((current) => current === property.id ? "" : property.id)}>審査履歴</button>
+          <button onClick={() => onDelete(property)}>削除</button>
+        </div>
+        {openHistory === property.id && <ol className="review-history">{(property.reviewHistory || []).map((entry, i) => <li key={i}>{dateText(entry.at)} · {ACTION_LABELS[entry.action] || entry.action}（{entry.by === "admin" ? "運営者" : "掲載者"}）{entry.note ? ` · ${entry.note}` : ""}</li>)}</ol>}
+      </>}
+    </div></article>)}</div>}
+  </section>;
+}
+
+/** 会員：本人確認・宅建業者確認・利用停止。 */
+export function UsersPanel({ token, users, onChanged, toast }: { token: string; users: AdminUser[]; onChanged: () => void; toast: (message: string) => void }) {
+  const [filter, setFilter] = useState<"all" | "identity" | "company">("identity");
+  const rows = users.filter((user) => filter === "all" || (filter === "identity" ? user.identity.status === "pending" : user.company?.status === "pending"));
+  const decide = async (user: AdminUser, kind: "identity" | "company" | "suspend", body: { decision?: "verified" | "rejected"; suspended?: boolean }) => {
+    try { await decideUser(token, user.id, kind, body); toast("更新しました。"); onChanged(); }
+    catch (reason) { toast(errorText(reason, "更新できませんでした。")); }
+  };
+  const docLabel = (type?: string) => ({ "driver-license": "運転免許証", "my-number-card": "マイナンバーカード", other: "その他の公的書類" } as Record<string, string>)[type || ""] || "";
+  return <section className="admin-panel">
+    <div className="admin-panel-head"><h2>会員管理</h2><select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
+      <option value="identity">本人確認の申請（{users.filter((u) => u.identity.status === "pending").length}）</option>
+      <option value="company">宅建業者の確認申請（{users.filter((u) => u.company?.status === "pending").length}）</option>
+      <option value="all">すべての会員（{users.length}）</option></select></div>
+    <p className="tiny muted">本人確認は、外部の本人確認サービス（eKYC）を導入するまで、申請内容をもとに運営者が確認します。宅建業者は、免許番号を国土交通省・都道府県の業者検索で確認してください。</p>
+    {rows.length === 0 ? <div className="empty-state compact-empty">該当する会員はいません。</div> : <div className="table-wrap"><table><thead><tr><th>会員</th><th>区分</th><th>本人確認</th><th>宅建業者</th><th>物件</th><th>操作</th></tr></thead><tbody>{rows.map((user) => <tr key={user.id}>
+      <td>{user.name || "（表示名なし）"}<br/><small>{user.email}{user.emailVerified ? " ✓" : "（メール未確認）"}</small><br/><small>登録 {dateText(user.createdAt)}</small></td>
+      <td>{user.accountType === "company" ? "不動産会社" : "一般"}{user.suspended && <><br/><b className="chat-close">利用停止中</b></>}</td>
+      <td>{{ none: "未申請", pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.identity.status] || user.identity.status}{user.identity.legalName && <><br/><small>{user.identity.legalName} · {docLabel(user.identity.documentType)}</small></>}
+        {user.identity.status === "pending" && <div className="admin-actions"><button onClick={() => void decide(user, "identity", { decision: "verified" })}>確認済みにする</button><button onClick={() => void decide(user, "identity", { decision: "rejected" })}>確認できず</button></div>}</td>
+      <td>{user.company ? <>{user.company.name}<br/><small>{user.company.licenseNumber} · {user.company.representative}<br/>{user.company.address}</small><br/>{{ pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.company.status]}
+        {user.company.status === "pending" && <div className="admin-actions"><button onClick={() => void decide(user, "company", { decision: "verified" })}>確認済みにする</button><button onClick={() => void decide(user, "company", { decision: "rejected" })}>確認できず</button></div>}</> : "—"}</td>
+      <td>{user.propertyCount}</td>
+      <td><button onClick={() => { if (window.confirm(user.suspended ? "利用停止を解除しますか？" : "この会員を利用停止にしますか？（ログアウトされ、ログインできなくなります）")) void decide(user, "suspend", { suspended: !user.suspended }); }}>{user.suspended ? "停止を解除" : "利用停止"}</button></td>
+    </tr>)}</tbody></table></div>}
+  </section>;
+}
+
+/** 通報されたメッセージの確認（開いた記録が操作履歴に残る）。 */
+export function MessageReport({ token, report }: { token: string; report: AdminReport }) {
+  const [message, setMessage] = useState<{ sender: string; text: string; createdAt: string } | null>(null);
+  const [error, setError] = useState("");
+  if (report.kind !== "message") return null;
+  return <div className="reported-message">
+    {message ? <blockquote><small>{message.sender === "owner" ? "掲載者" : "購入希望者"}・{dateText(message.createdAt)}</small><p>{message.text || "（ファイルのみ）"}</p></blockquote>
+      : <button className="text-link" onClick={() => viewReportedMessage(token, report.id).then(setMessage).catch((reason) => setError(errorText(reason, "表示できませんでした。")))}>通報されたメッセージを表示（記録が残ります）</button>}
+    {error && <div className="error-box">{error}</div>}
+  </div>;
+}
+
+export function OutboxPanel({ outbox }: { outbox: NonNullable<AdminData["outbox"]> }) {
+  return <section className="admin-panel"><h2>送信メール</h2>
+    <p className="tiny muted">メール送信サービス（RESEND_API_KEY と MAIL_FROM）が未設定の間は、メールは送られずにここに保存されます。本番では必ず設定してください。</p>
+    {outbox.length === 0 ? <div className="empty-state compact-empty">送信メールはありません。</div> : <div className="admin-list">{outbox.map((mail) => <article key={mail.id} className="admin-row"><div className="admin-row-main">
+      <div className="admin-row-title"><b>{mail.subject}</b><span className={"status " + (mail.delivered ? "status-public" : "status-pending")}>{mail.delivered ? "送信済み" : "未送信（保存のみ）"}</span></div>
+      <small>宛先 {mail.to} · {dateText(mail.createdAt)}</small>
+      {mail.text && <details><summary>本文</summary><pre className="mail-body">{mail.text}</pre></details>}
+    </div></article>)}</div>}
+  </section>;
+}
+
+export function AuditPanel({ auditLog }: { auditLog: NonNullable<AdminData["auditLog"]> }) {
+  return <section className="admin-panel"><h2>操作履歴</h2>
+    {auditLog.length === 0 ? <div className="empty-state compact-empty">記録はありません。</div> : <div className="table-wrap"><table><thead><tr><th>日時</th><th>操作</th><th>対象</th><th>内容</th></tr></thead><tbody>{auditLog.map((entry) => <tr key={entry.id}><td>{dateText(entry.at)}</td><td>{entry.action}</td><td><small>{entry.target}</small></td><td>{entry.detail}</td></tr>)}</tbody></table></div>}
+  </section>;
+}

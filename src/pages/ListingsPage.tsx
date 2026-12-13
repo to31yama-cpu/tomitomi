@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { CAT, CATEGORIES, PREFECTURES } from "../domain/constants";
+import { CAT, CATEGORIES, LISTED_STATUSES, PREFECTURES } from "../domain/constants";
 import type { Filters, Property } from "../domain/types";
-import { activeFilterCount, applyFilters, emptyFilters, filtersFromSearch, tagList } from "../domain/filters";
+import { activeFilterCount, applyFilters, BUILDING_STATES, emptyFilters, filtersFromSearch, tagList } from "../domain/filters";
 import { Breadcrumbs, Field, Link, SampleNote } from "../components/ui";
 import { PropertyCard } from "../components/PropertyCard";
 import { SpecialNoteTagPicker } from "../components/SpecialNoteTags";
@@ -29,7 +29,8 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   useEffect(() => setF(initial), [initial]);
   useEffect(() => setPage(1), [f, pageSize]);
   const put = (key: keyof Filters, value: string) => setF((old) => ({ ...old, [key]: value }));
-  const filtered = useMemo(() => applyFilters(properties, f, (p) => p.status === "public"), [properties, f]);
+  // 掲載中に加えて、掲載休止中・成約済みも一覧に出す（仕様書 v0.2 の 8-3・8-6）
+  const filtered = useMemo(() => applyFilters(properties, f, (p) => LISTED_STATUSES.includes(p.status)), [properties, f]);
   const totalPages = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, totalPages || 1);
   const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -72,6 +73,10 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
         <div className="filter-range"><Field label="土地面積（㎡以上）"><input type="number" min="0" value={f.minLand} onChange={(e) => put("minLand", e.target.value)} placeholder="下限なし"/></Field><Field label="土地面積（㎡以下）"><input type="number" min="0" value={f.maxLand} onChange={(e) => put("maxLand", e.target.value)} placeholder="上限なし"/></Field></div>
         <Field label="建物面積（㎡以上）"><input type="number" min="0" value={f.minBuilding} onChange={(e) => put("minBuilding", e.target.value)} placeholder="下限なし"/></Field>
         <div className="filter-range"><Field label="築年（西暦・下限）"><input type="number" min="1868" max="2100" value={f.minBuiltYear} onChange={(e) => put("minBuiltYear", e.target.value)} placeholder="例：1970"/></Field><Field label="築年（西暦・上限）"><input type="number" min="1868" max="2100" value={f.maxBuiltYear} onChange={(e) => put("maxBuiltYear", e.target.value)} placeholder="例：1990"/></Field></div>
+        <Field label="築年数"><select value={f.minBuiltYear && !f.maxBuiltYear ? String(new Date().getFullYear() - Number(f.minBuiltYear)) : ""} onChange={(e) => setF((old) => ({ ...old, minBuiltYear: e.target.value ? String(new Date().getFullYear() - Number(e.target.value)) : "", maxBuiltYear: "" }))}><option value="">指定しない</option>{[10, 20, 30, 40, 50].map((years) => <option key={years} value={years}>{years}年以内</option>)}</select></Field>
+        <Field label="建物の状態"><select value={f.buildingState} onChange={(e) => put("buildingState", e.target.value)}><option value="">指定しない</option>{BUILDING_STATES.map((state) => <option key={state}>{state}</option>)}</select></Field>
+        <label className="filter-check"><input type="checkbox" checked={f.hasPhoto === "1"} onChange={(e) => put("hasPhoto", e.target.checked ? "1" : "")}/>写真ありのみ</label>
+        <label className="filter-check"><input type="checkbox" checked={f.parking === "1"} onChange={(e) => put("parking", e.target.checked ? "1" : "")}/>駐車場あり</label>
         {(f.minBuiltYear || f.maxBuiltYear) && <small className="note-hint">築年が不明な物件は、築年で絞り込むと表示されません。</small>}
         <Field label="掲載時期"><select value={f.postedWithin} onChange={(e) => put("postedWithin", e.target.value)}><option value="">指定しない</option><option value="7">掲載から7日以内</option><option value="30">掲載から30日以内</option><option value="90">掲載から90日以内</option></select></Field>
         <SpecialNoteTagPicker legend="特記事項タグ（すべて含む物件）" value={tagList(f.tags)} onChange={(tags) => put("tags", tags.join(","))} hint={false}/>

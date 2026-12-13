@@ -1,5 +1,5 @@
 // 画面・サーバー双方の文言や選択肢などの固定値。
-import type { Category } from "./types";
+import type { Category, Status } from "./types";
 
 export const SELECTION_PRIORITY_LABELS = { reuse: "活用方法を重視", timing: "引渡し時期を重視", price: "希望金額を重視", other: "その他の条件を重視", any: "特に指定なし" } as const;
 /** トークの最初のメッセージの例（タップで入力欄に入る）。 */
@@ -26,3 +26,11 @@ export const DOC_CHECKLIST = [
   "権利関係（相続・共有）が分かる資料",
   "残置物の有無と処分の考え方のメモ",
 ];
+
+/** 物件の状態の表示名（仕様書 v0.2 の 8-4）。 */
+export const STATUS_LABELS: Record<Status, string> = {
+  pending: "審査待ち", public: "掲載中", revision: "修正依頼中", expired: "掲載休止中", sold: "成約済み",
+  closed: "掲載終了", rejected: "掲載見送り", hidden: "掲載停止", withdrawn: "掲載終了",
+};
+/** 一覧に出る状態（掲載休止中・成約済みは詳細を見られない）。 */
+export const LISTED_STATUSES: readonly Status[] = ["public", "expired", "sold"];

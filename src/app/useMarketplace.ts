@@ -1,6 +1,7 @@
 // アプリ全体で共有するデータ（物件・お気に入り・問い合わせ等）と、その更新処理をまとめたフック。
 // サーバーAPIに保存できなかった場合は、従来どおりブラウザー内に保存して画面を使い続けられるようにしています。
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { LISTED_STATUSES } from "../domain/constants";
 import { makeId, now } from "../domain/format";
 import type { Inquiry, Property, PropertyDraft, Report } from "../domain/types";
 import { ApiRequestError, recordView, sendLike, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "../lib/api";
@@ -79,18 +80,14 @@ export function useMarketplace(setToast: (message: string) => void) {
 
   const uploadImage = (file: File) => sendPropertyImage(file);
 
+  /** 物件の掲載（ログインが必要。サーバーに保存できたときだけ成功）。 */
   const addProperty = async (draft: Record<string, unknown>): Promise<AddPropertyResult> => {
-    const id = makeId(); const code = Math.random().toString(36).slice(2, 12).toUpperCase();
-    const images = Array.isArray(draft.images) ? (draft.images as string[]).map((x) => String(x).trim()).filter(Boolean).slice(0, 6) : [];
-    const localRecord = { ...(draft as unknown as Property), id, images, availability: "open" as const, status: "pending" as const, isSample: false, editCode: code, createdAt: now(), views: 0 };
     try {
       const saved = await sendProperty(draft as unknown as PropertyDraft);
-      const property = withoutSecrets(saved.property);
-      setProperties((all) => [property, ...all.filter((item) => item.id !== property.id)]);
-      return { id: property.id, code: saved.editCode, storedOnServer: true, error: "" };
+      setProperties((all) => [withoutSecrets(saved), ...all.filter((item) => item.id !== saved.id)]);
+      return { id: saved.id, code: "", storedOnServer: true, error: "" };
     } catch (error) {
-      setProperties((all) => [localRecord, ...all.filter((item) => item.id !== id)]);
-      return { id, code, storedOnServer: false, error: errorMessage(error) };
+      return { id: "", code: "", storedOnServer: false, error: errorMessage(error) };
     }
   };
 
@@ -125,7 +122,10 @@ export function useMarketplace(setToast: (message: string) => void) {
   return {
     properties, setProperties, inquiries, setInquiries, reports, setReports,
     favorites, setFavorites, savedSearches, setSavedSearches, recent, setRecent, skipped, setSkipped, savedTalks, setSavedTalks,
+    /** 掲載中（ホーム・出会う・詳細） */
     visible: properties.filter((p) => p.status === "public"),
+    /** 一覧に出すもの：掲載中＋掲載休止中・成約済み（詳細は見られない） */
+    listed: properties.filter((p) => LISTED_STATUSES.includes(p.status)),
     toggleFavorite, uploadImage, addProperty, updateProperty, addInquiry, addReport, markViewed,
   };
 }

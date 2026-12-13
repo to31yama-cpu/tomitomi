@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageUploadField } from "../../components/ImageUploadField";
 import { PREFECTURES } from "../../domain/constants";
-import { EMPTY_DRAFT, isEmail, type ListingDraft } from "../../domain/listingDraft";
+import { EMPTY_DRAFT, type ListingDraft } from "../../domain/listingDraft";
 import { municipalitiesFor } from "../../domain/municipalities";
 import { formatYen, parsePriceText } from "../../domain/price";
 import { ErrorBox, PRICE_EXAMPLES, PROPERTY_TYPES, type DraftProps } from "./shared";
@@ -33,9 +33,6 @@ const QUESTIONS: Question[] = [
   { key: "builtYear", kind: "text", optional: true, ask: () => "建てられたのはいつ頃ですか？", placeholder: "例：1980年頃、昭和55年" },
   { key: "floorPlan", kind: "text", optional: true, ask: () => "間取りを教えてください。", choices: () => ["3DK", "4DK", "4LDK", "5DK"], placeholder: "例：4DK" },
   { key: "condition", kind: "textarea", optional: true, ask: () => "建物の状態で、気になるところはありますか？（雨漏り、残置物など）", placeholder: "例：水回りは要修理。家具が少し残っています。" },
-  { key: "contactName", kind: "text", ask: (d) => d.posterType === "company" ? "最後に、会社名とご担当者名を教えてください。" : "最後に、お名前を教えてください。", placeholder: "例：山田 太郎", check: (v) => v.trim() ? "" : "お名前を入力してください。" },
-  { key: "contactPhone", kind: "text", optional: true, ask: (d) => `${d.contactName}さん、電話番号を教えてください。（メールだけの場合は「スキップ」）`, placeholder: "例：090-1234-5678" },
-  { key: "contactEmail", kind: "text", optional: true, ask: (d) => d.contactPhone.trim() ? "メールアドレスもあれば教えてください。（なければ「スキップ」）" : "連絡用のメールアドレスを教えてください。", placeholder: "例：taro@example.com", check: (v, d) => v.trim() && !isEmail(v.trim()) ? "メールアドレスの形式を確認してください。" : !v.trim() && !d.contactPhone.trim() ? "電話番号かメールアドレスのどちらかが必要です。" : "" },
 ];
 
 const answerText = (q: Question, draft: ListingDraft) => q.show ? q.show(draft) : String(draft[q.key] ?? "");

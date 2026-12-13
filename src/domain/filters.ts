@@ -7,7 +7,14 @@ export const emptyFilters: Filters = {
   keyword: "", minPrice: "", maxPrice: "", minLand: "", maxLand: "",
   minBuilding: "", floorPlan: "", availability: "", sort: "newest",
   minBuiltYear: "", maxBuiltYear: "", postedWithin: "", tags: "",
+  hasPhoto: "", parking: "", buildingState: "",
 };
+
+/** 建物の状態の選択肢（掲載フォームと詳細検索で共通）。 */
+export const BUILDING_STATES = ["すぐ住める", "一部修繕が必要", "大規模な修繕が必要", "解体前提・古家付き土地", "不明"];
+
+/** 駐車場の記載が「なし」でないか。 */
+export const hasParking = (parking: string) => Boolean(parking.trim()) && !/^(なし|無し|無|不可|ありません)/.test(parking.trim());
 
 const ERA_START: Record<string, number> = { 明治: 1867, 大正: 1911, 昭和: 1925, 平成: 1988, 令和: 2018 };
 
@@ -57,11 +64,14 @@ export function filtersFromSearch(search: string): Filters {
     maxBuiltYear: year("maxBuiltYear"),
     postedWithin: ["7", "30", "90"].includes(get("postedWithin")) ? get("postedWithin") : "",
     tags: tags.join(","),
+    hasPhoto: get("hasPhoto") === "1" ? "1" : "",
+    parking: get("parking") === "1" ? "1" : "",
+    buildingState: BUILDING_STATES.includes(get("buildingState")) ? get("buildingState") : "",
     sort: ["newest", "price-asc", "price-desc", "land-desc", "views"].includes(sort) ? sort : "newest",
   };
 }
 
-const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "minBuiltYear", "maxBuiltYear", "postedWithin"];
+const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "minBuiltYear", "maxBuiltYear", "postedWithin", "hasPhoto", "parking", "buildingState"];
 
 /** Number of applied conditions. Each selected special-note tag counts as one condition. */
 export function activeFilterCount(f: Filters): number {
@@ -98,6 +108,9 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
       const days = (Date.now() - new Date(p.createdAt).getTime()) / 86400000;
       if (days > Number(f.postedWithin)) return false;
     }
+    if (f.hasPhoto && !(p.images?.length > 0)) return false;
+    if (f.parking && !hasParking(p.parking || "")) return false;
+    if (f.buildingState && p.buildingState !== f.buildingState) return false;
     const tags = normalizeSpecialNoteTags(p.specialNoteTags, p.specialNotes);
     if (wantedTags.some((tag) => !tags.includes(tag))) return false;
     if (words) {

@@ -28,7 +28,7 @@ export const METHOD_LABELS: Record<EntryMethod, string> = { form: "通常入力"
 
 export function MethodChooser({ posterType, selected, onPick, onBack }: { posterType: PosterType; selected: EntryMethod | ""; onPick: (value: EntryMethod) => void; onBack: () => void }) {
   const general: Choice[] = [
-    { value: "quick", icon: "⚡", title: "簡単掲載", badge: "約3分", text: "所在地・種別・価格・連絡先の4項目だけで仮掲載。残りはあとから追加できます。" },
+    { value: "quick", icon: "⚡", title: "簡単掲載", badge: "約3分", text: "所在地・種別・価格の3項目だけで仮掲載。残りはあとから追加できます。" },
     { value: "chat", icon: "💬", title: "会話形式", text: "質問に1つずつ答えるだけ。不動産の知識がなくても大丈夫です。" },
     { value: "form", icon: "📝", title: "通常入力", text: "一般的な不動産サイトと同じフォーム。詳しく入力したい方に。" },
   ];

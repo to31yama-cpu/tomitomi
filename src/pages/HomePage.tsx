@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { CAT } from "../domain/constants";
+import { IBARAKI_MUNICIPALITIES } from "../domain/municipalities";
 import { money } from "../domain/format";
 import type { Category, Property } from "../domain/types";
 import { CategoryTag, LegalNotice, Link, PropertyStats } from "../components/ui";
@@ -21,13 +22,18 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
   go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
 }) {
   const [keyword, setKeyword] = useState("");
+  const [area, setArea] = useState(""); const [maxPrice, setMaxPrice] = useState(""); const [type, setType] = useState("");
   const posts = [...properties].filter((property) => property.status === "public" && property.availability !== "closed")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const search = (event: FormEvent) => {
-    event.preventDefault();
+  /** トップのかんたん検索（キーワード・エリア・価格・物件種別）。 */
+  const search = (event?: FormEvent) => {
+    event?.preventDefault();
     const query = new URLSearchParams();
     query.set("prefecture", "茨城県");
     if (keyword.trim()) query.set("keyword", keyword.trim());
+    if (area) query.set("municipality", area);
+    if (maxPrice) query.set("maxPrice", maxPrice);
+    if (type) query.set("type", type);
     go("/listings?" + query.toString());
   };
   const openStory = (story: typeof stories[number]) => {
@@ -41,6 +47,12 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
   return <div className="wrap social-home">
     <div className="social-home-title"><div><h1>家との出会い</h1><p>茨城の空き家・土地</p></div><Link go={go} to="/submit" className="button button-dark">＋ 家を投稿</Link></div>
     <form className="feed-search" onSubmit={search} role="search"><span aria-hidden="true">⌕</span><input aria-label="茨城県の物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="市町村・間取り・キーワードで検索"/><button type="submit">探す</button></form>
+    <div className="quick-search" role="group" aria-label="かんたん検索">
+      <select aria-label="エリア" value={area} onChange={(e) => setArea(e.target.value)}><option value="">エリア（茨城県すべて）</option>{IBARAKI_MUNICIPALITIES.map((name) => <option key={name}>{name}</option>)}</select>
+      <select aria-label="価格" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)}><option value="">価格（指定なし）</option><option value="0">0円のみ</option>{[1000000, 3000000, 5000000, 10000000].map((yen) => <option key={yen} value={yen}>{yen / 10000}万円以下</option>)}</select>
+      <select aria-label="物件種別" value={type} onChange={(e) => setType(e.target.value)}><option value="">種別（すべて）</option>{["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫"].map((t) => <option key={t}>{t}</option>)}</select>
+      <button type="button" className="button button-dark button-small" onClick={search}>この条件で探す</button>
+    </div>
 
     <section className="feed-stories" aria-label="テーマから探す">
       {stories.map((story) => <button type="button" className="story-item" key={story.label} onClick={() => openStory(story)}>

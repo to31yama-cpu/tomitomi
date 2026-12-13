@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminProperty, updateAdminRecord, type AdminData } from "../lib/api";
-import { CAT, SELECTION_PRIORITY_LABELS } from "../domain/constants";
-import { money } from "../domain/format";
-import type { Inquiry, Property, Report, Status } from "../domain/types";
-import { Cover } from "../components/PropertyCard";
-import { AvailabilityBadge, Breadcrumbs, Field, PageIntro, StatusBadge } from "../components/ui";
+import { ReviewPanel, UsersPanel, MessageReport, OutboxPanel, AuditPanel } from "./admin/AdminPanels";
+import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminRecord, type AdminData } from "../lib/api";
+import { CAT, SELECTION_PRIORITY_LABELS, STATUS_LABELS } from "../domain/constants";
+import type { Inquiry, Property, Report } from "../domain/types";
+import { Breadcrumbs, Field, PageIntro } from "../components/ui";
 import { loadProperties, storageKeys } from "../lib/storage";
 
 function mergeById<T extends { id: string }>(remote: T[], local: T[]): T[] {
@@ -24,15 +23,16 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [tab, setTab] = useState("properties");
-  const [filter, setFilter] = useState("all");
   const [checking, setChecking] = useState(true);
   const [loading, setLoading] = useState(false);
   const [apiReady, setApiReady] = useState(false);
   const [adminConfigured, setAdminConfigured] = useState(false);
   const [demoAdminEnabled, setDemoAdminEnabled] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [extra, setExtra] = useState<AdminData>({ properties: [], inquiries: [], reports: [] });
 
   const applyData = (data: AdminData) => {
+    setExtra(data);
     setProperties((local) => {
       const samples = local.filter((item) => item.isSample);
       const remoteIds = new Set(data.properties.map((item) => item.id));
@@ -69,6 +69,8 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     return () => { active = false; };
   }, []);
 
+  const reload = async () => { try { applyData(await getAdminData(token)); } catch { /* keep current */ } };
+
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!password.trim()) { setLoginError("パスワードを入力してください。"); return; }
@@ -89,15 +91,6 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     setAuthenticated(false); setToken(""); toast("管理画面からログアウトしました。");
   };
 
-  const updatePropertyStatus = async (property: Property, updates: { status?: Status; availability?: Property["availability"] }) => {
-    if (property.isSample) return;
-    try { await updateAdminProperty(token, property.id, updates); }
-    catch (error) {
-      if (!(error instanceof ApiRequestError && error.status === 404)) { toast(error instanceof Error ? error.message : "物件を更新できませんでした。"); return; }
-    }
-    setProperties((all) => all.map((item) => item.id === property.id ? { ...item, ...updates } : item));
-    toast("物件情報を更新しました。");
-  };
 
   const updateRecord = async (collection: "inquiries" | "reports", id: string, update: { status?: Inquiry["status"]; handled?: boolean }) => {
     try { await updateAdminRecord(token, collection, id, update); }
@@ -127,7 +120,6 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     </form>
   </div>;
 
-  const rows = filter === "all" ? properties : properties.filter((property) => property.status === filter);
   const downloadFile = (filename: string, contents: string, type: string) => {
     try {
       const blob = new Blob([contents], { type });
@@ -157,7 +149,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
       return `"${text.replace(/"/g, '""')}"`;
     };
     const table = (headers: unknown[], data: unknown[][]) => "\uFEFF" + [headers, ...data].map((row) => row.map(cell).join(",")).join("\r\n");
-    const statuses: Record<Status, string> = { pending: "確認待ち", public: "公開中", hidden: "非公開", withdrawn: "取下げ" };
+    const statuses = STATUS_LABELS;
     const availability: Record<Property["availability"], string> = { open: "受付中", paused: "受付一時停止", closed: "受付終了" };
     let filename = "";
     let contents = "";
@@ -185,24 +177,17 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
 
   return <div className="wrap page-wrap">
     <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "運営者エリア" }]} />
-    <div className="page-heading"><div><div className="kicker">SERVER ADMIN</div><h1>運営管理</h1><p>この試作サーバーに保存された申請と問い合わせを確認できます。メール通知はありません。</p></div><div className="admin-heading-actions"><span className="status status-public">管理者ログイン中</span><button className="button button-outline button-small" onClick={logout}>ログアウト</button></div></div>
-    <div className="admin-metrics"><div><small>掲載申請</small><b>{properties.filter((property) => property.status === "pending").length}</b></div><div><small>公開中</small><b>{properties.filter((property) => property.status === "public").length}</b></div><div><small>問い合わせ</small><b>{inquiries.length}</b></div><div><small>掲載報告</small><b>{reports.filter((report) => !report.handled).length}</b></div><div><small>総閲覧数</small><b>{properties.filter((property) => !property.isSample).reduce((sum, property) => sum + (property.views || 0), 0)}</b></div></div>
-    <div className="admin-tabs"><button className={tab === "properties" ? "active" : ""} onClick={() => setTab("properties")}>物件</button><button className={tab === "inquiries" ? "active" : ""} onClick={() => setTab("inquiries")}>問い合わせ</button><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>掲載報告</button><button className={tab === "data" ? "active" : ""} onClick={() => setTab("data")}>データ管理</button></div>
-    {tab === "properties" && <section className="admin-panel">
-      <div className="admin-panel-head"><h2>掲載物件の審査・管理</h2><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">すべて</option><option value="pending">確認待ち</option><option value="public">公開中</option><option value="hidden">非公開</option><option value="withdrawn">取下げ</option></select></div>
-      <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row"><Cover property={property}/><div className="admin-row-main">
-        <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional" title="本公開に必要な項目（建物・土地の状態、面積など）が不足しています">仮掲載・情報不足</span>}<AvailabilityBadge availability={property.availability}/></div>
-        <span>{property.prefecture} {property.municipality} · {CAT[property.category]} · {money(property.price)}{property.ownerContribution > 0 ? ` · 所有者負担 ${money(property.ownerContribution)}` : ""}</span>
-        <small>{property.isSample ? "架空サンプル" : "掲載者 " + property.contactName} · {new Date(property.createdAt).toLocaleDateString("ja-JP")} · 閲覧 {property.views}</small>
-        <div className="admin-actions">
-          <button disabled={property.isSample} onClick={() => void updatePropertyStatus(property, { status: "public" })}>承認して公開</button>
-          <button disabled={property.isSample} onClick={() => void updatePropertyStatus(property, { status: "hidden" })}>非公開</button>
-          <button disabled={property.isSample} onClick={async () => { if (!window.confirm("この物件を削除します。よろしいですか？")) return; try { await deleteAdminProperty(token, property.id); } catch (error) { if (!(error instanceof ApiRequestError && error.status === 404)) { toast(error instanceof Error ? error.message : "削除できませんでした。"); return; } } setProperties((all) => all.filter((item) => item.id !== property.id)); toast("物件を削除しました。"); }}>削除</button>
-        </div>
-      </div></article>)}</div>
-    </section>}
-    {tab === "inquiries" && <section className="admin-panel"><h2>問い合わせ</h2>{inquiries.length ? <div className="table-wrap"><table><thead><tr><th>受信日</th><th>種別</th><th>物件・件名</th><th>お名前</th><th>連絡先</th><th>内容</th><th>対応状況</th></tr></thead><tbody>{inquiries.map((item) => <tr key={item.id}><td>{new Date(item.createdAt).toLocaleDateString("ja-JP")}</td><td>{item.kind === "property" ? "物件" : item.kind === "wish-application" ? "希望申込" : "一般"}</td><td>{item.propertyTitle}</td><td>{item.name}</td><td>{item.email}<br/>{item.phone}</td><td>{item.message}</td><td><select value={item.status} onChange={(event) => void updateRecord("inquiries", item.id, { status: event.target.value as Inquiry["status"] })}><option value="new">未対応</option><option value="in-progress">対応中</option><option value="closed">対応済み</option></select></td></tr>)}</tbody></table></div> : <div className="empty-state compact-empty">問い合わせはありません。</div>}</section>}
-    {tab === "reports" && <section className="admin-panel"><h2>掲載報告</h2>{reports.length ? <div className="admin-list">{reports.map((report) => <article className="admin-row report-row-admin" key={report.id}><div><b>{properties.find((property) => property.id === report.propertyId)?.title || "削除済み物件"}</b><p>{report.reason} · {report.message || "補足なし"}</p><small>{new Date(report.createdAt).toLocaleString("ja-JP")}</small></div><button onClick={() => void updateRecord("reports", report.id, { handled: true })}>{report.handled ? "確認済み" : "確認済みにする"}</button></article>)}</div> : <div className="empty-state compact-empty">掲載報告はありません。</div>}</section>}
+    <div className="page-heading"><div><div className="kicker">SERVER ADMIN</div><h1>運営管理</h1><p>掲載審査（自動チェック＋運営者確認）、会員の本人確認・宅建業者確認、通報への対応を行います。</p></div><div className="admin-heading-actions"><span className="status status-public">管理者ログイン中</span><button className="button button-outline button-small" onClick={logout}>ログアウト</button></div></div>
+    <div className="admin-metrics"><div><small>審査待ち</small><b>{extra.properties.filter((property) => property.status === "pending").length}</b></div><div><small>本人確認待ち</small><b>{(extra.users || []).filter((user) => user.identity.status === "pending").length}</b></div><div><small>公開中</small><b>{properties.filter((property) => property.status === "public").length}</b></div><div><small>問い合わせ</small><b>{inquiries.length}</b></div><div><small>掲載報告</small><b>{reports.filter((report) => !report.handled).length}</b></div><div><small>総閲覧数</small><b>{properties.filter((property) => !property.isSample).reduce((sum, property) => sum + (property.views || 0), 0)}</b></div></div>
+    <div className="admin-tabs"><button className={tab === "properties" ? "active" : ""} onClick={() => setTab("properties")}>審査・物件</button><button className={tab === "inquiries" ? "active" : ""} onClick={() => setTab("inquiries")}>問い合わせ</button><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>通報</button><button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>会員{(extra.users || []).some((u) => u.identity.status === "pending" || u.company?.status === "pending") ? "（確認待ちあり）" : ""}</button><button className={tab === "mail" ? "active" : ""} onClick={() => setTab("mail")}>送信メール</button><button className={tab === "audit" ? "active" : ""} onClick={() => setTab("audit")}>操作履歴</button><button className={tab === "data" ? "active" : ""} onClick={() => setTab("data")}>データ管理</button></div>
+    {tab === "properties" && <ReviewPanel token={token} properties={extra.properties} toast={toast}
+      onUpdated={(updated) => { setExtra((current) => ({ ...current, properties: current.properties.map((item) => item.id === updated.id ? { ...item, ...updated } : item) })); setProperties((all) => all.map((item) => item.id === updated.id ? { ...item, ...updated } : item)); void reload(); }}
+      onDelete={async (property) => { if (!window.confirm("この物件を削除します。トークと添付ファイルも削除されます。よろしいですか？")) return; try { await deleteAdminProperty(token, property.id); } catch (error) { if (!(error instanceof ApiRequestError && error.status === 404)) { toast(error instanceof Error ? error.message : "削除できませんでした。"); return; } } setProperties((all) => all.filter((item) => item.id !== property.id)); void reload(); toast("物件を削除しました。"); }}/>}
+    {tab === "users" && <UsersPanel token={token} users={extra.users || []} toast={toast} onChanged={() => void reload()}/>}
+    {tab === "mail" && <OutboxPanel outbox={extra.outbox || []}/>}
+    {tab === "audit" && <AuditPanel auditLog={extra.auditLog || []}/>}
+    {tab === "inquiries" && <section className="admin-panel"><h2>問い合わせ</h2>{inquiries.length ? <div className="table-wrap"><table><thead><tr><th>受信日</th><th>種別</th><th>物件・件名</th><th>お名前</th><th>連絡先</th><th>内容</th><th>対応状況</th></tr></thead><tbody>{inquiries.map((item) => <tr key={item.id}><td>{new Date(item.createdAt).toLocaleDateString("ja-JP")}</td><td>{item.kind === "property" ? "物件" : "一般"}</td><td>{item.propertyTitle}</td><td>{item.name}</td><td>{item.email}<br/>{item.phone}</td><td>{item.message}</td><td><select value={item.status} onChange={(event) => void updateRecord("inquiries", item.id, { status: event.target.value as Inquiry["status"] })}><option value="new">未対応</option><option value="in-progress">対応中</option><option value="closed">対応済み</option></select></td></tr>)}</tbody></table></div> : <div className="empty-state compact-empty">問い合わせはありません。</div>}</section>}
+    {tab === "reports" && <section className="admin-panel"><h2>通報（掲載内容・トーク）</h2>{reports.length ? <div className="admin-list">{reports.map((report) => <article className="admin-row report-row-admin" key={report.id}><div><b>{properties.find((property) => property.id === report.propertyId)?.title || "削除済み物件"}</b><p>{(report as { kind?: string }).kind === "message" ? "【トークのメッセージ】" : "【掲載内容】"}{report.reason} · {report.message || "補足なし"}</p><small>{new Date(report.createdAt).toLocaleString("ja-JP")}</small><MessageReport token={token} report={report}/></div><button onClick={() => void updateRecord("reports", report.id, { handled: true })}>{report.handled ? "確認済み" : "確認済みにする"}</button></article>)}</div> : <div className="empty-state compact-empty">掲載報告はありません。</div>}</section>}
     {tab === "data" && <section className="admin-panel">
       <h2>データ管理</h2>
       <p className="muted">申請、問い合わせ、報告はサーバーのJSONデータファイルにも保存されています。消去後の復元はできません。</p>

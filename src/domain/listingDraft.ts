@@ -23,6 +23,9 @@ export type ListingDraft = {
   rights: string; disclosure: string; handover: string; availability: string; zoning: string; taxAmount: string;
   selectionPriority: string; preferredUse: string; specialNoteTags: string[]; images: string[];
   contactName: string; contactEmail: string; contactPhone: string; consent: boolean;
+  /** 仕様書 v0.2 の項目（detailAddress は非公開） */
+  description: string; buildingState: string; gas: string; boundary: string; leftovers: string; registry: string;
+  roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -32,6 +35,8 @@ export const EMPTY_DRAFT: ListingDraft = {
   parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open",
   zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", specialNoteTags: [], images: [],
   contactName: "", contactEmail: "", contactPhone: "", consent: false,
+  description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
+  roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
 };
 
 const str = (value: unknown, fallback = "") => typeof value === "string" ? value : typeof value === "number" ? String(value) : fallback;
@@ -98,8 +103,6 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
   if (!draft.propertyType) return "物件種別を選んでください。";
   if (priceOf(draft) === null) return "希望価格を「100万円」「0円」のように入力してください。";
   if (canEnterContribution(draft) && draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
-  if (!draft.contactName.trim()) return "掲載者のお名前・会社名を入力してください。";
-  if (!draft.contactPhone.trim() && !draft.contactEmail.trim()) return "連絡先として電話番号かメールアドレスを入力してください。";
   if (draft.contactEmail.trim() && !isEmail(draft.contactEmail.trim())) return "メールアドレスの形式を確認してください。";
   if (!categoryOf(draft)) return "取引条件の区分を選んでください。";
   return "";
@@ -132,12 +135,18 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "希望価格", value: (d) => { const p = priceOf(d); return p === null ? d.priceText || "未入力" : formatYen(p); } },
   { label: "引取り費用など（所有者負担）", value: (d) => { if (!canEnterContribution(d)) return ""; const c = contributionOf(d); return c ? formatYen(c) : "なし"; } },
   { label: "掲載者の立場", value: (d) => listingRoleLabel(d.listingRole) },
+  { label: "物件説明", value: (d) => d.description },
+  { label: "詳細住所（非公開）", value: (d) => d.detailAddress },
+  { label: "建物の状態", value: (d) => d.buildingState },
   { label: "間取り", value: (d) => d.floorPlan }, { label: "構造", value: (d) => d.structure }, { label: "築年", value: (d) => d.builtYear },
   { label: "建物面積（㎡）", value: (d) => d.buildingArea }, { label: "土地面積（㎡）", value: (d) => d.landArea },
   { label: "建物・土地の状態", value: (d) => d.condition }, { label: "現況", value: (d) => d.occupancy },
   { label: "引渡し", value: (d) => d.handover }, { label: "用途地域", value: (d) => d.zoning }, { label: "税額の目安", value: (d) => d.taxAmount },
   { label: "駐車場", value: (d) => d.parking }, { label: "設備・ライフライン", value: (d) => d.utilities }, { label: "交通・アクセス", value: (d) => d.access },
   { label: "修繕の目安", value: (d) => d.repairs }, { label: "権利に関する情報", value: (d) => d.rights }, { label: "告知事項", value: (d) => d.disclosure },
+  { label: "ガス", value: (d) => d.gas }, { label: "境界確定", value: (d) => d.boundary }, { label: "残置物", value: (d) => d.leftovers },
+  { label: "登記情報", value: (d) => d.registry }, { label: "雨漏り", value: (d) => d.roofLeak }, { label: "シロアリ被害", value: (d) => d.termite },
+  { label: "再建築", value: (d) => d.rebuild }, { label: "相続登記", value: (d) => d.inheritanceRegistration },
   { label: "その他の条件", value: (d) => d.notes },
   { label: "条件で重視すること", value: (d) => SELECTION_PRIORITY_LABELS[d.selectionPriority as keyof typeof SELECTION_PRIORITY_LABELS] || "特に指定なし" },
   { label: "希望する活用方法", value: (d) => d.preferredUse },

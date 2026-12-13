@@ -1,9 +1,14 @@
 // 運営者向けAPI。/api/admin/login と /logout 以外は、api.mjs 側でログイン確認を済ませてから呼ばれる。
-import { adminPassword, allowedAvailability, allowedInquiryStatus, allowedPropertyStatus } from "../config.mjs";
+import { adminPassword, allowedAvailability, allowedInquiryStatus, allowedPropertyStatus, appBaseUrl, listingPeriodMs } from "../config.mjs";
 import { clientIp, readJson, sendJson } from "../http.mjs";
 import { allowRequest, issueAdminToken, passwordMatches, revokeAdminToken, tokenFor } from "../security.mjs";
 import { changeStore, cleanupOrphanUploads, currentStore } from "../store.mjs";
-import { adminProperty } from "../validation.mjs";
+import { adminProperty, cleanText } from "../validation.mjs";
+import { appendAudit } from "../audit.mjs";
+import { badgesOf, userView } from "../auth.mjs";
+import { runListingJobs } from "../jobs.mjs";
+import { sendMail } from "../mailer.mjs";
+import { reviewChecks } from "../review.mjs";
 import { talkSummary } from "./talks.mjs";
 
 /** ログイン確認が不要な運営者API（ログイン・ログアウト）。 */
@@ -25,17 +30,83 @@ export const adminSessionRoutes = [
 export const adminRoutes = [
   { method: "GET", path: "/api/admin/data", handler: ({ response }) => {
     const store = currentStore();
+    const owners = new Map(store.users.map((user) => [user.id, user]));
     return sendJson(response, 200, {
-      properties: store.properties.map(adminProperty),
+      properties: store.properties.map((property) => {
+        const owner = property.ownerUserId ? owners.get(property.ownerUserId) : null;
+        return { ...adminProperty(property), checks: reviewChecks(property, store.properties), owner: owner ? { id: owner.id, email: owner.email, name: owner.name, badges: badgesOf(owner) } : null };
+      }),
       inquiries: store.inquiries,
       reports: store.reports,
-      // トークは件数と状態だけ。内容は運営者にも表示しない。
+      // トークは件数と状態だけ。内容は運営者にも表示しない（通報されたメッセージだけ個別に確認できる）。
       talks: (store.talks || []).map((talk) => talkSummary(talk, store.chatMessages || [])),
+      users: store.users.filter((user) => !user.deletedAt).map((user) => ({ ...userView(user), identity: user.identity || { status: "none" }, suspended: Boolean(user.suspendedAt), propertyCount: store.properties.filter((property) => property.ownerUserId === user.id).length })),
+      outbox: store.outbox.slice(0, 100),
+      auditLog: store.auditLog.slice(0, 300),
     });
   } },
 
+  // 審査：公開承認・修正依頼・却下・掲載停止・成約済み・掲載再開
+  { method: "POST", path: /^\/api\/admin\/properties\/([^/]+)\/review$/, handler: async ({ request, response, params }) => {
+    const id = decodeURIComponent(params[1]);
+    const body = await readJson(request);
+    const action = ["approve", "revision", "reject", "stop", "sold", "restore"].includes(body.action) ? body.action : "";
+    if (!action) return sendJson(response, 400, { error: "操作を選んでください。" });
+    const note = cleanText(body.note, 1000);
+    if ((action === "revision" || action === "reject") && !note) return sendJson(response, 400, { error: "修正依頼・却下の理由を入力してください。" });
+    const statusFor = { approve: "public", revision: "revision", reject: "rejected", stop: "hidden", sold: "sold", restore: "public" };
+    const updated = await changeStore((next) => {
+      const property = next.properties.find((entry) => entry.id === id);
+      if (!property) return null;
+      property.status = statusFor[action];
+      if (action === "approve" || (action === "restore" && !property.expiresAt)) { property.publishedAt = property.publishedAt || new Date().toISOString(); property.expiresAt = new Date(Date.now() + listingPeriodMs).toISOString(); property.reminders = {}; }
+      property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: action === "approve" ? "approved" : action === "reject" ? "rejected" : action === "stop" ? "hidden" : action, by: "admin", note }];
+      appendAudit(next, { actor: "admin", action: `property.${action}`, target: id, detail: note });
+      return property;
+    });
+    if (!updated) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    const owner = updated.ownerUserId ? currentStore().users.find((user) => user.id === updated.ownerUserId && user.emailVerified && !user.deletedAt) : null;
+    const messages = { approve: "掲載が公開されました（掲載期間は90日です）。", revision: "運営者から修正のお願いがあります。マイページで内容を確認し、修正してください。", reject: "掲載を見送りました。", stop: "運営者により掲載が停止されました。" };
+    if (owner && messages[action]) await sendMail({ to: owner.email, subject: `【家マッチ】${updated.title}`, text: `${messages[action]}${note ? `\n\n運営者からのメモ：\n${note}` : ""}\n\n${appBaseUrl}/mypage` });
+    return sendJson(response, 200, { property: adminProperty(updated) });
+  } },
+
+  // 会員の本人確認・宅建業者確認・利用停止
+  { method: "POST", path: /^\/api\/admin\/users\/([^/]+)\/(identity|company|suspend)$/, handler: async ({ request, response, params }) => {
+    const [, rawId, kind] = params;
+    const id = decodeURIComponent(rawId);
+    const body = await readJson(request);
+    const updated = await changeStore((next) => {
+      const user = next.users.find((entry) => entry.id === id && !entry.deletedAt);
+      if (!user) return null;
+      if (kind === "identity" && ["verified", "rejected"].includes(body.decision)) user.identity = { ...(user.identity || {}), status: body.decision, decidedAt: new Date().toISOString() };
+      if (kind === "company" && user.company && ["verified", "rejected"].includes(body.decision)) user.company = { ...user.company, status: body.decision, decidedAt: new Date().toISOString() };
+      if (kind === "suspend") {
+        user.suspendedAt = body.suspended ? new Date().toISOString() : "";
+        if (body.suspended) next.sessions = next.sessions.filter((session) => session.userId !== id);
+      }
+      appendAudit(next, { actor: "admin", action: `user.${kind}`, target: id, detail: kind === "suspend" ? String(Boolean(body.suspended)) : String(body.decision || "") });
+      return user;
+    });
+    return updated ? sendJson(response, 200, { user: userView(updated) }) : sendJson(response, 404, { error: "会員が見つかりません。" });
+  } },
+
+  // 通報されたメッセージの確認（この操作は操作履歴に残る）
+  { method: "GET", path: /^\/api\/admin\/reports\/([^/]+)\/message$/, handler: async ({ response, params }) => {
+    const id = decodeURIComponent(params[1]);
+    const store = currentStore();
+    const report = store.reports.find((entry) => entry.id === id && entry.kind === "message");
+    const message = report && store.chatMessages.find((entry) => entry.id === report.messageId);
+    if (!message) return sendJson(response, 404, { error: "通報されたメッセージが見つかりません。" });
+    await changeStore((next) => appendAudit(next, { actor: "admin", action: "report.view-message", target: id, detail: report.talkId }));
+    return sendJson(response, 200, { message: { sender: message.sender, text: message.text, createdAt: message.createdAt, attachments: message.attachments || [] } });
+  } },
+
+  // 掲載期限の処理をすぐ実行する（通常は1時間ごと）
+  { method: "POST", path: "/api/admin/jobs/run", handler: async ({ response }) => sendJson(response, 200, await runListingJobs()) },
+
   { method: "POST", path: "/api/admin/reset", handler: async ({ response }) => {
-    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.talks = []; next.chatMessages = []; });
+    await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.talks = []; next.chatMessages = []; next.attachments = []; next.outbox = []; appendAudit(next, { actor: "admin", action: "data.reset", target: "all" }); });
     await cleanupOrphanUploads();
     return sendJson(response, 200, { ok: true });
   } },
@@ -47,7 +118,9 @@ export const adminRoutes = [
       const property = next.properties.find((entry) => entry.id === id);
       if (!property) return null;
       if (allowedPropertyStatus.includes(body.status)) property.status = body.status;
+      if (property.status === "public" && !property.expiresAt) { property.publishedAt = property.publishedAt || new Date().toISOString(); property.expiresAt = new Date(Date.now() + listingPeriodMs).toISOString(); }
       if (allowedAvailability.has(body.availability)) property.availability = body.availability;
+      appendAudit(next, { actor: "admin", action: "property.update", target: id, detail: JSON.stringify({ status: body.status, availability: body.availability }) });
       return property;
     });
     return updated ? sendJson(response, 200, { property: adminProperty(updated) }) : sendJson(response, 404, { error: "物件が見つかりません。" });
@@ -62,6 +135,8 @@ export const adminRoutes = [
       const talkIds = new Set((next.talks || []).filter((entry) => entry.propertyId === id).map((entry) => entry.id));
       next.talks = (next.talks || []).filter((entry) => !talkIds.has(entry.id));
       next.chatMessages = (next.chatMessages || []).filter((entry) => !talkIds.has(entry.talkId));
+      next.attachments = (next.attachments || []).filter((entry) => !talkIds.has(entry.talkId));
+      appendAudit(next, { actor: "admin", action: "property.delete", target: id });
       return next.properties.splice(index, 1)[0];
     });
     if (removed) await cleanupOrphanUploads(removed.images || []);

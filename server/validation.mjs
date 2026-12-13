@@ -82,10 +82,18 @@ const PROPERTY_TEXT_FIELDS = [
   ["occupancy", 50], ["parking", 500], ["utilities", 800], ["access", 800], ["repairs", 1500],
   ["notes", 3000], ["rights", 1000], ["disclosure", 1500], ["contactName", 120], ["contactEmail", 254],
   ["contactPhone", 60], ["handover", 100], ["zoning", 300], ["taxAmount", 100], ["preferredUse", 1000],
+  // 仕様書 v0.2 の詳細情報
+  ["description", 4000], ["gas", 300], ["boundary", 300], ["leftovers", 300], ["registry", 500],
+  ["roofLeak", 100], ["termite", 100], ["rebuild", 100], ["inheritanceRegistration", 100], ["buildingState", 60],
+  // 町名・番地などの詳細住所（非公開。掲載者・運営者だけが見られる）
+  ["detailAddress", 200],
 ];
 
+/** 一般公開しない項目（詳細住所・掲載者のアカウントや審査の記録）。 */
+const PRIVATE_FIELDS = ["detailAddress", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
+
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
-export function propertyInput(input, existing = {}) {
+export function propertyInput(input, existing = {}, { hasAccount = false } = {}) {
   const source = input && typeof input === "object" ? input : {};
   const rawCategory = cleanText(source.category ?? existing.category, 30);
   const legacyTakeover = rawCategory === "paid-takeover";
@@ -105,8 +113,11 @@ export function propertyInput(input, existing = {}) {
   if (email && !isEmail(email)) throw httpError("メールアドレスの形式を確認してください。", 400);
   if (!cleanText(source.title ?? existing.title, 120)) throw httpError("物件タイトルを入力してください。", 400);
   if (!cleanText(source.prefecture ?? existing.prefecture, 20) || !cleanText(source.municipality ?? existing.municipality, 80)) throw httpError("所在地を入力してください。", 400);
-  if (!cleanText(source.contactName ?? existing.contactName, 120)) throw httpError("掲載者のお名前・会社名を入力してください。", 400);
-  if (!cleanText(source.contactPhone ?? existing.contactPhone, 60) && !email) throw httpError("掲載者の連絡先として電話番号かメールアドレスを入力してください。", 400);
+  // 会員の掲載は、連絡先をアカウントから使うので入力は任意（旧方式の掲載は必須）
+  if (!hasAccount && !existing.ownerUserId) {
+    if (!cleanText(source.contactName ?? existing.contactName, 120)) throw httpError("掲載者のお名前・会社名を入力してください。", 400);
+    if (!cleanText(source.contactPhone ?? existing.contactPhone, 60) && !email) throw httpError("掲載者の連絡先として電話番号かメールアドレスを入力してください。", 400);
+  }
   const result = {};
   for (const [key, limit] of PROPERTY_TEXT_FIELDS) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
   result.category = category;
@@ -127,14 +138,34 @@ export function propertyInput(input, existing = {}) {
   return result;
 }
 
-/** 一般公開用：掲載者の連絡先と編集コード関連の値を外す。 */
-export function publicProperty(property) {
-  const { editCodeHash, editCodeSalt, editCodeAlgorithm, contactName, contactEmail, contactPhone, likedBy, ...rest } = withSpecialNotes(property);
-  return { ...rest, views: Number(rest.views) || 0, likes: Array.isArray(likedBy) ? likedBy.length : 0, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
+/** 掲載期限を過ぎた「掲載中」は「掲載休止中」として扱う。 */
+export function effectiveStatus(property, now = Date.now()) {
+  if (property.status === "public" && property.expiresAt && Date.parse(property.expiresAt) <= now) return "expired";
+  return property.status === "withdrawn" ? "closed" : property.status;
 }
 
-/** 運営者・掲載者本人用：編集コード関連の値だけ外す。 */
+/** 一覧に出す状態（掲載中・掲載休止中・成約済み）。 */
+export const LISTED_STATUSES = new Set(["public", "expired", "sold"]);
+
+/**
+ * 一般公開用。連絡先・詳細住所・審査の記録などを外す。
+ * 掲載休止中・成約済みは一覧用の最小限の情報だけ（成約済みは写真も出さない）。
+ */
+export function publicProperty(property, badges = []) {
+  const normalized = withSpecialNotes(property);
+  const status = effectiveStatus(normalized);
+  const likes = Array.isArray(property.likedBy) ? property.likedBy.length : 0;
+  const base = Object.fromEntries(Object.entries(normalized).filter(([key]) => !PRIVATE_FIELDS.includes(key)));
+  const view = { ...base, status, views: Number(base.views) || 0, likes, ownerBadges: badges, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
+  if (status === "expired" || status === "sold") {
+    const { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample } = view;
+    return { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample: Boolean(isSample), status, views: view.views, likes, images: status === "sold" ? [] : view.images, ownerContribution: 0, ownerBadges: badges, summaryOnly: true };
+  }
+  return view;
+}
+
+/** 運営者・掲載者本人用：照合用の値だけ外す（詳細住所や審査の記録は含む）。 */
 export function adminProperty(property) {
   const { editCodeHash, editCodeSalt, editCodeAlgorithm, likedBy, ...rest } = withSpecialNotes(property);
-  return { ...rest, views: Number(rest.views) || 0, likes: Array.isArray(likedBy) ? likedBy.length : 0, editCode: "" };
+  return { ...rest, status: effectiveStatus(rest), views: Number(rest.views) || 0, likes: Array.isArray(likedBy) ? likedBy.length : 0, editCode: "" };
 }

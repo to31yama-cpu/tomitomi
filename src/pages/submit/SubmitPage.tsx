@@ -55,8 +55,9 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
     try {
       const provisional = missingForPublic(draft).length > 0;
       const result = await onSubmit(toSubmission(draft));
+      if (!result.storedOnServer) { toast(result.error || "送信できませんでした。"); window.alert(result.error || "送信できませんでした。時間をおいて再度お試しください。"); return; }
       clearDraft(); setDone({ result, provisional });
-      toast(result.storedOnServer ? "掲載申請をサーバーに保存しました。" : "このブラウザー内に申請内容を保存しました。");
+      toast("掲載を申請しました。");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally { setSubmitting(false); }
   };

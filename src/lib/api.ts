@@ -1,11 +1,20 @@
-import type { ChatMessage, ChatRole, ChatSession, Inquiry, Property, PropertyDraft, Report, StartedTalk, TalkStatus, TalkSummary } from "../domain/types";
+import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, Property, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
-export type AdminData = { properties: Property[]; inquiries: Inquiry[]; reports: Report[]; talks?: TalkSummary[] };
+export type AdminProperty = Property & { checks?: ReviewCheck[]; owner?: { id: string; email: string; name: string; badges: string[] } | null; reviewHistory?: { at: string; action: string; by: string; note: string }[] };
+export type AdminUser = Member & { identity: { status: string; legalName?: string; documentType?: string; submittedAt?: string }; suspended: boolean; propertyCount: number };
+export type AdminReport = Report & { kind?: string; talkId?: string; messageId?: string; reporterRole?: string };
+export type AdminData = {
+  properties: AdminProperty[]; inquiries: Inquiry[]; reports: AdminReport[]; talks?: TalkSummary[]; users?: AdminUser[];
+  outbox?: { id: string; to: string; subject: string; text: string; createdAt: string; delivered: boolean }[];
+  auditLog?: { id: string; at: string; actor: string; action: string; target: string; detail: string }[];
+};
 
 export class ApiRequestError extends Error {
   status: number;
-  constructor(message: string, status: number) { super(message); this.name = "ApiRequestError"; this.status = status; }
+  /** login_required / email_unverified / identity_required など、画面の案内を出し分けるための値 */
+  code: string;
+  constructor(message: string, status: number, code = "") { super(message); this.name = "ApiRequestError"; this.status = status; this.code = code; }
 }
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
@@ -17,7 +26,8 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   try { payload = await response.json(); } catch { payload = null; }
   if (!response.ok) {
     const message = payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string" ? payload.error : `サーバー処理に失敗しました（${response.status}）。`;
-    throw new ApiRequestError(message, response.status);
+    const code = payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string" ? payload.code : "";
+    throw new ApiRequestError(message, response.status, code);
   }
   return payload as T;
 }
@@ -36,9 +46,9 @@ export async function uploadPropertyImage(file: File): Promise<string> {
   return result.url;
 }
 
-export async function createProperty(value: PropertyDraft): Promise<{ property: Property; editCode: string }> {
-  const result = await request<{ property: Property; editCode: string }>("/api/properties", { method: "POST", body: JSON.stringify(value) });
-  return result;
+export async function createProperty(value: PropertyDraft): Promise<Property> {
+  const result = await request<{ property: Property }>("/api/properties", { method: "POST", body: JSON.stringify(value) });
+  return result.property;
 }
 
 export async function verifyOwnerProperty(id: string, editCode: string): Promise<Property> {
@@ -92,9 +102,6 @@ export async function logoutAdmin(token: string): Promise<void> {
 
 
 // ---- トーク ----
-export async function startTalk(propertyId: string, name: string, message: string): Promise<StartedTalk> {
-  return request(`/api/properties/${encodeURIComponent(propertyId)}/talks`, { method: "POST", body: JSON.stringify({ name, message }) });
-}
 
 export async function listOwnerTalks(propertyId: string, editCode: string): Promise<TalkSummary[]> {
   const result = await request<{ talks: TalkSummary[] }>(`/api/properties/${encodeURIComponent(propertyId)}/talks/list`, { method: "POST", body: JSON.stringify({ editCode }) });
@@ -105,19 +112,42 @@ export async function openTalkSession(talkId: string, role: ChatRole, code: stri
   return request(`/api/talks/${encodeURIComponent(talkId)}/session`, { method: "POST", body: JSON.stringify({ role, code }) });
 }
 
-export async function listTalkMessages(talkId: string, token: string, after = ""): Promise<{ messages: ChatMessage[]; status: TalkStatus }> {
+export type TalkMessages = { messages: ChatMessage[]; status: TalkStatus; role: ChatRole; counterpartReadAt: string; propertyTitle: string; counterpartName: string; counterpartBadges: string[]; canSend: boolean };
+
+/** token なしならログイン中の会員として、token ありなら以前の方式（コード）で読む。 */
+export async function listTalkMessages(talkId: string, token?: string, after = ""): Promise<TalkMessages> {
   const query = after ? `?after=${encodeURIComponent(after)}` : "";
   return request(`/api/talks/${encodeURIComponent(talkId)}/messages${query}`, {}, token);
 }
 
-export async function sendTalkMessage(talkId: string, token: string, text: string): Promise<ChatMessage> {
-  const result = await request<{ message: ChatMessage }>(`/api/talks/${encodeURIComponent(talkId)}/messages`, { method: "POST", body: JSON.stringify({ text }) }, token);
+export async function sendTalkMessage(talkId: string, token: string | undefined, text: string, attachmentIds: string[] = []): Promise<ChatMessage> {
+  const result = await request<{ message: ChatMessage }>(`/api/talks/${encodeURIComponent(talkId)}/messages`, { method: "POST", body: JSON.stringify({ text, attachmentIds }) }, token);
   return result.message;
 }
 
-export async function closeTalk(talkId: string, token: string): Promise<TalkStatus> {
+export async function closeTalk(talkId: string, token?: string): Promise<TalkStatus> {
   const result = await request<{ status: TalkStatus }>(`/api/talks/${encodeURIComponent(talkId)}/close`, { method: "POST", body: "{}" }, token);
   return result.status;
+}
+
+export async function startMemberTalk(propertyId: string, message: string): Promise<MemberTalk> {
+  const result = await request<{ talk: MemberTalk }>(`/api/properties/${encodeURIComponent(propertyId)}/talks`, { method: "POST", body: JSON.stringify({ message }) });
+  return result.talk;
+}
+
+export async function listMyTalks(): Promise<{ talks: MemberTalk[]; unread: number }> {
+  return request("/api/me/talks");
+}
+
+export async function uploadTalkAttachment(talkId: string, file: File): Promise<Attachment> {
+  const result = await request<{ attachment: Attachment }>(`/api/talks/${encodeURIComponent(talkId)}/attachments`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) }, body: file });
+  return result.attachment;
+}
+
+export const attachmentUrl = (talkId: string, attachmentId: string, inline = false) => `/api/talks/${encodeURIComponent(talkId)}/attachments/${attachmentId}${inline ? "?inline=1" : ""}`;
+
+export async function reportTalkMessage(talkId: string, messageId: string, reason: string): Promise<void> {
+  await request(`/api/talks/${encodeURIComponent(talkId)}/messages/${encodeURIComponent(messageId)}/report`, { method: "POST", body: JSON.stringify({ reason }) });
 }
 
 // ---- 閲覧数・いいね ----
@@ -130,3 +160,39 @@ export async function sendLike(propertyId: string, clientId: string, liked: bool
   const result = await request<{ likes: number }>(`/api/properties/${encodeURIComponent(propertyId)}/like`, { method: "POST", body: JSON.stringify({ clientId, liked }) });
   return result.likes;
 }
+
+// ---- 会員・ログイン ----
+export const getAuth = (): Promise<AuthState> => request("/api/auth/me");
+export const signup = (value: { email: string; password: string; name: string; accountType: "general" | "company"; agree: boolean; favorites: string[] }): Promise<{ user: Member }> =>
+  request("/api/auth/signup", { method: "POST", body: JSON.stringify(value) });
+export const login = (email: string, password: string): Promise<{ user: Member }> => request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+export const logout = () => request("/api/auth/logout", { method: "POST", body: "{}" });
+export const verifyEmail = (token: string): Promise<{ user: Member | null }> => request("/api/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
+export const resendVerification = () => request("/api/auth/resend-verification", { method: "POST", body: "{}" });
+export const requestPasswordReset = (email: string) => request("/api/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email }) });
+export const confirmPasswordReset = (token: string, password: string) => request("/api/auth/password-reset/confirm", { method: "POST", body: JSON.stringify({ token, password }) });
+export const mergeFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites/merge", { method: "POST", body: JSON.stringify({ ids }) });
+export const saveFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites", { method: "PUT", body: JSON.stringify({ ids }) });
+export const updateProfile = (value: { name?: string; accountType?: "general" | "company" }): Promise<{ user: Member }> => request("/api/me", { method: "PATCH", body: JSON.stringify(value) });
+export const changePassword = (current: string, password: string) => request("/api/me/password", { method: "POST", body: JSON.stringify({ current, password }) });
+export const submitIdentity = (legalName: string, documentType: string): Promise<{ user: Member }> => request("/api/me/identity", { method: "POST", body: JSON.stringify({ legalName, documentType }) });
+export const devVerifyIdentity = (): Promise<{ user: Member }> => request("/api/me/identity/dev-verify", { method: "POST", body: "{}" });
+export const submitCompany = (value: { name: string; address: string; representative: string; licenseNumber: string }): Promise<{ user: Member }> => request("/api/me/company", { method: "POST", body: JSON.stringify(value) });
+export const deleteAccount = (password: string) => request("/api/me", { method: "DELETE", body: JSON.stringify({ password }) });
+
+// ---- マイページ：自分の物件 ----
+export const listMyProperties = async (): Promise<Property[]> => (await request<{ properties: Property[] }>("/api/me/properties")).properties;
+export const updateMyProperty = async (id: string, property: Partial<Property>): Promise<Property> => (await request<{ property: Property }>(`/api/me/properties/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ property }) })).property;
+export const renewMyProperty = async (id: string): Promise<Property> => (await request<{ property: Property }>(`/api/me/properties/${encodeURIComponent(id)}/renew`, { method: "POST", body: "{}" })).property;
+export const setMyPropertyStatus = async (id: string, action: "sold" | "closed" | "negotiating" | "not-negotiating"): Promise<Property> => (await request<{ property: Property }>(`/api/me/properties/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify({ action }) })).property;
+export const claimProperty = async (id: string, editCode: string): Promise<Property> => (await request<{ property: Property }>("/api/me/properties/claim", { method: "POST", body: JSON.stringify({ id, editCode }) })).property;
+
+// ---- 運営者 ----
+export const reviewProperty = async (token: string, id: string, action: "approve" | "revision" | "reject" | "stop" | "sold" | "restore", note = ""): Promise<Property> =>
+  (await request<{ property: Property }>(`/api/admin/properties/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ action, note }) }, token)).property;
+export const decideUser = (token: string, id: string, kind: "identity" | "company" | "suspend", body: { decision?: "verified" | "rejected"; suspended?: boolean }) =>
+  request(`/api/admin/users/${encodeURIComponent(id)}/${kind}`, { method: "POST", body: JSON.stringify(body) }, token);
+export const viewReportedMessage = async (token: string, reportId: string): Promise<{ sender: string; text: string; createdAt: string }> =>
+  (await request<{ message: { sender: string; text: string; createdAt: string } }>(`/api/admin/reports/${encodeURIComponent(reportId)}/message`, {}, token)).message;
+export const runJobs = (token: string) => request("/api/admin/jobs/run", { method: "POST", body: "{}" }, token);
+export type { Status };

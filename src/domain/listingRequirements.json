@@ -1,20 +1,56 @@
 {
   "provisional": [
-    { "key": "municipality", "label": "所在地（市区町村）" },
-    { "key": "propertyType", "label": "物件種別" },
-    { "key": "price", "label": "売買条件・希望価格" },
-    { "key": "contact", "label": "掲載者の連絡先（電話またはメール）" }
+    {
+      "key": "municipality",
+      "label": "所在地（市区町村）"
+    },
+    {
+      "key": "propertyType",
+      "label": "物件種別"
+    },
+    {
+      "key": "price",
+      "label": "売買条件・希望価格"
+    }
   ],
   "public": [
-    { "key": "condition", "label": "建物・土地の状態" },
-    { "key": "area", "label": "土地面積または建物面積" }
+    {
+      "key": "condition",
+      "label": "建物・土地の状態"
+    },
+    {
+      "key": "area",
+      "label": "土地面積または建物面積"
+    }
   ],
   "recommended": [
-    { "key": "images", "label": "写真（外観・内装）" },
-    { "key": "landArea", "label": "土地面積" },
-    { "key": "buildingArea", "label": "建物面積" },
-    { "key": "builtYear", "label": "築年" },
-    { "key": "floorPlan", "label": "間取り" },
-    { "key": "condition", "label": "建物の状態" }
+    {
+      "key": "description",
+      "label": "物件説明"
+    },
+    {
+      "key": "images",
+      "label": "写真（外観・内装）"
+    },
+    {
+      "key": "landArea",
+      "label": "土地面積"
+    },
+    {
+      "key": "buildingArea",
+      "label": "建物面積"
+    },
+    {
+      "key": "builtYear",
+      "label": "築年"
+    },
+    {
+      "key": "floorPlan",
+      "label": "間取り"
+    },
+    {
+      "key": "condition",
+      "label": "建物の状態"
+    }
   ]
 }

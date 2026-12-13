@@ -14,6 +14,7 @@ import { securityHeaders } from "./server/headers.mjs";
 import { sendJson } from "./server/http.mjs";
 import { serveProductionFile } from "./server/static.mjs";
 import { whenIdle } from "./server/store.mjs";
+import { startJobs } from "./server/jobs.mjs";
 
 let vite = null;
 const server = createServer(async (request, response) => {
@@ -35,6 +36,8 @@ const server = createServer(async (request, response) => {
 
 // Share the app's HTTP server for HMR so the WebSocket goes through the same proxied port as the page.
 if (!production) vite = await createViteServer({ server: { middlewareMode: true, hmr: { server } }, appType: "spa" });
+
+startJobs();
 
 server.listen(port, "0.0.0.0", () => {
   console.log(`Marketplace ${production ? "production" : "development"} server listening on port ${port}`);

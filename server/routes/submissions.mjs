@@ -1,7 +1,8 @@
 // 利用者からの新規送信：物件の掲載申請、問い合わせ、希望条件、報告。
 import { randomUUID } from "node:crypto";
 import { clientIp, readJson, sendJson } from "../http.mjs";
-import { allowRequest, issueCode } from "../security.mjs";
+import { allowRequest } from "../security.mjs";
+import { requireUser } from "../auth.mjs";
 import { changeStore } from "../store.mjs";
 import { adminProperty, cleanText, isEmail, propertyInput } from "../validation.mjs";
 
@@ -13,25 +14,31 @@ function allowSubmission(request, response) {
 }
 
 export const submissionRoutes = [
+  // 物件の掲載（会員登録・メール確認が必要。本人確認は不要）
   { method: "POST", path: "/api/properties", handler: async ({ request, response }) => {
     if (!allowSubmission(request, response)) return;
+    const user = requireUser(request, response, { emailVerified: true });
+    if (!user) return;
     const body = await readJson(request);
-    const property = propertyInput(body);
-    const editCode = await issueCode();
-    const record = { ...property, id: randomUUID(), status: "pending", isSample: false, editCode: "", editCodeSalt: editCode.salt, editCodeHash: editCode.hash, editCodeAlgorithm: editCode.algorithm, createdAt: new Date().toISOString(), views: 0 };
+    const property = propertyInput(body, {}, { hasAccount: true });
+    const now = new Date().toISOString();
+    const record = { ...property, id: randomUUID(), ownerUserId: user.id, status: "pending", isSample: false, editCode: "", createdAt: now, views: 0, reviewHistory: [{ at: now, action: "submitted", by: "owner", note: "" }] };
     await changeStore((next) => { next.properties.unshift(record); });
-    return sendJson(response, 201, { property: adminProperty(record), editCode: editCode.code });
+    return sendJson(response, 201, { property: adminProperty(record) });
   } },
 
+  // 運営者への問い合わせ（ログインが必要）
   { method: "POST", path: "/api/inquiries", handler: async ({ request, response }) => {
     if (!allowSubmission(request, response)) return;
+    const user = requireUser(request, response);
+    if (!user) return;
     const body = await readJson(request);
-    const email = cleanText(body.email, 254);
+    const email = cleanText(body.email, 254) || user.email;
     const phone = cleanText(body.phone, 60);
-    const name = cleanText(body.name, 120);
+    const name = cleanText(body.name, 120) || user.name || "会員";
     const message = cleanText(body.message, 4000);
     if (!name || (!email && !phone) || !message || (email && !isEmail(email))) return sendJson(response, 400, { error: "お名前・連絡先・お問い合わせ内容を確認してください。" });
-    const record = { id: randomUUID(), propertyId: cleanText(body.propertyId, 100), propertyTitle: cleanText(body.propertyTitle, 200), name, email, phone, message, status: "new", createdAt: new Date().toISOString(), kind: ["property", "wish-application", "general"].includes(body.kind) ? body.kind : "general" };
+    const record = { id: randomUUID(), userId: user.id, propertyId: cleanText(body.propertyId, 100), propertyTitle: cleanText(body.propertyTitle, 200), name, email, phone, message, status: "new", createdAt: new Date().toISOString(), kind: ["property", "wish-application", "general"].includes(body.kind) ? body.kind : "general" };
     await changeStore((next) => { next.inquiries.unshift(record); });
     return sendJson(response, 201, { inquiry: record });
   } },

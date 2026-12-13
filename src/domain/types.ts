@@ -3,7 +3,8 @@ import type { SELECTION_PRIORITY_LABELS } from "./constants";
 
 /** 取引条件の区分（仕様書 v0.1）：無償譲渡 / 有償譲渡（所有者が引取り費用などを負担）/ 格安売却 / 通常売却。 */
 export type Category = "free" | "owner-pays" | "bargain" | "paid-transfer";
-export type Status = "pending" | "public" | "hidden" | "withdrawn";
+/** 物件の状態（仕様書 v0.2 の 8-4）。expired=掲載休止中、revision=修正依頼中、closed=掲載終了、hidden=運営による掲載停止。 */
+export type Status = "pending" | "public" | "revision" | "expired" | "sold" | "closed" | "rejected" | "hidden" | "withdrawn";
 export type Availability = "open" | "paused" | "closed";
 export type SelectionPriority = keyof typeof SELECTION_PRIORITY_LABELS;
 
@@ -25,6 +26,18 @@ export type Property = {
   listingStage?: "provisional" | "full";
   /** いいね数（サーバーが数える。サンプルはこのブラウザー内だけ）。 */
   likes?: number;
+  /** 仕様書 v0.2 の詳細情報 */
+  description?: string; gas?: string; boundary?: string; leftovers?: string; registry?: string;
+  roofLeak?: string; termite?: string; rebuild?: string; inheritanceRegistration?: string; buildingState?: string;
+  /** 町名・番地など（非公開。掲載者本人と運営者だけに返る） */
+  detailAddress?: string;
+  /** 掲載者の認証バッジ（メール確認済み・本人確認済み・宅建業者確認済み） */
+  ownerBadges?: string[];
+  /** 掲載休止中・成約済みで、一覧用の最小限の情報だけのとき true */
+  summaryOnly?: boolean;
+  publishedAt?: string; expiresAt?: string; negotiating?: boolean;
+  /** マイページ用：運営者からの修正依頼などのメモ */
+  reviewNote?: string; reviewAction?: string;
 };
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };
@@ -38,14 +51,30 @@ export type Filters = {
   minBuiltYear: string; maxBuiltYear: string; postedWithin: string;
   /** Comma-separated allowlisted special-note tag ids; a listing must have every selected tag. */
   tags: string;
+  /** 仕様書 v0.2 の詳細検索：写真ありのみ（"1"）・駐車場あり（"1"）・建物の状態 */
+  hasPhoto: string; parking: string; buildingState: string;
 };
 
 /** トーク（掲載者と検討者のサイト内のやり取り。連絡先は開示しない）。 */
 export type ChatRole = "owner" | "requester";
 export type TalkStatus = "open" | "closed";
-export type ChatMessage = { id: string; sender: ChatRole; text: string; createdAt: string };
+export type ChatMessage = { id: string; sender: ChatRole; text: string; createdAt: string; attachments?: { id: string; name: string; type: string; size: number }[] };
 export type ChatSession = { token: string; expiresAt: number; role: ChatRole; propertyTitle: string; counterpartName: string; status: TalkStatus };
 /** 物件ページから始めたトーク（検討者側）。トークコードはこのブラウザーにだけ保存する。 */
 export type StartedTalk = ChatSession & { talkId: string; talkCode: string };
 /** 掲載者の一覧に出すトークの概要。 */
 export type TalkSummary = { id: string; propertyId: string; name: string; status: TalkStatus; createdAt: string; messageCount: number; lastMessageAt: string; lastSender: ChatRole | "" };
+
+/** ログイン中の会員（画面に返る情報だけ）。 */
+export type IdentityStatus = "none" | "pending" | "verified" | "rejected";
+export type Member = {
+  id: string; email: string; emailVerified: boolean; name: string; accountType: "general" | "company";
+  identityStatus: IdentityStatus;
+  company: { name: string; address: string; representative: string; licenseNumber: string; status: "pending" | "verified" | "rejected" } | null;
+  hasPassword: boolean; googleLinked: boolean; favorites: string[]; createdAt: string;
+};
+export type AuthState = { user: Member | null; googleEnabled: boolean; mailConfigured: boolean; devTools: boolean };
+export type Attachment = { id: string; name: string; type: string; size: number };
+/** 会員のトーク一覧の1件。 */
+export type MemberTalk = TalkSummary & { propertyTitle: string; unread: number; role: ChatRole; counterpartName: string; counterpartBadges: string[]; legacy: boolean };
+export type ReviewCheck = { level: "error" | "warn" | "info"; message: string };

@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
-import { CAT, LEGAL, SAMPLE_TEXT } from "../domain/constants";
+import { CAT, LEGAL, SAMPLE_TEXT, STATUS_LABELS } from "../domain/constants";
 import type { Availability, Category, Status } from "../domain/types";
 
 export function Link({ to, go, children, className = "" }: { to: string; go: (to: string) => void; children: ReactNode; className?: string }) {
@@ -32,7 +32,7 @@ export function CategoryTag({ category }: { category: Category }) { return <span
 export function SectionTitle({ kicker, title, text }: { kicker: string; title: string; text?: string }) { return <div className="section-title"><div className="kicker">{kicker}</div><h2>{title}</h2>{text && <p>{text}</p>}</div>; }
 export function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) { return <label className="field"><span className="field-label">{label}{required && <b>必須</b>}</span>{children}{hint && <small>{hint}</small>}</label>; }
 export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p>{children}</div>; }
-export function StatusBadge({ status }: { status: Status }) { const labels: Record<Status, string> = { pending: "確認待ち", public: "公開中", hidden: "非公開", withdrawn: "取下げ" }; return <span className={"status status-" + status}>{labels[status]}</span>; }
+export function StatusBadge({ status }: { status: Status }) { return <span className={"status status-" + status}>{STATUS_LABELS[status] ?? status}</span>; }
 export function AvailabilityBadge({ availability }: { availability?: Availability }) { const value = availability || "open"; const labels: Record<Availability, string> = { open: "問い合わせ受付中", paused: "受付一時停止", closed: "受付終了" }; return <span className={"availability-badge availability-" + value}>{labels[value]}</span>; }
 export function FormSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) { return <section className="form-section"><div className="form-section-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{children}</section>; }
 /** 閲覧数といいね数。 */

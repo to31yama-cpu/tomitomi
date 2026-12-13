@@ -5,16 +5,18 @@ import type { Inquiry, Property, Report } from "../domain/types";
 import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
 import { Cover, PropertyCard } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
+import { Badges } from "../components/LoginRequired";
+import type { Auth } from "../app/useAuth";
 import type { SavedTalk } from "../lib/storage";
 import { detailCards, mapLink } from "../domain/detailFields";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
 
-export function DetailPage({ property, go, properties, favorite, toggleFavorite, onReport, toast, savedTalks, setSavedTalks }: {
+export function DetailPage({ property, go, properties, favorite, toggleFavorite, onReport, toast, savedTalks, setSavedTalks, auth }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
   onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
   onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void;
-  savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void;
+  savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void; auth: Auth;
 }) {
   const [reportMessage, setReportMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -43,6 +45,8 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
     landArea: property.landArea ? property.landArea + "㎡" : "", buildingArea: property.buildingArea ? property.buildingArea + "㎡" : "",
     rights: property.rights, structure: property.structure, builtYear: property.builtYear ? (property.builtYear.endsWith("頃") ? property.builtYear : property.builtYear + "頃") : "",
     zoning: property.zoning, taxAmount: property.taxAmount, parking: property.parking, utilities: property.utilities, repairs: property.repairs,
+    buildingState: property.buildingState || "", gas: property.gas || "", boundary: property.boundary || "", leftovers: property.leftovers || "", roofLeak: property.roofLeak || "",
+    termite: property.termite || "", rebuild: property.rebuild || "", inheritanceRegistration: property.inheritanceRegistration || "", registry: property.registry || "",
     specialNotes: specialNoteLabels(noteTags).map((label) => label + "（要確認）").join("・"),
     selectionPriority: SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", preferredUse: property.preferredUse,
   };
@@ -50,7 +54,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={property.ownerBadges}/></div>
       <div className="detail-head-actions">
         <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
       </div>
@@ -76,7 +80,8 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         </section>
         <section className="detail-card">
           <h2>物件について</h2>
-          <p className="detail-description">{property.condition || "状態の詳細は掲載者へお問い合わせください。"}</p>
+          {property.description && <p className="detail-description">{property.description}</p>}
+          <p className="detail-description">{property.condition || "状態の詳細は掲載者へトークでお問い合わせください。"}</p>
           {property.notes && <p className="detail-description">{property.notes}</p>}
           {property.disclosure && <div className="extra-info"><Info label="告知事項" value={property.disclosure}/></div>}
         </section>
@@ -104,7 +109,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
       </div>
       <aside className="inquiry-card">
         <div className="inquiry-sticky">
-          <TalkStart property={property} accepting={acceptingInquiries} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
+          <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>
       </aside>

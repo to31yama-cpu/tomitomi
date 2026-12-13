@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ImageUploadField } from "../../components/ImageUploadField";
 import { Field } from "../../components/ui";
 import { validateDraftForSubmit } from "../../domain/listingDraft";
-import { ContactFields } from "./ContactFields";
 import { LocationFields } from "./LocationFields";
 import { PriceFields } from "./PriceFields";
 import { ErrorBox, PROPERTY_TYPES, Section, type DraftProps } from "./shared";
@@ -16,7 +15,7 @@ export function QuickForm({ draft, update, onUploadImage, onNext }: DraftProps &
     setError(""); onNext();
   };
   return <div className="form-card quick-form">
-    <Section title="3分で仮掲載" subtitle="必要なのは4項目だけ。写真や面積などは、掲載後に「掲載内容の管理」から追加できます。">
+    <Section title="3分で仮掲載" subtitle="必要なのは3項目だけ。写真や面積などは、掲載後にマイページから追加できます。">
       <ErrorBox message={error}/>
       <div className="form-grid">
         <Field label="物件種別" required>
@@ -24,7 +23,6 @@ export function QuickForm({ draft, update, onUploadImage, onNext }: DraftProps &
         </Field>
         <LocationFields draft={draft} update={update}/>
         <PriceFields draft={draft} update={update}/>
-        <ContactFields draft={draft} update={update}/>
         <div className="span-two"><Field label="写真（任意）" hint="なくても掲載できます。"><span/></Field><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage}/></div>
       </div>
     </Section>

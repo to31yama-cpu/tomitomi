@@ -18,9 +18,22 @@ export const allowedListingRoles = new Set(["owner", "authorized-agent", "busine
 export const allowedAvailability = new Set(["open", "paused", "closed"]);
 export const allowedSelectionPriorities = new Set(["reuse", "timing", "price", "other", "any"]);
 export const allowedInquiryStatus = new Set(["new", "in-progress", "closed"]);
-export const allowedPropertyStatus = ["pending", "public", "hidden", "withdrawn"];
+/** 物件の状態：審査待ち・掲載中・修正依頼中・掲載休止中（期限切れ）・成約済み・掲載終了・却下・掲載停止（運営）。 */
+export const allowedPropertyStatus = ["pending", "public", "revision", "expired", "sold", "closed", "rejected", "hidden", "withdrawn"];
 
 export const maxBodyBytes = 512 * 1024;
 export const maxImageBytes = 3 * 1024 * 1024;
 export const uploadedImagePattern = /^\/api\/uploads\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/;
 export const tokenLifetimeMs = 8 * 60 * 60 * 1000;
+
+// ---- 会員・メール（仕様書 v0.2） ----
+/** メール内のリンクに使うサイトのURL（例：https://iematch.example.jp）。 */
+export const appBaseUrl = (process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || "3000"}`).replace(/\/$/, "");
+/** メール送信（Resend の API）。未設定ならメールは送らず、運営画面の「送信メール」に保存する。 */
+export const mailConfig = { resendApiKey: process.env.RESEND_API_KEY?.trim() || "", from: process.env.MAIL_FROM?.trim() || "" };
+/** Google ログイン。両方設定したときだけ有効になる。 */
+export const googleConfig = { clientId: process.env.GOOGLE_CLIENT_ID?.trim() || "", clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || "" };
+export const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
+export const listingPeriodMs = 90 * 24 * 60 * 60 * 1000;
+export const maxAttachmentBytes = 10 * 1024 * 1024;
+export const attachmentsDirectory = path.join(path.dirname(dataFile), "attachments");

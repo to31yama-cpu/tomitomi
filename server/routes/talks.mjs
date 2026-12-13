@@ -1,22 +1,32 @@
-// 掲載者と検討者のトーク。連絡先は開示せず、やり取りはすべてサイト内のトークで行います。
-//   1. 検討者が物件ページから最初のメッセージを送るとトークが始まる（トークIDとトークコードを発行）
-//   2. 入室：掲載者は編集コード、検討者はトークコードで本人確認し、短時間だけ有効なトーク用トークンを受け取る
-//   3. 以降の読み込み・送信・終了はトークンで行う（コードを何度も送らない）
-// メッセージはデータファイルごと暗号化して保存されます。運営者画面には内容を表示しません。
+// 購入希望者と掲載者のトーク（仕様書 v0.2 の 12・13 章）。連絡先は開示せず、やり取りはサイト内で行う。
+//   - 会員のトーク：ログイン＋本人確認済みで最初のメッセージを送れる。返信も本人確認済みの会員だけ
+//   - 以前の方式（トークコード／編集コード）で始まったトークも、そのコードで引き続き開ける
+//   - 未読・既読、新着メール通知（同じトークは10分に1回まで）、メッセージの通報、ファイル添付
+// メッセージはデータファイルごと暗号化して保存する。運営者は、通報されたメッセージだけを確認できる。
 import { randomBytes, randomUUID } from "node:crypto";
-import { clientIp, readJson, sendJson } from "../http.mjs";
-import { allowOwnerEditAttempt, allowRequest, issueCode, recordOwnerEditFailure, verifyEditCode, verifyRequestCode } from "../security.mjs";
+import { createReadStream } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { appBaseUrl, attachmentsDirectory, maxAttachmentBytes } from "../config.mjs";
+import { clientIp, readBuffer, readJson, sendJson } from "../http.mjs";
+import { sendMail } from "../mailer.mjs";
+import { allowOwnerEditAttempt, allowRequest, recordOwnerEditFailure, verifyEditCode, verifyRequestCode } from "../security.mjs";
+import { badgesOf, currentUser, requireUser } from "../auth.mjs";
+import { attachmentType, scanAttachment } from "../attachments.mjs";
+import { stripImageMetadata } from "../imageMetadata.mjs";
 import { changeStore, currentStore } from "../store.mjs";
-import { cleanText } from "../validation.mjs";
+import { cleanText, effectiveStatus } from "../validation.mjs";
 
 const SESSION_LIFETIME_MS = 2 * 60 * 60 * 1000;
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_MESSAGES_PER_TALK = 1000;
-const sessions = new Map();
+const MAX_FILES_PER_MESSAGE = 5;
+const NOTIFY_INTERVAL_MS = 10 * 60 * 1000;
+const codeSessions = new Map();
 
 setInterval(() => {
   const now = Date.now();
-  for (const [token, session] of sessions) if (session.expiresAt <= now) sessions.delete(token);
+  for (const [token, session] of codeSessions) if (session.expiresAt <= now) codeSessions.delete(token);
 }, 10 * 60 * 1000).unref();
 
 const findTalk = (talkId) => {
@@ -26,66 +36,123 @@ const findTalk = (talkId) => {
   const property = store.properties.find((entry) => entry.id === talk.propertyId);
   return property ? { talk, property } : null;
 };
+const userById = (id) => id ? currentStore().users.find((user) => user.id === id && !user.deletedAt) : null;
 
-/** Authorization: Bearer のトーク用トークンを確認し、このトークの参加者なら役割（owner / requester）を返す。 */
-function sessionFor(request, talkId) {
+/**
+ * このトークでの自分の役割（owner / requester）。会員はログインで、以前の方式はコードで得た Bearer トークンで判定する。
+ * 返信できるのは本人確認済みの会員だけ（以前の方式のトークは従来どおり）。
+ */
+function participantOf(request, talk) {
   const authorization = request.headers.authorization || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  const session = sessions.get(token);
-  if (!session || session.expiresAt <= Date.now() || session.talkId !== talkId) return null;
-  return { ...session, token };
+  if (token) {
+    const session = codeSessions.get(token);
+    if (session && session.expiresAt > Date.now() && session.talkId === talk.id) return { role: session.role, user: null, legacy: true };
+    return null;
+  }
+  const user = currentUser(request);
+  if (!user) return null;
+  if (talk.requesterUserId === user.id) return { role: "requester", user, legacy: false };
+  if (talk.ownerUserId === user.id) return { role: "owner", user, legacy: false };
+  return null;
 }
 
-function openSession(talkId, role) {
-  const token = randomBytes(32).toString("base64url");
-  const expiresAt = Date.now() + SESSION_LIFETIME_MS;
-  sessions.set(token, { talkId, role, expiresAt });
-  return { token, expiresAt };
-}
+const messageView = (message) => ({ id: message.id, sender: message.sender, text: message.text, createdAt: message.createdAt, attachments: message.attachments || [] });
 
-const messageView = (message) => ({ id: message.id, sender: message.sender, text: message.text, createdAt: message.createdAt });
-
-/** 掲載者の一覧に出すトークの概要（相手の表示名と最新の動きだけ。連絡先は含めない）。 */
-export function talkSummary(talk, messages) {
+/** トークの概要（一覧用）。相手の表示名・バッジ・未読数。連絡先は含めない。 */
+export function talkSummary(talk, messages, role) {
+  const store = currentStore();
   const own = messages.filter((message) => message.talkId === talk.id);
   const last = own.at(-1);
-  return { id: talk.id, propertyId: talk.propertyId, name: talk.name, status: talk.status, createdAt: talk.createdAt, messageCount: own.length, lastMessageAt: last?.createdAt || talk.createdAt, lastSender: last?.sender || "" };
+  const readAt = role ? talk.lastRead?.[role] || "" : "";
+  const other = role === "owner" ? "requester" : "owner";
+  const property = store.properties.find((entry) => entry.id === talk.propertyId);
+  const counterpart = role === "owner" ? userById(talk.requesterUserId) : role === "requester" ? userById(talk.ownerUserId) : null;
+  return {
+    id: talk.id, propertyId: talk.propertyId, propertyTitle: property?.title || "", name: talk.name, status: talk.status, createdAt: talk.createdAt,
+    messageCount: own.length, lastMessageAt: last?.createdAt || talk.createdAt, lastSender: last?.sender || "",
+    unread: role ? own.filter((message) => message.sender === other && message.createdAt > readAt).length : 0,
+    role: role || "", counterpartName: role === "owner" ? talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
+    legacy: !talk.requesterUserId,
+  };
 }
 
-function cleanMessage(value) {
+function cleanMessage(value, allowEmpty = false) {
   const text = cleanText(value, MAX_MESSAGE_LENGTH + 1);
-  if (!text) return { error: "メッセージを入力してください。" };
+  if (!text && !allowEmpty) return { error: "メッセージを入力してください。" };
   if (text.length > MAX_MESSAGE_LENGTH) return { error: `メッセージは${MAX_MESSAGE_LENGTH}文字以内で入力してください。` };
   return { text };
 }
 
+/** 相手に新着メールを送る（同じトークへの通知は10分に1回まで）。本文は送らない。 */
+async function notifyCounterpart(talk, senderRole) {
+  const recipientId = senderRole === "requester" ? talk.ownerUserId : talk.requesterUserId;
+  const recipient = userById(recipientId);
+  if (!recipient?.emailVerified) return;
+  const key = senderRole === "requester" ? "owner" : "requester";
+  const last = talk.notifiedAt?.[key] ? Date.parse(talk.notifiedAt[key]) : 0;
+  if (Date.now() - last < NOTIFY_INTERVAL_MS) return;
+  await changeStore((next) => {
+    const target = next.talks.find((entry) => entry.id === talk.id);
+    target.notifiedAt = { ...(target.notifiedAt || {}), [key]: new Date().toISOString() };
+  });
+  const property = currentStore().properties.find((entry) => entry.id === talk.propertyId);
+  await sendMail({ to: recipient.email, subject: "【家マッチ】新しいメッセージが届きました", text: `「${property?.title || "物件"}」のトークに新しいメッセージが届きました。\nサイトにログインして確認してください。\n\n${appBaseUrl}/talks` });
+}
+
+async function addMessage(talkId, role, text, attachmentIds = []) {
+  return changeStore((next) => {
+    const talk = next.talks.find((entry) => entry.id === talkId);
+    if (!talk || talk.status !== "open") return { error: "このトークは終了しています。", status: 409 };
+    if (next.chatMessages.filter((entry) => entry.talkId === talkId).length >= MAX_MESSAGES_PER_TALK) return { error: "このトークのメッセージ数が上限に達しました。", status: 409 };
+    const files = attachmentIds.map((id) => next.attachments.find((file) => file.id === id && file.talkId === talkId && file.uploaderRole === role && !file.messageId)).filter(Boolean);
+    if (files.length !== attachmentIds.length) return { error: "添付ファイルを確認してください。", status: 400 };
+    const message = { id: randomUUID(), talkId, sender: role, text, createdAt: new Date().toISOString(), attachments: files.map((file) => ({ id: file.id, name: file.name, type: file.type, size: file.size })) };
+    for (const file of files) file.messageId = message.id;
+    next.chatMessages.push(message);
+    talk.lastRead = { ...(talk.lastRead || {}), [role]: message.createdAt };
+    return { message, talk };
+  });
+}
+
 export const talkRoutes = [
-  // トークを始める（検討者）
+  // トークを始める（ログイン＋本人確認済みの会員。自分の物件には送れない）
   { method: "POST", path: /^\/api\/properties\/([^/]+)\/talks$/, handler: async ({ request, response, params }) => {
     if (!allowRequest(`talk-start:${clientIp(request)}`, 10, 10 * 60 * 1000)) return sendJson(response, 429, { error: "送信回数が多すぎます。時間をおいて再度お試しください。" });
+    const user = requireUser(request, response, { emailVerified: true, identity: true });
+    if (!user) return;
     const propertyId = decodeURIComponent(params[1]);
-    const property = currentStore().properties.find((entry) => entry.id === propertyId && entry.status === "public");
-    if (!property) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    const property = currentStore().properties.find((entry) => entry.id === propertyId && effectiveStatus(entry) === "public");
+    if (!property) return sendJson(response, 404, { error: "物件が見つからないか、現在は問い合わせできません。" });
     if ((property.availability || "open") !== "open") return sendJson(response, 409, { error: "現在、この物件はトークを受け付けていません。" });
+    if (property.ownerUserId === user.id) return sendJson(response, 400, { error: "自分の物件にはメッセージを送れません。" });
+    const existing = currentStore().talks.find((talk) => talk.propertyId === propertyId && talk.requesterUserId === user.id && talk.status === "open");
+    if (existing) return sendJson(response, 409, { error: "この物件とのトークはすでにあります。", talkId: existing.id });
     const body = await readJson(request);
-    const name = cleanText(body.name, 40);
-    if (!name) return sendJson(response, 400, { error: "表示名を入力してください。" });
     const first = cleanMessage(body.message);
     if (first.error) return sendJson(response, 400, { error: first.error });
-    const code = await issueCode();
     const now = new Date().toISOString();
-    const talk = { id: randomUUID(), propertyId, name, status: "open", createdAt: now, closedAt: "", requestCodeSalt: code.salt, requestCodeHash: code.hash, requestCodeAlgorithm: code.algorithm };
-    const message = { id: randomUUID(), talkId: talk.id, sender: "requester", text: first.text, createdAt: now };
+    const talk = { id: randomUUID(), propertyId, name: user.name || "購入希望者", requesterUserId: user.id, ownerUserId: property.ownerUserId || "", status: "open", createdAt: now, closedAt: "", lastRead: { requester: now } };
     await changeStore((next) => {
-      next.talks = Array.isArray(next.talks) ? next.talks : [];
-      next.chatMessages = Array.isArray(next.chatMessages) ? next.chatMessages : [];
       next.talks.unshift(talk);
-      next.chatMessages.push(message);
+      next.chatMessages.push({ id: randomUUID(), talkId: talk.id, sender: "requester", text: first.text, createdAt: now, attachments: [] });
     });
-    return sendJson(response, 201, { talkId: talk.id, talkCode: code.code, ...openSession(talk.id, "requester"), propertyTitle: property.title || "", counterpartName: "掲載者", status: "open" });
+    await notifyCounterpart(talk, "requester");
+    return sendJson(response, 201, { talk: talkSummary(talk, currentStore().chatMessages, "requester") });
   } },
 
-  // 掲載者のトーク一覧
+  // 自分のトーク一覧（購入希望者として・掲載者として）
+  { method: "GET", path: "/api/me/talks", handler: ({ request, response }) => {
+    const user = requireUser(request, response);
+    if (!user) return;
+    const store = currentStore();
+    const talks = store.talks.filter((talk) => talk.requesterUserId === user.id || talk.ownerUserId === user.id)
+      .map((talk) => talkSummary(talk, store.chatMessages, talk.requesterUserId === user.id ? "requester" : "owner"))
+      .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+    return sendJson(response, 200, { talks, unread: talks.reduce((sum, talk) => sum + talk.unread, 0) });
+  } },
+
+  // 以前の方式：掲載者が編集コードでトーク一覧を見る
   { method: "POST", path: /^\/api\/properties\/([^/]+)\/talks\/list$/, handler: async ({ request, response, params }) => {
     const propertyId = decodeURIComponent(params[1]);
     if (!allowOwnerEditAttempt(request, response, propertyId)) return;
@@ -96,12 +163,12 @@ export const talkRoutes = [
       recordOwnerEditFailure(request, propertyId);
       return property ? sendJson(response, 403, { error: "編集コードが一致しません。" }) : sendJson(response, 404, { error: "物件が見つかりません。" });
     }
-    const talks = (store.talks || []).filter((entry) => entry.propertyId === propertyId).map((talk) => talkSummary(talk, store.chatMessages || []))
+    const talks = store.talks.filter((entry) => entry.propertyId === propertyId).map((talk) => talkSummary(talk, store.chatMessages, "owner"))
       .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
     return sendJson(response, 200, { talks });
   } },
 
-  // 入室（掲載者は編集コード、検討者はトークコード）
+  // 以前の方式の入室（掲載者は編集コード、購入希望者はトークコード）
   { method: "POST", path: /^\/api\/talks\/([^/]+)\/session$/, handler: async ({ request, response, params }) => {
     const talkId = decodeURIComponent(params[1]);
     const body = await readJson(request);
@@ -120,63 +187,122 @@ export const talkRoutes = [
       if (!allowed) return sendJson(response, 429, { error: "確認回数が多すぎます。15分後にもう一度お試しください。" });
       if (!found || !(await verifyRequestCode(found.talk, body.code))) return sendJson(response, 403, { error: "トークを開けません。トークIDとトークコードを確認してください。" });
     }
-    return sendJson(response, 200, {
-      ...openSession(talkId, role), role,
-      propertyTitle: found.property.title || "",
-      // 連絡先は開示しない。検討者には掲載者の名前も出さない。
-      counterpartName: role === "owner" ? found.talk.name : "掲載者",
-      status: found.talk.status,
-    });
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = Date.now() + SESSION_LIFETIME_MS;
+    codeSessions.set(token, { talkId, role, expiresAt });
+    return sendJson(response, 200, { token, expiresAt, role, propertyTitle: found.property.title || "", counterpartName: role === "owner" ? found.talk.name : "掲載者", status: found.talk.status });
   } },
 
-  { method: "GET", path: /^\/api\/talks\/([^/]+)\/messages$/, handler: ({ request, response, params, url }) => {
+  // メッセージを読む（読んだら既読にする）
+  { method: "GET", path: /^\/api\/talks\/([^/]+)\/messages$/, handler: async ({ request, response, params, url }) => {
     const talkId = decodeURIComponent(params[1]);
-    const session = sessionFor(request, talkId);
-    if (!session) return sendJson(response, 401, { error: "トークの有効期限が切れました。もう一度開いてください。" });
-    if (!allowRequest(`talk-read:${session.token}`, 400, 15 * 60 * 1000)) return sendJson(response, 429, { error: "読み込みが多すぎます。少し時間をおいてください。" });
     const found = findTalk(talkId);
-    if (!found) return sendJson(response, 404, { error: "このトークは見つかりません。" });
+    const me = found && participantOf(request, found.talk);
+    if (!me) return sendJson(response, 401, { error: "このトークを開く権限がありません。ログインし直してください。" });
+    if (!allowRequest(`talk-read:${me.user?.id || clientIp(request)}:${talkId}`, 400, 15 * 60 * 1000)) return sendJson(response, 429, { error: "読み込みが多すぎます。少し時間をおいてください。" });
     const after = url.searchParams.get("after") || "";
-    const messages = (currentStore().chatMessages || [])
-      .filter((message) => message.talkId === talkId && (!after || message.createdAt >= after))
-      .map(messageView);
-    return sendJson(response, 200, { messages, status: found.talk.status });
+    const all = currentStore().chatMessages.filter((message) => message.talkId === talkId);
+    const messages = all.filter((message) => !after || message.createdAt >= after).map(messageView);
+    const last = all.at(-1);
+    if (last && (found.talk.lastRead?.[me.role] || "") < last.createdAt) {
+      await changeStore((next) => { const talk = next.talks.find((entry) => entry.id === talkId); talk.lastRead = { ...(talk.lastRead || {}), [me.role]: last.createdAt }; });
+    }
+    const other = me.role === "owner" ? "requester" : "owner";
+    const counterpart = userById(me.role === "owner" ? found.talk.requesterUserId : found.talk.ownerUserId);
+    return sendJson(response, 200, {
+      messages, status: found.talk.status, role: me.role,
+      // 相手がどこまで読んだか（自分のメッセージの「既読」表示に使う）
+      counterpartReadAt: found.talk.lastRead?.[other] || "",
+      propertyTitle: found.property.title || "", counterpartName: me.role === "owner" ? found.talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
+      canSend: found.talk.status === "open" && (me.legacy || me.user?.identity?.status === "verified"),
+    });
   } },
 
   { method: "POST", path: /^\/api\/talks\/([^/]+)\/messages$/, handler: async ({ request, response, params }) => {
     const talkId = decodeURIComponent(params[1]);
-    const session = sessionFor(request, talkId);
-    if (!session) return sendJson(response, 401, { error: "トークの有効期限が切れました。もう一度開いてください。" });
-    if (!allowRequest(`talk-send:${session.token}`, 20, 60 * 1000)) return sendJson(response, 429, { error: "続けて送信しすぎています。1分ほど待ってから送ってください。" });
-    const body = await readJson(request, 16 * 1024);
-    const cleaned = cleanMessage(body.text);
-    if (cleaned.error) return sendJson(response, 400, { error: cleaned.error });
     const found = findTalk(talkId);
-    if (!found) return sendJson(response, 404, { error: "このトークは見つかりません。" });
-    if (found.talk.status !== "open") return sendJson(response, 409, { error: "このトークは終了しています。" });
-    const message = { id: randomUUID(), talkId, sender: session.role, text: cleaned.text, createdAt: new Date().toISOString() };
-    const saved = await changeStore((next) => {
-      next.chatMessages = Array.isArray(next.chatMessages) ? next.chatMessages : [];
-      if (next.chatMessages.filter((entry) => entry.talkId === talkId).length >= MAX_MESSAGES_PER_TALK) return null;
-      next.chatMessages.push(message);
-      return message;
-    });
-    if (!saved) return sendJson(response, 409, { error: "このトークのメッセージ数が上限に達しました。" });
-    return sendJson(response, 201, { message: messageView(saved) });
+    const me = found && participantOf(request, found.talk);
+    if (!me) return sendJson(response, 401, { error: "このトークに送信する権限がありません。ログインし直してください。" });
+    if (!me.legacy && me.user.identity?.status !== "verified") return sendJson(response, 403, { error: "返信するには本人確認が必要です。", code: "identity_required" });
+    if (!allowRequest(`talk-send:${me.user?.id || clientIp(request)}`, 20, 60 * 1000)) return sendJson(response, 429, { error: "続けて送信しすぎています。1分ほど待ってから送ってください。" });
+    const body = await readJson(request, 16 * 1024);
+    const attachmentIds = Array.isArray(body.attachmentIds) ? body.attachmentIds.filter((id) => typeof id === "string").slice(0, MAX_FILES_PER_MESSAGE + 1) : [];
+    if (attachmentIds.length > MAX_FILES_PER_MESSAGE) return sendJson(response, 400, { error: `添付は1回に${MAX_FILES_PER_MESSAGE}件までです。` });
+    if (attachmentIds.length && me.legacy) return sendJson(response, 403, { error: "ファイルの送受信は本人確認済みの会員だけが使えます。" });
+    const cleaned = cleanMessage(body.text, attachmentIds.length > 0);
+    if (cleaned.error) return sendJson(response, 400, { error: cleaned.error });
+    const result = await addMessage(talkId, me.role, cleaned.text, attachmentIds);
+    if (result.error) return sendJson(response, result.status, { error: result.error });
+    await notifyCounterpart(result.talk, me.role);
+    return sendJson(response, 201, { message: messageView(result.message) });
   } },
 
-  // トークを終了（どちらからでも）。終了後も読むことはできるが、送信はできない。
+  // ファイル添付（本人確認済みの会員だけ）。送信前にアップロードし、メッセージ送信時に ID を付ける
+  { method: "POST", path: /^\/api\/talks\/([^/]+)\/attachments$/, handler: async ({ request, response, params }) => {
+    const talkId = decodeURIComponent(params[1]);
+    const found = findTalk(talkId);
+    const me = found && participantOf(request, found.talk);
+    if (!me || me.legacy) return sendJson(response, 403, { error: "ファイルの送受信は本人確認済みの会員だけが使えます。" });
+    if (me.user.identity?.status !== "verified") return sendJson(response, 403, { error: "ファイルを送るには本人確認が必要です。", code: "identity_required" });
+    if (found.talk.status !== "open") return sendJson(response, 409, { error: "このトークは終了しています。" });
+    if (!allowRequest(`talk-file:${me.user.id}`, 30, 60 * 60 * 1000)) return sendJson(response, 429, { error: "添付が多すぎます。時間をおいてください。" });
+    const name = cleanText(decodeURIComponent(String(request.headers["x-file-name"] || "file")), 120).replace(/[\\/:*?"<>|]/g, "_") || "file";
+    const data = await readBuffer(request, maxAttachmentBytes);
+    if (!data.length) return sendJson(response, 400, { error: "ファイルが空です。" });
+    const type = attachmentType(name, data);
+    if (!type) return sendJson(response, 415, { error: "添付できるのは JPG・PNG・WebP・PDF・Excel・Word のファイルです。" });
+    if (!(await scanAttachment(data, type))) return sendJson(response, 422, { error: "このファイルは安全性を確認できなかったため添付できません。" });
+    const stored = type.image ? stripImageMetadata(data, type.extension) : data;
+    const id = randomUUID();
+    await mkdir(attachmentsDirectory, { recursive: true, mode: 0o700 });
+    await writeFile(path.join(attachmentsDirectory, id), stored, { flag: "wx", mode: 0o600 });
+    const record = { id, talkId, uploaderRole: me.role, uploaderUserId: me.user.id, name, type: type.mime, size: stored.length, createdAt: new Date().toISOString(), messageId: "" };
+    await changeStore((next) => { next.attachments.push(record); });
+    return sendJson(response, 201, { attachment: { id, name, type: record.type, size: record.size } });
+  } },
+
+  // 添付ファイルのダウンロード（このトークの参加者だけ）
+  { method: "GET", path: /^\/api\/talks\/([^/]+)\/attachments\/([0-9a-f-]{36})$/, handler: ({ request, response, params, url }) => {
+    const talkId = decodeURIComponent(params[1]);
+    const found = findTalk(talkId);
+    const me = found && participantOf(request, found.talk);
+    if (!me) return sendJson(response, 403, { error: "このファイルを開く権限がありません。" });
+    const file = currentStore().attachments.find((entry) => entry.id === params[2] && entry.talkId === talkId && entry.messageId);
+    if (!file) return sendJson(response, 404, { error: "ファイルが見つかりません。" });
+    const inline = url.searchParams.get("inline") === "1" && file.type.startsWith("image/");
+    response.writeHead(200, {
+      "Content-Type": file.type, "Content-Length": file.size, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox", "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+    });
+    createReadStream(path.join(attachmentsDirectory, file.id)).pipe(response);
+  } },
+
+  // メッセージの通報（運営者が通報されたメッセージだけを確認できる）
+  { method: "POST", path: /^\/api\/talks\/([^/]+)\/messages\/([^/]+)\/report$/, handler: async ({ request, response, params }) => {
+    const talkId = decodeURIComponent(params[1]);
+    const messageId = decodeURIComponent(params[2]);
+    const found = findTalk(talkId);
+    const me = found && participantOf(request, found.talk);
+    if (!me) return sendJson(response, 403, { error: "通報する権限がありません。" });
+    const message = currentStore().chatMessages.find((entry) => entry.id === messageId && entry.talkId === talkId);
+    if (!message || message.sender === me.role) return sendJson(response, 400, { error: "相手のメッセージだけを通報できます。" });
+    const body = await readJson(request);
+    const reason = cleanText(body.reason, 120) || "不適切なメッセージ";
+    await changeStore((next) => { next.reports.unshift({ id: randomUUID(), kind: "message", propertyId: found.property.id, talkId, messageId, reason, message: cleanText(body.message, 1000), reporterRole: me.role, createdAt: new Date().toISOString(), handled: false }); });
+    return sendJson(response, 201, { ok: true });
+  } },
+
+  // トークを終了（どちらからでも）。終了後も読むことはできる
   { method: "POST", path: /^\/api\/talks\/([^/]+)\/close$/, handler: async ({ request, response, params }) => {
     const talkId = decodeURIComponent(params[1]);
-    const session = sessionFor(request, talkId);
-    if (!session) return sendJson(response, 401, { error: "トークの有効期限が切れました。もう一度開いてください。" });
+    const found = findTalk(talkId);
+    const me = found && participantOf(request, found.talk);
+    if (!me) return sendJson(response, 401, { error: "このトークを操作する権限がありません。" });
     const updated = await changeStore((next) => {
-      const talk = (next.talks || []).find((entry) => entry.id === talkId);
-      if (!talk) return null;
+      const talk = next.talks.find((entry) => entry.id === talkId);
       if (talk.status === "open") { talk.status = "closed"; talk.closedAt = new Date().toISOString(); }
       return talk;
     });
-    if (!updated) return sendJson(response, 404, { error: "このトークは見つかりません。" });
     return sendJson(response, 200, { status: updated.status });
   } },
 ];

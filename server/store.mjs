@@ -5,7 +5,8 @@ import path from "node:path";
 import { dataFile, uploadedImagePattern, uploadsDirectory } from "./config.mjs";
 import { decryptText, encryptText } from "./encryption.mjs";
 
-const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], talks: [], chatMessages: [] });
+const COLLECTIONS = ["users", "sessions", "emailTokens", "outbox", "auditLog", "attachments"];
+const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], talks: [], chatMessages: [], ...Object.fromEntries(COLLECTIONS.map((key) => [key, []])) });
 
 /** 旧方式（連絡先開示の申請）の記録をトークに変換する。見送り済みは終了したトーク、それ以外は進行中のトークになる。連絡先は引き継がない。 */
 function talkFromContactRequest(record) {
@@ -23,6 +24,8 @@ async function loadStore() {
       version: 1, properties: parsed.properties, inquiries: parsed.inquiries, wishes: parsed.wishes, reports: parsed.reports,
       talks: Array.isArray(parsed.talks) ? parsed.talks : Array.isArray(parsed.contactRequests) ? parsed.contactRequests.map(talkFromContactRequest) : [],
       chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages.map(({ requestId, ...message }) => ({ talkId: message.talkId ?? requestId, ...message })) : [],
+      // 会員・ログイン・メール・操作履歴・添付ファイル（仕様書 v0.2 で追加）
+      ...Object.fromEntries(COLLECTIONS.map((key) => [key, Array.isArray(parsed[key]) ? parsed[key] : []])),
     };
   } catch (error) {
     if (error?.code === "ENOENT") return emptyStore();
