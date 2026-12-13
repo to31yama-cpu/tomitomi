@@ -23,7 +23,7 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
     if (step === 0) {
       if (!draft.municipality.trim()) return "市区町村を入力してください。";
       if (parsePriceText(draft.priceText) === null) return "希望価格を「100万円」「0円」のように入力してください。";
-      if (draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
+      if (parsePriceText(draft.priceText) === 0 && draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
       if (!draft.contactName.trim()) return "お名前・会社名を入力してください。";
       if (!draft.contactPhone.trim() && !draft.contactEmail.trim()) return "電話番号かメールアドレスを入力してください。";
       if (draft.contactEmail.trim() && !isEmail(draft.contactEmail.trim())) return "メールアドレスの形式を確認してください。";

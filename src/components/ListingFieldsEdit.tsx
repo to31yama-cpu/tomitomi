@@ -25,14 +25,15 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     images: Array.isArray(initial.images) ? initial.images : [],
     contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
   });
-  const suggestion = suggestDealCategory(parsePriceText(form.priceText), form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0);
+  const contributionEnabled = parsePriceText(form.priceText) === 0;
+  const suggestion = suggestDealCategory(parsePriceText(form.priceText), contributionEnabled && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0);
   const asDraft = normalizeDraft({ ...form });
   const toAdd = [...missingForPublic(asDraft), ...missingRecommended(asDraft)];
   const save = () => {
     if (!form.title.trim() || !form.municipality.trim()) { setError("タイトルと市町村を入力してください。"); return; }
     const price = parsePriceText(form.priceText);
     if (price === null) { setError("希望価格を「100万円」「0円」のように入力してください。"); return; }
-    const ownerContribution = form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0;
+    const ownerContribution = price === 0 && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0;
     if (ownerContribution === null) { setError("引取り費用などは「50万円」のように入力してください。"); return; }
     if (!form.contactPhone.trim() && !form.contactEmail.trim()) { setError("連絡先として電話番号かメールアドレスを入力してください。"); return; }
     if (form.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) { setError("メールアドレスの形式を確認してください。"); return; }
@@ -51,8 +52,8 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="タイトル" required><input maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
       <Field label="都道府県"><select value={form.prefecture} onChange={(e) => setForm({ ...form, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
       <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
-      <Field label="希望価格（売買価格）" required hint="例：0円、100万円、1,500万円"><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value })}/></Field>
-      <Field label="引取り費用・撤去費用など（所有者が負担・任意）"><input value={form.ownerContributionText} placeholder="例：50万円" onChange={(e) => setForm({ ...form, ownerContributionText: e.target.value })}/></Field>
+      <Field label="希望価格（売買価格）" required hint="例：0円、100万円、1,500万円"><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value, ...(parsePriceText(e.target.value) === 0 ? {} : { ownerContributionText: "" }) })}/></Field>
+      <Field label="引取り費用・撤去費用など（所有者が負担・任意）" hint={contributionEnabled ? undefined : "売却価格が0円のときだけ入力できます。"}><input value={contributionEnabled ? form.ownerContributionText : ""} disabled={!contributionEnabled} placeholder={contributionEnabled ? "例：50万円" : "売却価格が0円のときに入力"} onChange={(e) => setForm({ ...form, ownerContributionText: e.target.value })}/></Field>
       <Field label="掲載する区分" hint={suggestion ? `判定（補助）：${suggestion.kind}` : "希望価格を入力すると判定します。"}>
         <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}（{CATEGORY_HINTS[value]}）{suggestion?.category === value ? "　← 判定" : ""}</option>)}</select>
       </Field>

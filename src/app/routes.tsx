@@ -32,7 +32,7 @@ export function renderRoute({ path, search, go, toast, m, detail }: RouteContext
   if (path.startsWith("/properties/")) return detail
     ? <DetailPage property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
-  if (path === "/submit") return <SubmitPage go={go} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;
+  if (path === "/submit") return <SubmitPage go={go} search={search} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path.startsWith("/manage/")) return <ManagePage id={decodeURIComponent(path.slice("/manage/".length))} properties={properties} updateProperty={m.updateProperty} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path === "/talks") return <TalksPage go={go} properties={properties} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>;
   if (path === "/favorites") return <FavoritesPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} searches={m.savedSearches} setSearches={m.setSavedSearches} recent={m.recent} skipped={m.skipped} setSkipped={m.setSkipped}/>;

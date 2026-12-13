@@ -46,7 +46,8 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   }
   // 旧フォームは数値の price / ownerContribution と区分 category を持っていた
   const legacyTakeover = s.category === "paid-takeover";
-  if (!s.priceText && typeof s.price === "number" && (s.price > 0 || s.category === "free")) draft.priceText = formatYen(legacyTakeover ? 0 : s.price);
+  // 旧フォームは初期値が「0円譲渡・0円」だったので、0円は入力済みとみなさず空欄から始める
+  if (!s.priceText && typeof s.price === "number" && s.price > 0 && !legacyTakeover) draft.priceText = formatYen(s.price);
   if (!s.ownerContributionText && typeof s.ownerContribution === "number" && s.ownerContribution > 0) draft.ownerContributionText = formatYen(s.ownerContribution);
   if (legacyTakeover && typeof s.price === "number" && !s.ownerContribution) draft.ownerContributionText = formatYen(s.price);
   const category = legacyTakeover ? "owner-pays" : str(s.category);
@@ -60,7 +61,9 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
 }
 
 export const priceOf = (draft: ListingDraft) => parsePriceText(draft.priceText);
-export const contributionOf = (draft: ListingDraft) => draft.ownerContributionText.trim() ? parsePriceText(draft.ownerContributionText) : 0;
+/** 売却価格が0円のときだけ引取り費用を入力できる。0円以外なら引取り費用はないものとして扱う。 */
+export const canEnterContribution = (draft: ListingDraft) => priceOf(draft) === 0;
+export const contributionOf = (draft: ListingDraft) => canEnterContribution(draft) && draft.ownerContributionText.trim() ? parsePriceText(draft.ownerContributionText) : 0;
 export const dealSuggestionOf = (draft: ListingDraft) => suggestDealCategory(priceOf(draft), contributionOf(draft));
 /** 掲載者が選んだ区分、未選択なら補助判定の区分。 */
 export const categoryOf = (draft: ListingDraft): Category | "" => draft.category || dealSuggestionOf(draft)?.category || "";
@@ -94,7 +97,7 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
   if (!draft.municipality.trim()) return "物件の市区町村を入力してください。";
   if (!draft.propertyType) return "物件種別を選んでください。";
   if (priceOf(draft) === null) return "希望価格を「100万円」「0円」のように入力してください。";
-  if (draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
+  if (canEnterContribution(draft) && draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
   if (!draft.contactName.trim()) return "掲載者のお名前・会社名を入力してください。";
   if (!draft.contactPhone.trim() && !draft.contactEmail.trim()) return "連絡先として電話番号かメールアドレスを入力してください。";
   if (draft.contactEmail.trim() && !isEmail(draft.contactEmail.trim())) return "メールアドレスの形式を確認してください。";
@@ -127,7 +130,7 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "所在地", value: (d) => `${d.prefecture}${d.municipality}` },
   { label: "物件種別", value: (d) => d.propertyType },
   { label: "希望価格", value: (d) => { const p = priceOf(d); return p === null ? d.priceText || "未入力" : formatYen(p); } },
-  { label: "引取り費用など（所有者負担）", value: (d) => { const c = contributionOf(d); return c ? formatYen(c) : "なし"; } },
+  { label: "引取り費用など（所有者負担）", value: (d) => { if (!canEnterContribution(d)) return ""; const c = contributionOf(d); return c ? formatYen(c) : "なし"; } },
   { label: "掲載者の立場", value: (d) => listingRoleLabel(d.listingRole) },
   { label: "間取り", value: (d) => d.floorPlan }, { label: "構造", value: (d) => d.structure }, { label: "築年", value: (d) => d.builtYear },
   { label: "建物面積（㎡）", value: (d) => d.buildingArea }, { label: "土地面積（㎡）", value: (d) => d.landArea },

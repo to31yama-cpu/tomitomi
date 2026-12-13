@@ -92,10 +92,11 @@ export function propertyInput(input, existing = {}) {
   const category = legacyTakeover ? "owner-pays" : rawCategory;
   const listingRole = cleanText(source.listingRole ?? existing.listingRole ?? "owner", 30);
   const price = zeroPriceCategories.has(category) ? 0 : Number(source.price ?? existing.price);
-  // 引取り・撤去費用（所有者負担）は売買価格とは別に、どの区分でも持てる
-  const ownerContribution = legacyTakeover
+  // 引取り・撤去費用（所有者負担）は売買価格とは別の項目。売却価格が0円のときだけ持てる
+  const requestedContribution = legacyTakeover
     ? Number(source.ownerContribution ?? source.price ?? existing.ownerContribution ?? existing.price)
     : Number(source.ownerContribution ?? existing.ownerContribution ?? 0);
+  const ownerContribution = price === 0 ? requestedContribution : 0;
   const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
   if (!allowedCategories.has(category)) throw httpError("掲載区分を選択してください。", 400);
   if (!allowedListingRoles.has(listingRole)) throw httpError("掲載者の立場を選択してください。", 400);

@@ -14,18 +14,35 @@ import { StandardForm } from "./StandardForm";
 import { SubmitDone } from "./SubmitDone";
 
 type Stage = "poster" | "method" | "input" | "confirm";
+const STAGES: Stage[] = ["poster", "method", "input", "confirm"];
 const FLOW = ["掲載者", "入力方法", "入力", "内容確認", "審査・公開"];
 const FLOW_INDEX: Record<Stage, number> = { poster: 0, method: 1, input: 2, confirm: 3 };
 
-export function SubmitPage({ go, onSubmit, onUploadImage, toast }: { go: (to: string) => void; onSubmit: (value: Record<string, unknown>) => Promise<AddPropertyResult>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
+/**
+ * 今いる段階は URL（/submit?step=method など）で持つ。ブラウザーの「戻る」で前の段階に戻れ、
+ * 再読み込みしても同じ段階が開く。まだ選んでいない項目がある段階には進めない。
+ */
+function resolveStage(search: string, draft: ListingDraft): Stage {
+  const requested = new URLSearchParams(search).get("step") as Stage | null;
+  const furthest: Stage = !draft.posterType ? "poster" : !draft.entryMethod ? "method" : "input";
+  if (!requested || !STAGES.includes(requested)) return furthest;
+  return FLOW_INDEX[requested] <= Math.max(FLOW_INDEX[furthest], draft.entryMethod ? FLOW_INDEX.confirm : 0) ? requested : furthest;
+}
+
+export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go: (to: string) => void; search: string; onSubmit: (value: Record<string, unknown>) => Promise<AddPropertyResult>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const [draft, setDraft] = useState<ListingDraft>(() => normalizeDraft(loadDraft()));
-  const [stage, setStage] = useState<Stage>(() => draft.posterType ? (draft.entryMethod ? "input" : "method") : "poster");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ result: AddPropertyResult; provisional: boolean } | null>(null);
 
   useEffect(() => { if (!done) saveDraft(draft); }, [draft, done]);
   const update = (patch: Partial<ListingDraft>) => setDraft((current) => ({ ...current, ...patch }));
-  const moveTo = (next: Stage) => { setStage(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const stage = resolveStage(search, draft);
+  const moveTo = (next: Stage) => go(`/submit?step=${next}`);
+  // /submit を開いたときは、いまの段階を URL に書き込んでおく（「戻る」でこの段階に戻れるように）
+  useEffect(() => {
+    if (!new URLSearchParams(search).has("step")) window.history.replaceState(window.history.state, "", `/submit?step=${stage}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const pickPoster = (posterType: PosterType) => {
     update({ posterType, listingRole: posterType === "company" ? "business" : draft.listingRole === "business" ? "owner" : draft.listingRole, entryMethod: posterType === "company" ? "form" : draft.entryMethod });
@@ -43,7 +60,7 @@ export function SubmitPage({ go, onSubmit, onUploadImage, toast }: { go: (to: st
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally { setSubmitting(false); }
   };
-  const startOver = () => { setDraft({ ...EMPTY_DRAFT }); setDone(null); setStage("poster"); };
+  const startOver = () => { setDraft({ ...EMPTY_DRAFT }); setDone(null); moveTo("poster"); };
 
   const flowIndex = done ? 4 : FLOW_INDEX[stage];
   const formProps = { draft, update, onUploadImage, onNext: () => moveTo("confirm") };
@@ -51,7 +68,13 @@ export function SubmitPage({ go, onSubmit, onUploadImage, toast }: { go: (to: st
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を掲載する" }]} />
     <PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="3つの入力方法から選べます。写真なしでも掲載でき、運営者が内容を確認してから公開します。"/>
-    <ol className="submit-flow" aria-label="掲載の流れ">{FLOW.map((label, i) => <li key={label} className={i === flowIndex ? "is-current" : i < flowIndex ? "is-done" : ""}>{label}</li>)}</ol>
+    <ol className="submit-flow" aria-label="掲載の流れ">{FLOW.map((label, i) => {
+      const target = STAGES[i];
+      const canGoBack = !done && target !== undefined && i < flowIndex;
+      return <li key={label} className={i === flowIndex ? "is-current" : i < flowIndex ? "is-done" : ""} aria-current={i === flowIndex ? "step" : undefined}>
+        {canGoBack ? <button type="button" onClick={() => moveTo(target)} title={`「${label}」に戻る`}>{label}</button> : label}
+      </li>;
+    })}</ol>
     {done ? <SubmitDone done={done.result} provisional={done.provisional} onNew={startOver}/>
       : stage === "poster" ? <PosterChooser selected={draft.posterType} onPick={pickPoster}/>
       : stage === "method" && draft.posterType ? <MethodChooser posterType={draft.posterType} selected={draft.entryMethod} onPick={pickMethod} onBack={() => moveTo("poster")}/>
@@ -59,7 +82,7 @@ export function SubmitPage({ go, onSubmit, onUploadImage, toast }: { go: (to: st
       : <>
         <div className="submit-toolbar">
           <MethodTabs posterType={draft.posterType || "general"} current={draft.entryMethod || "form"} onPick={(entryMethod) => update({ entryMethod })}/>
-          <button type="button" className="text-link" onClick={() => moveTo("method")}>入力方法を選び直す</button>
+          <button type="button" className="button button-outline button-small" onClick={() => moveTo("method")}>← 入力方法の選択に戻る</button>
         </div>
         {draft.entryMethod === "quick" ? <QuickForm {...formProps}/>
           : draft.entryMethod === "chat" ? <ConversationForm {...formProps}/>

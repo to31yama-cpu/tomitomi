@@ -17,6 +17,8 @@ type Question = {
   check?: (value: string, draft: ListingDraft) => string;
   /** 回答として吹き出しに表示する文字。 */
   show?: (draft: ListingDraft) => string;
+  /** この質問をする条件（省略時は常に聞く）。 */
+  when?: (draft: ListingDraft) => boolean;
 };
 
 const QUESTIONS: Question[] = [
@@ -24,7 +26,7 @@ const QUESTIONS: Question[] = [
   { key: "prefecture", kind: "choice", ask: () => "物件がある都道府県を教えてください。", choices: (d) => [d.prefecture, ...PREFECTURES.filter((p) => p !== d.prefecture)].slice(0, 8), placeholder: "その他の都道府県を入力（例：栃木県）", check: (v) => PREFECTURES.includes(v.trim()) ? "" : "都道府県名を「栃木県」のように入力してください。" },
   { key: "municipality", kind: "text", ask: (d) => `${d.prefecture}のどの市区町村ですか？`, placeholder: "例：笠間市", check: (v) => v.trim() ? "" : "市区町村を入力してください。" },
   { key: "priceText", kind: "text", ask: () => "いくらで売りたいですか？ 0円で譲りたい場合は「0円」と答えてください。", choices: () => PRICE_EXAMPLES, placeholder: "例：100万円", check: (v) => parsePriceText(v) === null ? "「100万円」「0円」のように金額で教えてください。" : "", show: (d) => { const p = parsePriceText(d.priceText); return p === null ? d.priceText : formatYen(p); } },
-  { key: "ownerContributionText", kind: "text", optional: true, ask: () => "引取り費用や撤去費用など、所有者側が負担する予定の費用はありますか？（なければ「スキップ」）", placeholder: "例：50万円", check: (v) => v.trim() && parsePriceText(v) === null ? "「50万円」のように金額で教えてください。" : "" },
+  { key: "ownerContributionText", kind: "text", optional: true, when: (d) => parsePriceText(d.priceText) === 0, ask: () => "0円で譲る代わりに、引取り費用や撤去費用など所有者側が負担する予定の費用はありますか？（なければ「スキップ」）", placeholder: "例：50万円", check: (v) => v.trim() && parsePriceText(v) === null ? "「50万円」のように金額で教えてください。" : "" },
   { key: "images", kind: "photos", optional: true, ask: () => "写真はありますか？ 外観や室内の写真があると見つけてもらいやすくなります。なくても大丈夫です。", show: (d) => d.images.length ? `写真${d.images.length}枚` : "" },
   { key: "landArea", kind: "text", optional: true, ask: () => "土地の広さ（㎡）は分かりますか？", placeholder: "例：320", check: (v) => v.trim() && !/^\d+(\.\d+)?$/.test(v.normalize("NFKC").trim()) ? "数字で入力してください（例：320）。" : "" },
   { key: "buildingArea", kind: "text", optional: true, ask: () => "建物の広さ（㎡）は分かりますか？", placeholder: "例：86", check: (v) => v.trim() && !/^\d+(\.\d+)?$/.test(v.normalize("NFKC").trim()) ? "数字で入力してください（例：86）。" : "" },
@@ -57,8 +59,9 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const listRef = useRef<HTMLOListElement | null>(null);
-  const current = editing ? QUESTIONS.find((q) => q.key === editing) ?? null : QUESTIONS.find((q) => !answeredKeys.has(q.key)) ?? null;
-  const answered = QUESTIONS.filter((q) => answeredKeys.has(q.key) && q.key !== current?.key);
+  const asked = QUESTIONS.filter((q) => !q.when || q.when(draft));
+  const current = editing ? asked.find((q) => q.key === editing) ?? null : asked.find((q) => !answeredKeys.has(q.key)) ?? null;
+  const answered = asked.filter((q) => answeredKeys.has(q.key) && q.key !== current?.key);
   const markAnswered = (key: string) => setAnsweredKeys((all) => new Set(all).add(key));
 
   useEffect(() => { setValue(current && current.kind !== "photos" ? String(draft[current.key] ?? "") : ""); setError(""); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [current?.key]);
@@ -73,6 +76,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
     if (current.kind !== "photos") {
       const patch = { [current.key]: text } as Partial<ListingDraft>;
       if (current.key === "priceText" || current.key === "ownerContributionText") patch.category = "";
+      if (current.key === "priceText" && parsePriceText(text) !== 0) patch.ownerContributionText = "";
       update(patch);
     }
     markAnswered(current.key);
