@@ -1,0 +1,60 @@
+/* 物件掲載：掲載者・入力方法の選択、3つの入力方法、内容確認 */
+.submit-flow { display: flex; gap: 6px; padding: 0; margin: 6px 0 4px; list-style: none; overflow-x: auto; }
+.submit-flow li { flex: 1; min-width: 64px; padding: 8px 6px; border-radius: 999px; background: #f3e9dc; color: #9b8f83; font-size: 10px; font-weight: 700; text-align: center; white-space: nowrap; }
+.submit-flow li.is-done { background: #e6f2e2; color: #3d5f42; }
+.submit-flow li.is-current { background: #e87556; color: #fff; box-shadow: 0 6px 16px rgba(232,117,86,.3); }
+
+.submit-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.submit-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; border: 1px solid #efdfd1; border-radius: 16px; background: #fffdf9; text-align: left; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.submit-choice:hover:not(:disabled) { transform: translateY(-2px); border-color: #e87556; box-shadow: 0 10px 24px rgba(232,117,86,.15); }
+.submit-choice.is-selected { border-color: #e87556; box-shadow: 0 0 0 2px rgba(232,117,86,.25); }
+.submit-choice.is-disabled { opacity: .55; cursor: not-allowed; }
+.submit-choice-icon { font-size: 26px; line-height: 1; }
+.submit-choice b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.submit-choice b em { padding: 2px 8px; border-radius: 999px; background: #fdf0e4; color: #c05f3c; font-size: 10px; font-style: normal; }
+.submit-choice > span:last-child { color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+.submit-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.method-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.method-tabs button { padding: 8px 14px; border: 1px solid #efdfd1; border-radius: 999px; background: #fffdf9; font-size: 12px; font-weight: 700; }
+.method-tabs button.is-current { border-color: #e87556; background: #e87556; color: #fff; }
+.method-tabs small { color: var(--muted); font-size: 10px; }
+
+.price-chips, .choice-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.price-chips button, .choice-chips button { padding: 6px 12px; border: 1px solid #efdfd1; border-radius: 999px; background: #fff; font-size: 11px; }
+.choice-chips button.is-selected { border-color: #e87556; background: #e87556; color: #fff; }
+.price-reading { grid-column: 1 / -1; margin: -4px 0 4px; padding: 10px 12px; border-radius: 12px; background: #f2f8ef; color: #3d5f42; font-size: 11px; line-height: 1.7; }
+.price-reading.is-error { background: #fff1ee; color: #934a3a; }
+
+.convo-messages { max-height: 460px; min-height: 220px; }
+.convo-pair { display: flex; flex-direction: column; gap: 8px; }
+.convo-pair .chat-message.is-mine { display: flex; flex-direction: column; align-items: flex-end; }
+.convo-edit { margin-top: 2px; font-size: 10px; }
+.convo-answer { display: flex; flex-direction: column; gap: 8px; }
+.convo-answer .chat-form input { flex: 1; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.convo-skip { align-self: flex-start; }
+.convo-actions { display: flex; justify-content: flex-end; }
+
+.deal-suggestion { display: flex; flex-direction: column; gap: 4px; padding: 16px; margin-bottom: 14px; border: 1px solid #cfe0cb; border-radius: 16px; background: #f2f8ef; }
+.deal-suggestion > small { color: var(--muted); font-size: 10px; font-weight: 700; }
+.deal-suggestion > b { font-size: 16px; }
+.deal-suggestion > p { margin: 0 0 6px; font-size: 11px; line-height: 1.7; }
+.missing-box { padding: 14px 16px; margin-bottom: 14px; border: 1px solid #f0ded0; border-radius: 16px; background: #fffaf5; font-size: 11px; line-height: 1.8; }
+.missing-box p { margin: 4px 0 0; }
+.missing-box ul { margin: 6px 0 0; padding-left: 18px; }
+.missing-box.is-blocking { border-color: #f1c7bb; background: #fff1ee; color: #934a3a; }
+
+.confirm-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 4px 0 16px; }
+.confirm-list > div { display: grid; grid-template-columns: 9em 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #efe6da; font-size: 12px; line-height: 1.6; }
+.confirm-list small { color: var(--muted); font-size: 10px; }
+.confirm-list b { font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.status-provisional { background: #fdf0e4; color: #c05f3c; }
+
+@media (max-width: 760px) {
+  .submit-choices { grid-template-columns: 1fr; }
+  .confirm-list { grid-template-columns: 1fr; }
+  .confirm-list > div { grid-template-columns: 7.5em 1fr; }
+  .submit-flow li { font-size: 9px; }
+  .convo-messages { max-height: 380px; }
+}

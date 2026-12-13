@@ -197,7 +197,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
     {tab === "properties" && <section className="admin-panel">
       <div className="admin-panel-head"><h2>掲載物件の審査・管理</h2><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">すべて</option><option value="pending">確認待ち</option><option value="public">公開中</option><option value="hidden">非公開</option><option value="withdrawn">取下げ</option></select></div>
       <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row"><Cover property={property}/><div className="admin-row-main">
-        <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/><AvailabilityBadge availability={property.availability}/></div>
+        <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional" title="本公開に必要な項目（建物・土地の状態、面積など）が不足しています">仮掲載・情報不足</span>}<AvailabilityBadge availability={property.availability}/></div>
         <span>{property.prefecture} {property.municipality} · {CAT[property.category]} · {money(property.price)}{property.ownerContribution > 0 ? ` · 所有者負担 ${money(property.ownerContribution)}` : ""}</span>
         <small>{property.isSample ? "架空サンプル" : "掲載者 " + property.contactName} · {new Date(property.createdAt).toLocaleDateString("ja-JP")} · 閲覧 {property.views}</small>
         <div className="admin-actions">

@@ -5,7 +5,7 @@ import type { Marketplace } from "./useMarketplace";
 import { HomePage } from "../pages/HomePage";
 import { ListingsPage } from "../pages/ListingsPage";
 import { DetailPage } from "../pages/DetailPage";
-import { SubmitPage } from "../pages/SubmitPage";
+import { SubmitPage } from "../pages/submit/SubmitPage";
 import { WishPage, WishApplicationPage } from "../pages/WishPages";
 import { ContactPage } from "../pages/ContactPage";
 import { ComparePage } from "../pages/ComparePage";

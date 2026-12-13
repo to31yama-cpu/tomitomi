@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { ImageUploadField } from "../../components/ImageUploadField";
+import { SpecialNoteTagPicker } from "../../components/SpecialNoteTags";
+import { Field } from "../../components/ui";
+import { SELECTION_PRIORITY_LABELS } from "../../domain/constants";
+import { isAllowedImageReference } from "../../domain/images";
+import { isEmail, titleOf } from "../../domain/listingDraft";
+import { parsePriceText } from "../../domain/price";
+import { normalizeSpecialNoteTags } from "../../domain/specialNotes";
+import { ContactFields } from "./ContactFields";
+import { LocationFields } from "./LocationFields";
+import { PriceFields } from "./PriceFields";
+import { ErrorBox, OCCUPANCY_OPTIONS, PROPERTY_TYPES, Section, type DraftProps } from "./shared";
+
+const STEP_LABELS = ["基本情報", "物件情報", "条件・写真"];
+
+/** A：通常入力。一般的な不動産サイトと同じ、項目を並べたフォーム（3段階）。 */
+export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft }: DraftProps & { onUploadImage: (file: File) => Promise<string>; onNext: () => void; onSaveDraft: () => void }) {
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState("");
+
+  const validate = (): string => {
+    if (step === 0) {
+      if (!draft.municipality.trim()) return "市区町村を入力してください。";
+      if (parsePriceText(draft.priceText) === null) return "希望価格を「100万円」「0円」のように入力してください。";
+      if (draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
+      if (!draft.contactName.trim()) return "お名前・会社名を入力してください。";
+      if (!draft.contactPhone.trim() && !draft.contactEmail.trim()) return "電話番号かメールアドレスを入力してください。";
+      if (draft.contactEmail.trim() && !isEmail(draft.contactEmail.trim())) return "メールアドレスの形式を確認してください。";
+    }
+    if (step === 2) {
+      const images = draft.images.map((x) => x.trim()).filter(Boolean);
+      if (images.length > 6) return "写真は6枚まで登録できます。";
+      if (images.some((src) => !isAllowedImageReference(src))) return "写真URLはhttps://から始まるURLか、アップロード済みの画像を指定してください。";
+    }
+    return "";
+  };
+  const next = () => {
+    const err = validate();
+    if (err) { setError(err); return; }
+    setError("");
+    if (step < 2) { setStep(step + 1); window.scrollTo({ top: 0, behavior: "smooth" }); } else onNext();
+  };
+
+  return <div className="wizard">
+    <div className="wizard-steps">{STEP_LABELS.map((label, i) => <div key={label} className={"wizard-step" + (i === step ? " is-current" : i < step ? " is-done" : "")}><span>{i + 1}</span>{label}</div>)}</div>
+    <ErrorBox message={error}/>
+    <div className="form-card">
+      {step === 0 && <Section title="基本情報" subtitle="必須は「所在地・物件種別・希望価格・連絡先」だけです。">
+        <div className="form-grid">
+          {draft.posterType !== "company" && <Field label="掲載者の立場" required hint="掲載代行の場合は、所有者に掲載と問い合わせ取次ぎの許可を得てください。"><select value={draft.listingRole} onChange={(e) => update({ listingRole: e.target.value })}><option value="owner">所有者本人・相続人</option><option value="authorized-agent">所有者の許可を得た掲載代行</option></select></Field>}
+          <Field label="物件種別" required><select value={draft.propertyType} onChange={(e) => update({ propertyType: e.target.value })}>{PROPERTY_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
+          <LocationFields draft={draft} update={update}/>
+          <PriceFields draft={draft} update={update}/>
+          <ContactFields draft={draft} update={update}/>
+        </div>
+      </Section>}
+      {step === 1 && <Section title="物件情報" subtitle="分かる範囲で入力してください。あとから追加・修正できます。">
+        <div className="form-grid">
+          <Field label="タイトル" hint={`未入力なら「${titleOf({ ...draft, title: "" })}」になります。`}><input maxLength={120} value={draft.title} onChange={(e) => update({ title: e.target.value })} placeholder="例：庭付き平屋、駅まで徒歩圏"/></Field>
+          <Field label="間取り"><input value={draft.floorPlan} onChange={(e) => update({ floorPlan: e.target.value })} placeholder="例：4DK"/></Field>
+          <Field label="構造"><input value={draft.structure} onChange={(e) => update({ structure: e.target.value })} placeholder="例：木造2階建て"/></Field>
+          <Field label="築年月"><input value={draft.builtYear} onChange={(e) => update({ builtYear: e.target.value })} placeholder="例：1980年4月、昭和55年頃"/></Field>
+          <Field label="建物面積（㎡）"><input type="number" min="0" value={draft.buildingArea} onChange={(e) => update({ buildingArea: e.target.value })}/></Field>
+          <Field label="土地面積（㎡）"><input type="number" min="0" value={draft.landArea} onChange={(e) => update({ landArea: e.target.value })}/></Field>
+          <Field label="現況"><select value={draft.occupancy} onChange={(e) => update({ occupancy: e.target.value })}>{OCCUPANCY_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>
+          <div className="span-two"><Field label="建物・土地の状態"><textarea rows={4} value={draft.condition} onChange={(e) => update({ condition: e.target.value })} placeholder="傷み、残置物、利用状況など。未確認事項も明記してください。"/></Field></div>
+        </div>
+      </Section>}
+      {step === 2 && <Section title="条件・写真" subtitle="写真なしでも掲載できます。重視する条件は掲載者本人の希望として表示され、運営者が相手選びや交渉を行うものではありません。">
+        <div className="form-grid">
+          <div className="span-two"><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage}/></div>
+          <Field label="問い合わせ受付状況"><select value={draft.availability} onChange={(e) => update({ availability: e.target.value })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
+          <Field label="引渡し"><select value={draft.handover} onChange={(e) => update({ handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+          <Field label="条件で重視すること"><select value={draft.selectionPriority} onChange={(e) => update({ selectionPriority: e.target.value })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+          <Field label="希望する活用方法（任意）"><input maxLength={1000} value={draft.preferredUse} onChange={(e) => update({ preferredUse: e.target.value })} placeholder="例：居住用、地域活動、店舗など"/></Field>
+          <Field label="固定資産税（目安）"><input value={draft.taxAmount} onChange={(e) => update({ taxAmount: e.target.value })} placeholder="例：年間 約4万円"/></Field>
+          <Field label="用途地域"><input value={draft.zoning} onChange={(e) => update({ zoning: e.target.value })} placeholder="例：無指定、第一種低層住宅専用"/></Field>
+          <Field label="上下水道・ガス"><input value={draft.utilities} onChange={(e) => update({ utilities: e.target.value })} placeholder="例：公営水道・浄化槽・プロパンガス"/></Field>
+          <Field label="接道・交通"><input value={draft.access} onChange={(e) => update({ access: e.target.value })} placeholder="例：南側4m公道に接道、駅から車15分"/></Field>
+          <Field label="駐車場"><input value={draft.parking} onChange={(e) => update({ parking: e.target.value })}/></Field>
+          <Field label="修繕の目安"><input value={draft.repairs} onChange={(e) => update({ repairs: e.target.value })}/></Field>
+          <Field label="登記・権利に関する情報"><input value={draft.rights} onChange={(e) => update({ rights: e.target.value })} placeholder="例：単独名義、相続登記済み"/></Field>
+          <div className="span-two"><SpecialNoteTagPicker value={normalizeSpecialNoteTags(draft.specialNoteTags)} onChange={(tags) => update({ specialNoteTags: tags })}/></div>
+          <div className="span-two"><Field label="その他備考"><textarea rows={2} value={draft.notes} onChange={(e) => update({ notes: e.target.value })}/></Field></div>
+          <div className="span-two"><Field label="告知事項"><textarea rows={2} value={draft.disclosure} onChange={(e) => update({ disclosure: e.target.value })}/></Field></div>
+          <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={2} value={draft.images.filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => update({ images: [...draft.images.filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")] })} placeholder="https://example.com/photo.jpg"/></Field></div>
+        </div>
+      </Section>}
+      <div className="wizard-nav">
+        {step > 0 && <button className="button button-outline" onClick={() => { setError(""); setStep(step - 1); }}>← 戻る</button>}
+        <button className="button button-dark" onClick={next}>{step < 2 ? "次へ　→" : "内容確認へ　→"}</button>
+        <button className="button button-outline" onClick={onSaveDraft}>下書き保存</button>
+      </div>
+    </div>
+  </div>;
+}

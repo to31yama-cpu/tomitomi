@@ -106,11 +106,14 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     }
     return true;
   });
+  // 写真付きの物件を優先表示する。標準の並び（新着順）では写真付きを先に、
+  // 価格順などを選んだときは、その並びを崩さず同じ値どうしの中で写真付きを先にする。
+  const photoFirst = (a: Property, b: Property) => Number((b.images?.length ?? 0) > 0) - Number((a.images?.length ?? 0) > 0);
   return rows.sort((a, b) => {
-    if (f.sort === "price-asc") return a.price - b.price;
-    if (f.sort === "price-desc") return b.price - a.price;
-    if (f.sort === "land-desc") return Number(b.landArea || 0) - Number(a.landArea || 0);
-    if (f.sort === "views") return b.views - a.views;
-    return b.createdAt.localeCompare(a.createdAt);
+    if (f.sort === "price-asc") return a.price - b.price || photoFirst(a, b);
+    if (f.sort === "price-desc") return b.price - a.price || photoFirst(a, b);
+    if (f.sort === "land-desc") return Number(b.landArea || 0) - Number(a.landArea || 0) || photoFirst(a, b);
+    if (f.sort === "views") return b.views - a.views || photoFirst(a, b);
+    return photoFirst(a, b) || b.createdAt.localeCompare(a.createdAt);
   });
 }

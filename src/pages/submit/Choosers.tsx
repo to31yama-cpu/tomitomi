@@ -1,0 +1,57 @@
+import type { EntryMethod, PosterType } from "../../domain/listingDraft";
+
+type Choice = { value: string; icon: string; title: string; text: string; badge?: string; disabled?: boolean };
+
+function ChoiceGrid({ choices, selected, onPick, label }: { choices: Choice[]; selected?: string; onPick: (value: string) => void; label: string }) {
+  return <div className="submit-choices" role="list" aria-label={label}>
+    {choices.map((choice) => <button key={choice.value} type="button" role="listitem" disabled={choice.disabled}
+      className={"submit-choice" + (selected === choice.value ? " is-selected" : "") + (choice.disabled ? " is-disabled" : "")}
+      onClick={() => onPick(choice.value)}>
+      <span className="submit-choice-icon" aria-hidden="true">{choice.icon}</span>
+      <b>{choice.title}{choice.badge && <em>{choice.badge}</em>}</b>
+      <span>{choice.text}</span>
+    </button>)}
+  </div>;
+}
+
+export function PosterChooser({ selected, onPick }: { selected: PosterType | ""; onPick: (value: PosterType) => void }) {
+  return <section className="form-card">
+    <div className="form-section-head"><h2>どなたが掲載しますか？</h2><p>あとから変更できます。</p></div>
+    <ChoiceGrid label="掲載者の種類" selected={selected} onPick={(value) => onPick(value as PosterType)} choices={[
+      { value: "general", icon: "🏠", title: "一般の方", text: "空き家の所有者・相続人の方、所有者から頼まれて掲載する方" },
+      { value: "company", icon: "🏢", title: "不動産会社", text: "宅建業者・不動産管理会社など。物件情報をまとめて掲載したい方" },
+    ]}/>
+  </section>;
+}
+
+export const METHOD_LABELS: Record<EntryMethod, string> = { form: "通常入力", chat: "会話形式", quick: "簡単掲載" };
+
+export function MethodChooser({ posterType, selected, onPick, onBack }: { posterType: PosterType; selected: EntryMethod | ""; onPick: (value: EntryMethod) => void; onBack: () => void }) {
+  const general: Choice[] = [
+    { value: "quick", icon: "⚡", title: "簡単掲載", badge: "約3分", text: "所在地・種別・価格・連絡先の4項目だけで仮掲載。残りはあとから追加できます。" },
+    { value: "chat", icon: "💬", title: "会話形式", text: "質問に1つずつ答えるだけ。不動産の知識がなくても大丈夫です。" },
+    { value: "form", icon: "📝", title: "通常入力", text: "一般的な不動産サイトと同じフォーム。詳しく入力したい方に。" },
+  ];
+  const company: Choice[] = [
+    { value: "form", icon: "📝", title: "通常入力", text: "物件ごとに項目を入力して掲載します。" },
+    { value: "url", icon: "🔗", title: "URLから取り込み", badge: "準備中", disabled: true, text: "自社サイトの物件ページから情報を取り込みます。" },
+    { value: "pdf", icon: "📄", title: "販売図面（PDF）から取り込み", badge: "準備中", disabled: true, text: "図面から物件情報を読み取ります。" },
+    { value: "csv", icon: "📊", title: "CSVで一括登録", badge: "準備中", disabled: true, text: "複数の物件をまとめて登録・編集します。" },
+  ];
+  return <section className="form-card">
+    <div className="form-section-head"><h2>入力方法を選んでください</h2><p>どの方法でも、途中で切り替えると入力済みの内容が引き継がれます。写真なしでも掲載できます。</p></div>
+    <ChoiceGrid label="入力方法" selected={selected} onPick={(value) => onPick(value as EntryMethod)} choices={posterType === "company" ? company : general}/>
+    {posterType === "company" && <p className="tiny muted">取り込み機能は準備中です。外部サイトの情報・画像は、権利者の許諾と利用規約を確認したうえで取り込む予定です。</p>}
+    <div className="wizard-nav"><button className="button button-outline" onClick={onBack}>← 掲載者の選択に戻る</button></div>
+  </section>;
+}
+
+/** 入力中に方式を切り替えるタブ。 */
+export function MethodTabs({ posterType, current, onPick }: { posterType: PosterType; current: EntryMethod; onPick: (value: EntryMethod) => void }) {
+  const methods: EntryMethod[] = posterType === "company" ? ["form"] : ["quick", "chat", "form"];
+  if (methods.length < 2) return null;
+  return <div className="method-tabs" role="tablist" aria-label="入力方法の切り替え">
+    {methods.map((method) => <button key={method} type="button" role="tab" aria-selected={current === method} className={current === method ? "is-current" : ""} onClick={() => onPick(method)}>{METHOD_LABELS[method]}</button>)}
+    <small>切り替えても入力内容は引き継がれます</small>
+  </div>;
+}

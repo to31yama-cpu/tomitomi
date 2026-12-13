@@ -18,6 +18,10 @@ export type Property = {
   specialNoteTags: string[];
   /** Legacy display string (labels joined with "・"), kept for older clients and saved data. */
   specialNotes: string;
+  /** 掲載時の入力方法（form: 通常入力 / chat: 会話形式 / quick: 簡単掲載 / import: 取り込み）。 */
+  entryMethod?: string;
+  /** provisional: 仮掲載（本公開に必要な項目が不足）/ full: 本公開に必要な項目がそろっている。サーバーが判定する。 */
+  listingStage?: "provisional" | "full";
 };
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };

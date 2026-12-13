@@ -1,5 +1,6 @@
 // 利用者から送られてきた値を、保存してよい形に整える・検査する処理。
 import specialNoteDefinitions from "../src/domain/specialNoteTags.json" with { type: "json" };
+import listingRequirements from "../src/domain/listingRequirements.json" with { type: "json" };
 import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, uploadedImagePattern } from "./config.mjs";
 import { httpError } from "./http.mjs";
 
@@ -62,6 +63,15 @@ export function withSpecialNotes(property) {
   return { ...property, category, price: legacyTakeover ? 0 : property.price, ownerContribution, specialNoteTags, specialNotes: specialNotesText(specialNoteTags) };
 }
 
+/** 掲載の入力方法（通常入力・会話形式・簡単掲載・将来の取り込み）。 */
+const ENTRY_METHODS = new Set(["form", "chat", "quick", "import"]);
+
+/** 本公開までに必要な項目のうち、入っていないものの名前（src/domain/listingRequirements.json と共通）。 */
+export function missingForPublic(property) {
+  const has = (key) => key === "area" ? Boolean(property.landArea || property.buildingArea) : Boolean(String(property[key] ?? "").trim());
+  return listingRequirements.public.filter((item) => !has(item.key)).map((item) => item.label);
+}
+
 /** 物件の各テキスト項目と上限文字数。 */
 const PROPERTY_TEXT_FIELDS = [
   ["title", 120], ["prefecture", 20], ["municipality", 80], ["propertyType", 60], ["floorPlan", 60],
@@ -91,7 +101,8 @@ export function propertyInput(input, existing = {}) {
   if (email && !isEmail(email)) throw httpError("メールアドレスの形式を確認してください。", 400);
   if (!cleanText(source.title ?? existing.title, 120)) throw httpError("物件タイトルを入力してください。", 400);
   if (!cleanText(source.prefecture ?? existing.prefecture, 20) || !cleanText(source.municipality ?? existing.municipality, 80)) throw httpError("所在地を入力してください。", 400);
-  if (!cleanText(source.contactName ?? existing.contactName, 120) || !cleanText(source.contactPhone ?? existing.contactPhone, 60)) throw httpError("掲載者の連絡先を入力してください。", 400);
+  if (!cleanText(source.contactName ?? existing.contactName, 120)) throw httpError("掲載者のお名前・会社名を入力してください。", 400);
+  if (!cleanText(source.contactPhone ?? existing.contactPhone, 60) && !email) throw httpError("掲載者の連絡先として電話番号かメールアドレスを入力してください。", 400);
   const result = {};
   for (const [key, limit] of PROPERTY_TEXT_FIELDS) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
   result.category = category;
@@ -106,6 +117,9 @@ export function propertyInput(input, existing = {}) {
     ? validateSpecialNoteTags(source.specialNoteTags)
     : normalizeSpecialNoteTags(existing.specialNoteTags, typeof source.specialNotes === "string" ? source.specialNotes : existing.specialNotes);
   result.specialNotes = specialNotesText(result.specialNoteTags);
+  const entryMethod = cleanText(source.entryMethod ?? existing.entryMethod ?? "form", 20);
+  result.entryMethod = ENTRY_METHODS.has(entryMethod) ? entryMethod : "form";
+  result.listingStage = missingForPublic(result).length ? "provisional" : "full";
   return result;
 }
 
