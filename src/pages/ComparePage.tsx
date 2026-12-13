@@ -7,7 +7,8 @@ export function ComparePage({ go, properties, compare, toggleCompare, toast }: {
   const rows = properties.filter((p) => compare.includes(p.id));
   const fields: { key: string; label: string; get: (p: Property) => string }[] = [
     { key: "category", label: "掲載区分", get: (p) => CAT[p.category] },
-    { key: "price", label: "希望価格／費用負担額", get: (p) => `${p.category === "paid-takeover" ? "所有者負担 " : ""}${money(p.price)}` },
+    { key: "price", label: "希望価格・譲渡代金", get: (p) => money(p.price) },
+    { key: "ownerContribution", label: "所有者の費用負担目安", get: (p) => p.ownerContribution > 0 ? money(p.ownerContribution) : "記載なし" },
     { key: "prefecture", label: "都道府県", get: (p) => p.prefecture },
     { key: "municipality", label: "市町村", get: (p) => p.municipality },
     { key: "propertyType", label: "物件種別", get: (p) => p.propertyType },

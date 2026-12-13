@@ -18,7 +18,7 @@ const DOC_CHECKLIST = [
   "残置物の有無と処分の考え方のメモ",
 ];
 const CONFIRM_LABELS: Record<string, string> = {
-  title: "物件タイトル", prefecture: "都道府県", municipality: "市町村", listingRole: "掲載者の立場", category: "掲載区分", price: "希望金額・費用負担額",
+  title: "物件タイトル", prefecture: "都道府県", municipality: "市町村", listingRole: "掲載者の立場", category: "掲載区分", price: "希望価格・譲渡代金", ownerContribution: "所有者の費用負担目安",
   propertyType: "物件種別", floorPlan: "間取り", structure: "構造", builtYear: "築年", buildingArea: "建物面積（㎡）",
   landArea: "土地面積（㎡）", condition: "建物・土地の状態", occupancy: "現況", parking: "駐車場", utilities: "設備・ライフライン",
   access: "交通・アクセス", repairs: "修繕の目安", notes: "その他の条件", rights: "権利に関する情報", disclosure: "告知事項",
@@ -26,13 +26,14 @@ const CONFIRM_LABELS: Record<string, string> = {
   selectionPriority: "条件で重視すること", preferredUse: "希望する活用方法", specialNoteTags: "特記事項（掲載者申告・要確認）", images: "登録写真", contactName: "お名前・団体名",
   contactPhone: "電話番号", contactEmail: "メールアドレス",
 };
-const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", listingRole: "owner", category: "free", price: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", specialNoteTags: [], images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
+const EMPTY_DRAFT: Draft = { title: "", prefecture: "茨城県", municipality: "", listingRole: "owner", category: "free", price: 0, ownerContribution: 0, propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家", parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open", zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", specialNoteTags: [], images: [], contactName: "", contactEmail: "", contactPhone: "", consent: false };
 
 export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (value: Record<string, unknown>) => Promise<{ id: string; code: string; storedOnServer: boolean; error: string }>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Draft>(() => {
     const saved = loadDraft() as Draft | null;
-    return { ...EMPTY_DRAFT, ...(saved || {}), specialNoteTags: normalizeSpecialNoteTags(saved?.specialNoteTags), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
+    const legacyTakeover = saved?.category === "paid-takeover";
+    return { ...EMPTY_DRAFT, ...(saved || {}), category: legacyTakeover ? "bargain" : saved?.category || EMPTY_DRAFT.category, price: legacyTakeover ? 0 : saved?.price ?? EMPTY_DRAFT.price, ownerContribution: legacyTakeover ? saved?.ownerContribution ?? saved?.price ?? 0 : saved?.ownerContribution ?? 0, specialNoteTags: normalizeSpecialNoteTags(saved?.specialNoteTags), images: Array.isArray(saved?.images) ? saved.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [] };
   });
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ id: string; code: string; storedOnServer: boolean; error: string } | null>(null);
@@ -43,7 +44,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
     if (key === "listingRole") return ({ owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "法人・団体" } as Record<string, string>)[String(value)] || String(value);
     if (key === "selectionPriority") return SELECTION_PRIORITY_LABELS[String(value) as keyof typeof SELECTION_PRIORITY_LABELS] || "特に指定なし";
     if (key === "availability") return ({ open: "受付中", paused: "受付を一時停止", closed: "受付終了" } as Record<string, string>)[String(value)] || String(value);
-    if (key === "price") return `${form.category === "paid-takeover" ? "所有者負担 " : ""}${new Intl.NumberFormat("ja-JP").format(Number(value) || 0)}円`;
+    if (key === "price" || key === "ownerContribution") return `${new Intl.NumberFormat("ja-JP").format(Number(value) || 0)}円`;
     if (key === "specialNoteTags") return specialNoteLabels(normalizeSpecialNoteTags(value)).join(" / ") || "なし";
     if (key === "images") return Array.isArray(value) && value.length ? `${value.length}枚登録済み` : "なし";
     if (Array.isArray(value)) return value.join(" / ") || "なし";
@@ -59,6 +60,7 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
       const email = String(form.contactEmail || "").trim();
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "メールアドレスの形式を確認してください。";
       if (form.category !== "free" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) return "希望価格は0円以上で入力してください。";
+      if (form.category === "bargain" && (!Number.isFinite(Number(form.ownerContribution)) || Number(form.ownerContribution) < 0)) return "所有者の費用負担額は0円以上で入力してください。";
     }
     if (target >= 2) {
       if (!String(form.title).trim()) return "タイトルを入力してください。";
@@ -110,8 +112,9 @@ export function SubmitWizard({ onSubmit, onUploadImage, toast }: { onSubmit: (va
           <Field label="メールアドレス"><input type="email" value={String(form.contactEmail)} onChange={(e) => put("contactEmail", e.target.value)}/></Field>
           <Field label="都道府県" required><select value={String(form.prefecture)} onChange={(e) => put("prefecture", e.target.value)}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
           <Field label="市町村" required><input value={String(form.municipality)} onChange={(e) => put("municipality", e.target.value)} placeholder="例：笠間市"/></Field>
-          <Field label="掲載区分" required><select value={String(form.category)} onChange={(e) => { put("category", e.target.value); if (e.target.value === "free") put("price", 0); }}><option value="free">0円譲渡</option><option value="bargain">格安売買</option><option value="paid-transfer">有償譲渡</option><option value="paid-takeover">有償引取り（所有者が費用負担）</option></select></Field>
-          <Field label={form.category === "paid-takeover" ? "所有者が負担する金額（円）" : "希望価格・譲渡代金（円）"} required hint={form.category === "paid-takeover" ? "費用負担の可否・金額は当事者間で確認してください。試作サービスが金銭を預かることはありません。" : undefined}><input type="number" min="0" value={Number(form.price)} disabled={form.category === "free"} onChange={(e) => put("price", Number(e.target.value))}/></Field>
+          <Field label="掲載区分" required><select value={String(form.category)} onChange={(e) => { const category = e.target.value; put("category", category); if (category === "free") put("price", 0); if (category !== "bargain") put("ownerContribution", 0); }}><option value="free">0円譲渡</option><option value="bargain">お手頃物件</option><option value="paid-transfer">有償譲渡</option></select></Field>
+          <Field label="希望価格・譲渡代金（円）" required hint="譲渡代金の希望額を入力してください。0円譲渡の場合は0円になります。"><input type="number" min="0" value={Number(form.price)} disabled={form.category === "free"} onChange={(e) => put("price", Number(e.target.value))}/></Field>
+          {form.category === "bargain" && <Field label="所有者の費用負担目安（円・任意）" hint="引取り費用などを所有者が負担する希望がある場合に入力します。条件は当事者間で直接ご確認ください。試作サービスが金銭を預かることはありません。"><input type="number" min="0" value={Number(form.ownerContribution)} onChange={(e) => put("ownerContribution", Number(e.target.value))}/></Field>}
         </div>
       </Section>}
       {step === 1 && <Section title="物件情報" subtitle="建物・土地の状態や特徴を入力します。">

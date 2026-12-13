@@ -7,7 +7,7 @@ export function GuidePage({ go, owners }: { go: (to: string) => void; owners: bo
     : [["01", "エリア・条件を検索", "都道府県、物件種別、価格、土地面積などから探します。並び替えや条件保存もできます。"], ["02", "詳細と費用を確認", "掲載内容を読み、現地・権利・法令・修繕費を自分で確認します。最大3件の比較も可能です。"], ["03", "掲載者へ問い合わせ・希望申込", "フォームで関心を伝えます。契約条件や手続きは当事者が専門家へ確認します。"]];
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: owners ? "譲りたい方へ" : "探している方へ" }]} />
-    <PageIntro kicker={owners ? "FOR HOME OWNERS" : "FOR FINDERS"} title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・格安売買・有償譲渡の物件情報を、エリアや条件から探せます。"}/>
+    <PageIntro kicker={owners ? "FOR HOME OWNERS" : "FOR FINDERS"} title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "0円譲渡・お手頃物件・有償譲渡の物件情報を、エリアや条件から探せます。"}/>
     <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>
     <div className="guide-steps">{steps.map((s) => <div key={s[0]}><span>{s[0]}</span><h2>{s[1]}</h2><p>{s[2]}</p></div>)}</div>
     <LegalNotice/>

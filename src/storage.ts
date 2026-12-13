@@ -33,14 +33,17 @@ export function loadProperties(): Property[] {
     return rows.map((row) => {
       const sampleDefaults = row.isSample === true ? SAMPLE_PROPERTIES.find((property) => property.id === row.id) : undefined;
       const priority = String(row.selectionPriority ?? "");
+      const legacyTakeover = String(row.category) === "paid-takeover";
+      const legacyContribution = Number(row.price);
       return ({
       ...row,
       id: String(row.id), title: String(row.title),
       prefecture: typeof row.prefecture === "string" ? row.prefecture : "茨城県",
       municipality: typeof row.municipality === "string" ? row.municipality : "",
-      category: ["free", "bargain", "paid-transfer", "paid-takeover"].includes(String(row.category)) ? row.category : "bargain",
+      category: legacyTakeover ? "bargain" : ["free", "bargain", "paid-transfer"].includes(String(row.category)) ? row.category : "bargain",
       listingRole: ["owner", "authorized-agent", "business"].includes(String(row.listingRole)) ? row.listingRole : "owner",
-      price: Number.isFinite(Number(row.price)) && Number(row.price) >= 0 ? Number(row.price) : 0,
+      price: legacyTakeover ? 0 : Number.isFinite(Number(row.price)) && Number(row.price) >= 0 ? Number(row.price) : 0,
+      ownerContribution: Number.isFinite(Number(row.ownerContribution)) && Number(row.ownerContribution) >= 0 ? Number(row.ownerContribution) : legacyTakeover && Number.isFinite(legacyContribution) && legacyContribution >= 0 ? legacyContribution : sampleDefaults?.ownerContribution ?? 0,
       images: Array.isArray(row.images) ? row.images.filter((image): image is string => typeof image === "string").slice(0, 6) : [],
       availability: ["open", "paused", "closed"].includes(String(row.availability)) ? row.availability : "open",
       status: ["pending", "public", "hidden", "withdrawn"].includes(String(row.status)) ? row.status : "pending",

@@ -1,5 +1,5 @@
-import { useRef, useState, type PointerEvent, type KeyboardEvent, type MouseEvent } from "react";
-import type { Property } from "../types";
+import { useRef, useState, type PointerEvent, type KeyboardEvent, type MouseEvent, type AnimationEvent } from "react";
+import { money, type Property } from "../types";
 import { Breadcrumbs, CategoryTag } from "../ui";
 import { Cover } from "./PropertyCard";
 
@@ -14,13 +14,20 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [seen, setSeen] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const [dragX, setDragX] = useState(0);
+  const [leaving, setLeaving] = useState<"like" | "skip" | null>(null);
   const dragStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const draggedRef = useRef(false);
   const pool = properties.filter((property) => !skipped.includes(property.id) && !favorites.includes(property.id) && !seen.includes(property.id));
   const property = pool[0];
 
   const decide = (direction: "like" | "skip") => {
-    if (!property) return;
+    if (!property || leaving) return;
+    draggedRef.current = true;
+    setLeaving(direction);
+  };
+  const finishDecision = (event: AnimationEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || !leaving || !property) return;
+    const direction = leaving;
     if (direction === "like") {
       if (!favorites.includes(property.id)) toggleFavorite(property.id);
       setFeedback("気になるリストに保存しました ♡");
@@ -29,9 +36,12 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       setFeedback("今回はパスしました。あとで戻せます");
     }
     setSeen((ids) => [...ids, property.id]);
+    setLeaving(null);
+    setDragX(0);
   };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (leaving) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     draggedRef.current = false;
@@ -56,8 +66,8 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     const horizontal = Math.abs(dx) > Math.abs(dy) * 1.15;
     dragStart.current = null;
     if (horizontal && Math.abs(dx) > 12) draggedRef.current = true;
-    setDragX(0);
     if (horizontal && Math.abs(dx) > 85) decide(dx > 0 ? "like" : "skip");
+    else setDragX(0);
   };
   const onPointerCancel = (event: PointerEvent<HTMLElement>) => {
     if (dragStart.current?.pointerId !== event.pointerId) return;
@@ -89,23 +99,23 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、<br/>気になる。</h2><p>カードを右へドラッグ（スマホはスワイプ）すると「気になる」に保存。左へ送ると今回はパス。保存した家はマイページから見返せます。</p><div className="discover-count"><b>{favorites.length}</b><span>気になる家</span><button onClick={() => go("/favorites")}>リストを見る　→</button></div><small>選択内容はこのブラウザーに保存され、掲載者には通知されません。気持ちを伝えるときは物件詳細から問い合わせフォームをご利用ください。</small></aside>
       <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを左右にドラッグするか、右矢印で気になる、左矢印でパスできます。">
         {property ? <>
-          <article className={"deck-card" + (dragX !== 0 ? " is-dragging" : "")} style={dragX !== 0 ? { transform: `translate3d(${dragX}px,0,0) rotate(${Math.max(-12, Math.min(12, dragX / 24))}deg)` } : undefined} aria-live="polite">
+          <article className={"deck-card" + (dragX !== 0 && !leaving ? " is-dragging" : "") + (leaving ? ` is-throwing-${leaving}` : "")} style={dragX !== 0 ? { transform: `translate3d(${dragX}px,0,0) rotate(${Math.max(-12, Math.min(12, dragX / 24))}deg)` } : undefined} onAnimationEnd={finishDecision} aria-live="polite">
             {Math.abs(dragX) > 28 && <span className={`deck-drag-stamp ${dragX > 0 ? "is-like" : "is-pass"}`} aria-hidden="true">{dragX > 0 ? "気になる ♡" : "今回はパス ×"}</span>}
             <button type="button" className="deck-cover" aria-label={`${property.title}の詳細を見る`} onClick={openCard}><Cover property={property} large/></button>
             <div className="deck-body">
               <div className="deck-tags"><CategoryTag category={property.category}/>{property.isSample && <span className="tag tag-sample">掲載例</span>}</div>
               <p className="deck-location">{property.prefecture} · {property.municipality}</p>
               <h2>{property.title}</h2>
-              <strong className="deck-price">{property.category === "paid-takeover" ? `費用負担 ${new Intl.NumberFormat("ja-JP").format(property.price)}円` : property.price === 0 ? "0円譲渡" : new Intl.NumberFormat("ja-JP").format(property.price) + "円"}</strong>
+              <strong className="deck-price">{money(property.price)}</strong>{property.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(property.ownerContribution)}</small>}
               <div className="deck-facts">{property.propertyType}{property.floorPlan ? `　·　${property.floorPlan}` : ""}{property.landArea ? `　·　土地 ${property.landArea}㎡` : ""}</div>
               <p className="deck-condition">{property.condition}</p>
               <button className="deck-detail" onClick={() => go("/properties/" + property.id)}>この家をもう少し見る　→</button>
             </div>
           </article>
           <div className="deck-actions" aria-label="物件への反応">
-            <button className="deck-pass" onClick={() => decide("skip")} aria-label="今回はパス">×<span>今回はパス</span></button>
+            <button className="deck-pass" onClick={() => decide("skip")} disabled={Boolean(leaving)} aria-label="今回はパス">×<span>今回はパス</span></button>
             <span className="deck-position">あと {pool.length} 件</span>
-            <button className="deck-like" onClick={() => decide("like")} aria-label="気になる">♡<span>気になる</span></button>
+            <button className="deck-like" onClick={() => decide("like")} disabled={Boolean(leaving)} aria-label="気になる">♡<span>気になる</span></button>
           </div>
           <p className="deck-swipe-hint">← パス　·　カードを左右にドラッグ／スワイプ　·　気になる →</p>
           {feedback && <p className="deck-feedback" role="status">{feedback}</p>}

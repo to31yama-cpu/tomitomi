@@ -1,13 +1,13 @@
 import { normalizeSpecialNoteTags } from "./specialNotes";
 
-export type Category = "free" | "bargain" | "paid-transfer" | "paid-takeover";
+export type Category = "free" | "bargain" | "paid-transfer";
 export type Status = "pending" | "public" | "hidden" | "withdrawn";
 export type Availability = "open" | "paused" | "closed";
 export const SELECTION_PRIORITY_LABELS = { reuse: "活用方法を重視", timing: "引渡し時期を重視", price: "希望金額を重視", other: "その他の条件を重視", any: "特に指定なし" } as const;
 export type SelectionPriority = keyof typeof SELECTION_PRIORITY_LABELS;
 
 export type Property = {
-  id: string; title: string; prefecture: string; municipality: string; category: Category; price: number;
+  id: string; title: string; prefecture: string; municipality: string; category: Category; price: number; ownerContribution: number;
   listingRole: "owner" | "authorized-agent" | "business";
   propertyType: string; floorPlan: string; structure: string; builtYear: string; buildingArea: string; landArea: string;
   condition: string; occupancy: string; parking: string; utilities: string; access: string; repairs: string; notes: string;
@@ -41,7 +41,7 @@ export function isAllowedImageReference(image: string): boolean {
   if (/^\/api\/uploads\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/.test(image)) return true;
   try { return new URL(image).protocol === "https:"; } catch { return false; }
 }
-export const CAT: Record<Category, string> = { free: "0円譲渡", bargain: "格安売買", "paid-transfer": "有償譲渡", "paid-takeover": "有償引取り" };
+export const CAT: Record<Category, string> = { free: "0円譲渡", bargain: "お手頃物件", "paid-transfer": "有償譲渡" };
 export const DOC_CHECKLIST = [
   "登記情報が確認できる書類（登記事項証明書など）",
   "固定資産税・都市計画税の納税通知書または課税明細書",
@@ -59,12 +59,12 @@ export function read<T>(key: string, fallback: T): T {
 }
 export function persist(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be full */ } }
 
-export function sample(id: string, title: string, city: string, category: Category, price: number, floorPlan: string, landArea: string, createdAt: string, condition: string, notes: string, occupancy = "空き家", propType = "戸建て", specialNotes = ""): Property {
+export function sample(id: string, title: string, city: string, category: Category, price: number, floorPlan: string, landArea: string, createdAt: string, condition: string, notes: string, occupancy = "空き家", propType = "戸建て", specialNotes = "", ownerContribution = 0): Property {
   const specialNoteTags = normalizeSpecialNoteTags([], specialNotes);
   return {
     specialNoteTags,
     listingRole: "owner",
-    id, title, prefecture: "茨城県", municipality: city, category, price, propertyType: propType, floorPlan,
+    id, title, prefecture: "茨城県", municipality: city, category, price, ownerContribution, propertyType: propType, floorPlan,
     structure: "木造", builtYear: "1980年頃", buildingArea: "86", landArea, condition, occupancy,
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
     repairs: "専門家による点検を推奨", notes, rights: "サンプル情報。権利関係は未確認です。", disclosure: "サンプル情報。現地・法令・災害リスクを確認してください。",
@@ -83,6 +83,6 @@ export const SAMPLE_PROPERTIES: Property[] = [
   sample("sample-7", "水戸市街まで車で15分の平屋", "水戸市", "bargain", 980000, "3DK", "185", "2026-11-05T08:00:00.000Z", "屋根・外壁の補修が想定される", "利便性重視の方を想定した架空サンプルです。"),
   sample("sample-8", "筑波山を望む北向きの古家", "取手市", "paid-transfer", 2400000, "5DK", "280", "2026-10-30T08:00:00.000Z", "浴室・キッチンの更新が前提", "関東方面からの移住を想定した架空サンプルです。"),
   sample("sample-9", "利根川沿いの古い商店仕様の家", "龍ケ崎市", "free", 0, "5DK", "260", "2026-10-25T08:00:00.000Z", "店舗部分の改修が必要", "商いの場としての再活用を想定した架空サンプルです。", "空き家", "店舗"),
-  sample("sample-10", "費用負担つきで次の使い手を探す古民家", "常陸大宮市", "paid-takeover", 250000, "5DK", "285", "2026-10-18T08:00:00.000Z", "修繕の要確認箇所あり", "所有者が引取り費用を一部負担する想定の架空掲載例です。金額・条件はすべて架空です。", "空き家", "古民家", "残置物あり・相続・屋根"),
+  sample("sample-10", "費用負担つきで次の使い手を探す古民家", "常陸大宮市", "bargain", 0, "5DK", "285", "2026-10-18T08:00:00.000Z", "修繕の要確認箇所あり", "所有者が引取り費用を一部負担する想定の架空掲載例です。金額・条件はすべて架空です。", "空き家", "古民家", "残置物あり・相続・屋根", 250000),
 ];
 

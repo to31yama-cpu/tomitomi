@@ -27,7 +27,7 @@ export function Breadcrumbs({ items, go }: { items: BreadcrumbItem[]; go?: (to: 
 
 export function LegalNotice({ small = false }: { small?: boolean }) { return <div className={"legal-note" + (small ? " legal-note-small" : "")}><strong>取引に関するご注意</strong><span>{LEGAL}</span></div>; }
 export function SampleNote() { return <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>; }
-export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{({ free: "0円譲渡", bargain: "格安売買", "paid-transfer": "有償譲渡", "paid-takeover": "有償引取り" } as Record<Category, string>)[category]}</span>; }
+export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{({ free: "0円譲渡", bargain: "お手頃物件", "paid-transfer": "有償譲渡" } as Record<Category, string>)[category]}</span>; }
 export function SectionTitle({ kicker, title, text }: { kicker: string; title: string; text?: string }) { return <div className="section-title"><div className="kicker">{kicker}</div><h2>{title}</h2>{text && <p>{text}</p>}</div>; }
 export function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) { return <label className="field"><span className="field-label">{label}{required && <b>必須</b>}</span>{children}{hint && <small>{hint}</small>}</label>; }
 export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p>{children}</div>; }
