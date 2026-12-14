@@ -1,6 +1,5 @@
 @media (prefers-reduced-motion: reduce) {
   .deck-card, .favorite { transition: none; }
-  .deck-card.is-enter-next, .deck-card.is-enter-prev { animation: none; }
   .deck-like.is-pressed, .deck-feedback, .favorite.is-popping, .favorite.is-popping::after { animation: none; }
   .heart-burst { display: none; }
 }
@@ -43,6 +42,9 @@
   .deck-cover .cover { height: 290px; }
   .deck-body { padding: 16px; }
   .deck-actions { gap: 8px; }
-  .deck-actions button { height: 44px; padding: 0 12px; }
+  .deck-actions button { height: 48px; padding: 0 12px; }
+  .deck-actions .deck-like, .deck-actions .deck-pass { min-width: 0; flex: 1; }
+  .deck-swipe-tint { height: 290px; }
+  .deck-swipe-label { top: 16px; font-size: 15px; }
   .results-top { align-items: flex-start; flex-direction: column; gap: 10px; }
 }

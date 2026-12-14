@@ -21,3 +21,21 @@
 .deck-condition-chip { font-size: 10px; }
 .deck-conditions .feed-condition-chip { font-size: 10px; padding: 4px 8px; }
 .deck-conditions .note-badge, .deck-conditions .note-badge-lead { font-size: 10px; padding: 4px 8px; }
+/* スマホ：カードをすぐ触れる位置に。説明パネルは隠し、絞り込みは横スクロールの1〜2行に */
+@media (max-width: 760px) {
+  .discover-page .breadcrumb { display: none; }
+  .discover-heading { margin: 0 0 8px; }
+  .discover-heading p { display: none; }
+  .discover-side { display: none; }
+  .discover-filters { flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; margin-bottom: 12px; scrollbar-width: none; }
+  .discover-filters::-webkit-scrollbar { display: none; }
+  .discover-filter-chips { flex-wrap: nowrap; }
+  .discover-chip, .discover-filters select { flex-shrink: 0; white-space: nowrap; }
+  .discover-filter-count { margin-left: 6px; flex-shrink: 0; }
+  .deck-cover .cover { height: min(52vh, 380px); }
+}
+@media (max-width: 760px) {
+  .deck-cover .cover { height: min(46vh, 340px); }
+  /* ボタンは画面下（ナビの上）に固定して、カードを見ながら押せるように */
+  .discover-stage .deck-actions { position: sticky; z-index: 6; bottom: calc(64px + env(safe-area-inset-bottom)); margin: 12px -14px 0; padding: 10px 14px; background: linear-gradient(to top, rgba(255,248,239,.97) 70%, rgba(255,248,239,0)); }
+}
