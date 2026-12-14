@@ -16,9 +16,12 @@ export function cleanText(value, limit = 1000) {
 }
 
 /** 写真は最大6枚。自サーバーのアップロード画像か https のURLだけを残す。 */
+/** 1物件の写真の上限（src/components/ImageUploadField.tsx の MAX_PHOTOS と合わせる） */
+export const MAX_PHOTOS = 20;
+
 export function cleanImages(value) {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 6).map((image) => cleanText(image, 2000)).filter((image) => {
+  return value.slice(0, MAX_PHOTOS).map((image) => cleanText(image, 2000)).filter((image) => {
     if (uploadedImagePattern.test(image)) return true;
     try { return new URL(image).protocol === "https:"; } catch { return false; }
   });
@@ -71,7 +74,9 @@ const ENTRY_METHODS = new Set(["form", "chat", "quick", "import"]);
 
 /** 本公開までに必要な項目のうち、入っていないものの名前（src/domain/listingRequirements.json と共通）。 */
 export function missingForPublic(property) {
-  const has = (key) => key === "area" ? Boolean(property.landArea || property.buildingArea) : Boolean(String(property[key] ?? "").trim());
+  const has = (key) => key === "area" ? Boolean(property.landArea || property.buildingArea)
+    : key === "descriptionOrImages" ? Boolean(String(property.description ?? "").trim()) || (Array.isArray(property.images) && property.images.length > 0)
+    : Boolean(String(property[key] ?? "").trim());
   return listingRequirements.public.filter((item) => !has(item.key)).map((item) => item.label);
 }
 
@@ -90,7 +95,7 @@ const PROPERTY_TEXT_FIELDS = [
 ];
 
 /** 一般公開しない項目（詳細住所・掲載者のアカウントや審査の記録）。 */
-const PRIVATE_FIELDS = ["detailAddress", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
+const PRIVATE_FIELDS = ["detailAddress", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
 
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
 export function propertyInput(input, existing = {}, { hasAccount = false } = {}) {

@@ -10,14 +10,14 @@ import { decideUser, reviewProperty, viewReportedMessage, type AdminData, type A
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
-const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
+const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
 
 /** 審査：自動チェックの結果を見て、公開承認・修正依頼・却下・掲載停止などを行う。 */
 export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: { token: string; properties: AdminProperty[]; onUpdated: (property: Property) => void; onDelete: (property: Property) => void; toast: (message: string) => void }) {
-  const [filter, setFilter] = useState<"all" | Status>("pending");
+  const [filter, setFilter] = useState<"all" | "liveEdit" | Status>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [openHistory, setOpenHistory] = useState("");
-  const rows = (filter === "all" ? properties : properties.filter((property) => property.status === filter))
+  const rows = (filter === "all" ? properties : filter === "liveEdit" ? properties.filter((property) => property.liveEdit) : properties.filter((property) => property.status === filter))
     .sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0) || b.createdAt.localeCompare(a.createdAt));
   const act = async (property: AdminProperty, action: Parameters<typeof reviewProperty>[2]) => {
     const note = (notes[property.id] || "").trim();
@@ -29,13 +29,13 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
   return <section className="admin-panel">
     <div className="admin-panel-head"><h2>掲載審査・物件管理</h2>
       <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
-        <option value="pending">審査待ち（{counts("pending")}）</option><option value="revision">修正依頼中（{counts("revision")}）</option><option value="public">掲載中（{counts("public")}）</option>
+        <option value="pending">審査待ち（{counts("pending")}）</option><option value="liveEdit">公開中の変更・事後確認（{properties.filter((property) => property.liveEdit).length}）</option><option value="revision">修正依頼中（{counts("revision")}）</option><option value="public">掲載中（{counts("public")}）</option>
         <option value="expired">掲載休止中（{counts("expired")}）</option><option value="sold">成約済み（{counts("sold")}）</option><option value="hidden">掲載停止（{counts("hidden")}）</option>
         <option value="rejected">掲載見送り（{counts("rejected")}）</option><option value="closed">掲載終了（{counts("closed")}）</option><option value="all">すべて（{properties.length}）</option>
       </select></div>
     <p className="tiny muted">自動チェックは審査の補助です。所有権や売却権限を証明するものではありません。相続・代理・共有名義などは、必要に応じて追加資料（登記事項証明書・委任状・相続関係資料・共有者の同意資料）の提出を掲載者に依頼してください。</p>
     {rows.length === 0 ? <div className="empty-state compact-empty">該当する物件はありません。</div> : <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row review-row"><Cover property={property}/><div className="admin-row-main">
-      <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional">仮掲載・情報不足</span>}<AvailabilityBadge availability={property.availability}/>{property.negotiating && <span className="status">交渉中</span>}</div>
+      <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional">仮掲載・情報不足</span>}{property.liveEdit && <span className="status status-provisional">公開中に変更あり（事後確認）</span>}<AvailabilityBadge availability={property.availability}/>{property.negotiating && <span className="status">交渉中</span>}</div>
       <span>{property.prefecture} {property.municipality}{property.detailAddress ? `（詳細住所：${property.detailAddress}）` : ""} · {CAT[property.category]} · {money(property.price)}{property.ownerContribution > 0 ? ` · 引取り費用 ${money(property.ownerContribution)}` : ""}</span>
       <small>{property.isSample ? "架空サンプル" : property.owner ? <>掲載者 {property.owner.name || "（表示名なし）"}（{property.owner.email}） <Badges badges={property.owner.badges}/></> : `以前の方式の掲載 · ${property.contactName}`} · 申請 {dateText(property.createdAt)}{property.expiresAt ? ` · 期限 ${dateText(property.expiresAt)}` : ""} · 閲覧 {property.views}</small>
       {property.checks && property.checks.length > 0 && <ul className="review-checks">{property.checks.map((check, i) => <li key={i} className={"is-" + check.level}>{check.level === "error" ? "要対応" : check.level === "warn" ? "要確認" : "参考"}：{check.message}</li>)}</ul>}
@@ -43,6 +43,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
         <textarea className="review-note-input" rows={2} placeholder="掲載者へのメモ（修正依頼・却下では必須。掲載者のマイページとメールに表示されます）" value={notes[property.id] || ""} onChange={(e) => setNotes((all) => ({ ...all, [property.id]: e.target.value }))}/>
         <div className="admin-actions">
           {["pending", "revision", "rejected", "hidden"].includes(property.status) && <button onClick={() => void act(property, "approve")}>公開承認</button>}
+          {property.liveEdit && <button onClick={() => void act(property, "ack")}>変更を確認済みにする（{property.liveEdit.fields.join("・")}）</button>}
           {["pending", "public"].includes(property.status) && <button onClick={() => void act(property, "revision")}>修正依頼</button>}
           {["pending", "revision"].includes(property.status) && <button onClick={() => void act(property, "reject")}>却下</button>}
           {["public", "expired"].includes(property.status) && <button onClick={() => void act(property, "stop")}>掲載停止</button>}
@@ -77,7 +78,7 @@ export function UsersPanel({ token, users, onChanged, toast }: { token: string; 
       <td>{user.accountType === "company" ? "不動産会社" : "一般"}{user.suspended && <><br/><b className="chat-close">利用停止中</b></>}</td>
       <td>{{ none: "未申請", pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.identity.status] || user.identity.status}{user.identity.legalName && <><br/><small>{user.identity.legalName} · {docLabel(user.identity.documentType)}</small></>}
         {user.identity.status === "pending" && <div className="admin-actions"><button onClick={() => void decide(user, "identity", { decision: "verified" })}>確認済みにする</button><button onClick={() => void decide(user, "identity", { decision: "rejected" })}>確認できず</button></div>}</td>
-      <td>{user.company ? <>{user.company.name}<br/><small>{user.company.licenseNumber} · {user.company.representative}<br/>{user.company.address}</small><br/>{{ pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.company.status]}
+      <td>{user.company ? <>{user.company.name}<br/><small>{user.company.licenseNumber} · {user.company.representative}<br/>{user.company.address}</small><br/><a className="text-link" href="https://etsuran2.mlit.go.jp/TAKKEN/takkenKensaku.do" target="_blank" rel="noreferrer">国土交通省の宅建業者検索で免許を照合 ↗</a><small className="muted">（免許の有効期間は5年。更新時に再確認）</small><br/>{{ pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.company.status]}
         {user.company.status === "pending" && <div className="admin-actions"><button onClick={() => void decide(user, "company", { decision: "verified" })}>確認済みにする</button><button onClick={() => void decide(user, "company", { decision: "rejected" })}>確認できず</button></div>}</> : "—"}</td>
       <td>{user.propertyCount}</td>
       <td><button onClick={() => { if (window.confirm(user.suspended ? "利用停止を解除しますか？" : "この会員を利用停止にしますか？（ログアウトされ、ログインできなくなります）")) void decide(user, "suspend", { suspended: !user.suspended }); }}>{user.suspended ? "停止を解除" : "利用停止"}</button></td>

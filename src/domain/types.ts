@@ -36,6 +36,9 @@ export type Property = {
   /** 掲載休止中・成約済みで、一覧用の最小限の情報だけのとき true */
   summaryOnly?: boolean;
   publishedAt?: string; expiresAt?: string; negotiating?: boolean;
+  /** 掲載中のまま反映された変更（運営者の事後確認待ち）。運営者・掲載者だけに返る */
+  liveEdit?: { at: string; fields: string[] } | null;
+  soldAt?: string; closedAt?: string;
   /** マイページ用：運営者からの修正依頼などのメモ */
   reviewNote?: string; reviewAction?: string;
 };
@@ -58,7 +61,7 @@ export type Filters = {
 /** トーク（掲載者と検討者のサイト内のやり取り。連絡先は開示しない）。 */
 export type ChatRole = "owner" | "requester";
 export type TalkStatus = "open" | "closed";
-export type ChatMessage = { id: string; sender: ChatRole; text: string; createdAt: string; attachments?: { id: string; name: string; type: string; size: number }[] };
+export type ChatMessage = { id: string; sender: ChatRole; text: string; createdAt: string; attachments?: { id: string; name: string; type: string; size: number }[]; attachmentsRemoved?: number };
 export type ChatSession = { token: string; expiresAt: number; role: ChatRole; propertyTitle: string; counterpartName: string; status: TalkStatus };
 /** 物件ページから始めたトーク（検討者側）。トークコードはこのブラウザーにだけ保存する。 */
 export type StartedTalk = ChatSession & { talkId: string; talkCode: string };

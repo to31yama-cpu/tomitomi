@@ -24,6 +24,9 @@ const clockLabel = (iso: string) => { const date = new Date(iso); return Number.
 const sizeLabel = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.ceil(bytes / 1024)}KB`;
 
 /** 届いたメッセージを id で重複なく、時刻順に並べる。 */
+/** 外部の連絡先らしい文字（電話番号・メール・URL・LINE ID）。送信は止めず、注意だけ出す。 */
+const OUTSIDE_CONTACT = /0\d{1,4}-?\d{1,4}-?\d{3,4}|[\w.+-]+@[\w-]+\.[\w.]+|https?:\/\/|www\.|(LINE|ライン)\s*(ID|ＩＤ|アイディー)/i;
+
 export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   if (!incoming.length) return current;
   const byId = new Map(current.map((message) => [message.id, message]));
@@ -93,6 +96,7 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
         {message.attachments?.length ? <div className="chat-files">{message.attachments.map((file) => talkId && file.type.startsWith("image/")
           ? <a key={file.id} href={attachmentUrl(talkId, file.id)} className="chat-file-image"><img src={attachmentUrl(talkId, file.id, true)} alt={file.name}/></a>
           : <a key={file.id} href={talkId ? attachmentUrl(talkId, file.id) : undefined} className="chat-file">📎 {file.name}<small>{sizeLabel(file.size)}</small></a>)}</div> : null}
+        {message.attachmentsRemoved ? <p className="chat-files-removed">📎 添付ファイル{message.attachmentsRemoved}件は保存期間（トーク終了から1年）を過ぎたため削除されました</p> : null}
         <time dateTime={message.createdAt} title={timeLabel(message.createdAt)}>{message.sender === role && counterpartReadAt && counterpartReadAt >= message.createdAt && <b className="chat-read">既読</b>}{clockLabel(message.createdAt)}
           {message.sender !== role && onReport && <button type="button" className="chat-report" onClick={() => onReport(message)} aria-label="このメッセージを通報">通報</button>}</time>
       </li></Fragment>)}
@@ -103,6 +107,7 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
       : <>
         {files.length > 0 && <div className="chat-pending-files">{files.map((file) => <span key={file.id}>📎 {file.name}<button type="button" aria-label={`${file.name} を外す`} onClick={() => setFiles((all) => all.filter((item) => item.id !== file.id))}>×</button></span>)}</div>}
         {uploadError && <div className="error-box" role="alert">{uploadError}</div>}
+        {OUTSIDE_CONTACT.test(text) && <p className="chat-contact-warning" role="note">⚠ 電話番号・メールアドレス・URL・LINE ID のような文字が入っています。サイトの外でのやり取りは運営者が確認できず、トラブルや詐欺の原因になりやすいため、相手を十分確かめてからにしてください。前払いや「先に手付金を」という求めには応じないでください。</p>}
         <form className="chat-form" onSubmit={submit}>
           {onUpload && <label className="chat-attach" title="ファイルを添付（写真・PDF・Excel・Word、1件10MBまで）"><input type="file" multiple accept={ACCEPT} onChange={pick} disabled={uploading || files.length >= MAX_FILES}/>{uploading ? "…" : "📎"}</label>}
           <textarea rows={2} maxLength={MAX_LENGTH} value={text} placeholder="メッセージを入力" aria-label="メッセージ" onChange={(e) => setText(e.target.value)}

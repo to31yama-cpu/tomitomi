@@ -6,7 +6,7 @@ import { changeStore, cleanupOrphanUploads, currentStore } from "../store.mjs";
 import { adminProperty, cleanText } from "../validation.mjs";
 import { appendAudit } from "../audit.mjs";
 import { badgesOf, userView } from "../auth.mjs";
-import { runListingJobs } from "../jobs.mjs";
+import { runListingJobs, runRetentionJobs } from "../jobs.mjs";
 import { sendMail } from "../mailer.mjs";
 import { reviewChecks } from "../review.mjs";
 import { talkSummary } from "./talks.mjs";
@@ -50,7 +50,7 @@ export const adminRoutes = [
   { method: "POST", path: /^\/api\/admin\/properties\/([^/]+)\/review$/, handler: async ({ request, response, params }) => {
     const id = decodeURIComponent(params[1]);
     const body = await readJson(request);
-    const action = ["approve", "revision", "reject", "stop", "sold", "restore"].includes(body.action) ? body.action : "";
+    const action = ["approve", "revision", "reject", "stop", "sold", "restore", "ack"].includes(body.action) ? body.action : "";
     if (!action) return sendJson(response, 400, { error: "操作を選んでください。" });
     const note = cleanText(body.note, 1000);
     if ((action === "revision" || action === "reject") && !note) return sendJson(response, 400, { error: "修正依頼・却下の理由を入力してください。" });
@@ -58,7 +58,16 @@ export const adminRoutes = [
     const updated = await changeStore((next) => {
       const property = next.properties.find((entry) => entry.id === id);
       if (!property) return null;
+      // 掲載中のまま反映された変更（事後確認）を確認済みにする。状態は変えない
+      if (action === "ack") {
+        property.liveEdit = null;
+        property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: "acknowledged", by: "admin", note }];
+        appendAudit(next, { actor: "admin", action: "property.ack", target: id, detail: note });
+        return property;
+      }
       property.status = statusFor[action];
+      property.liveEdit = null;
+      if (action === "sold") property.soldAt = property.soldAt || new Date().toISOString();
       if (action === "approve" || (action === "restore" && !property.expiresAt)) { property.publishedAt = property.publishedAt || new Date().toISOString(); property.expiresAt = new Date(Date.now() + listingPeriodMs).toISOString(); property.reminders = {}; }
       property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: action === "approve" ? "approved" : action === "reject" ? "rejected" : action === "stop" ? "hidden" : action, by: "admin", note }];
       appendAudit(next, { actor: "admin", action: `property.${action}`, target: id, detail: note });
@@ -103,7 +112,7 @@ export const adminRoutes = [
   } },
 
   // 掲載期限の処理をすぐ実行する（通常は1時間ごと）
-  { method: "POST", path: "/api/admin/jobs/run", handler: async ({ response }) => sendJson(response, 200, await runListingJobs()) },
+  { method: "POST", path: "/api/admin/jobs/run", handler: async ({ response }) => sendJson(response, 200, { ...(await runListingJobs()), retention: await runRetentionJobs() }) },
 
   { method: "POST", path: "/api/admin/reset", handler: async ({ response }) => {
     await changeStore((next) => { next.properties = []; next.inquiries = []; next.wishes = []; next.reports = []; next.talks = []; next.chatMessages = []; next.attachments = []; next.outbox = []; appendAudit(next, { actor: "admin", action: "data.reset", target: "all" }); });

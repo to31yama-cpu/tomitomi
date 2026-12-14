@@ -83,6 +83,7 @@ function hasValue(draft: ListingDraft, key: string): boolean {
   if (key === "contact") return Boolean(draft.contactPhone.trim() || draft.contactEmail.trim());
   if (key === "area") return Boolean(draft.landArea.trim() || draft.buildingArea.trim());
   if (key === "images") return draft.images.length > 0;
+  if (key === "descriptionOrImages") return Boolean(draft.description?.trim()) || draft.images.length > 0;
   const value = (draft as Record<string, unknown>)[key];
   return typeof value === "string" ? Boolean(value.trim()) : Boolean(value);
 }

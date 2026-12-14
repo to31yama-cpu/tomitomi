@@ -18,6 +18,18 @@ function ownedProperty(user, id) {
   return currentStore().properties.find((entry) => entry.id === id && entry.ownerUserId === user.id) || null;
 }
 
+/** 掲載中のまま反映してよい変更か（所在地・種別・譲渡のかたち・価格の大きな変更は再審査）。 */
+const FIELD_LABELS = { title: "タイトル", description: "物件説明", condition: "状態", images: "写真", price: "価格", ownerContribution: "所有者の費用負担", landArea: "土地面積", buildingArea: "建物面積", floorPlan: "間取り", builtYear: "築年", notes: "備考", parking: "駐車場", utilities: "設備", access: "交通" };
+function majorChange(before, after) {
+  if (["prefecture", "municipality", "propertyType", "category"].some((key) => String(before[key] ?? "") !== String(after[key] ?? ""))) return true;
+  const a = Number(before.price) || 0, b = Number(after.price) || 0;
+  if (a !== b && (a === 0 || b === 0 || Math.abs(b - a) / a > 0.3)) return true;
+  return false;
+}
+function changedFields(before, after) {
+  return Object.keys(after).filter((key) => !["reviewHistory", "liveEdit", "listingStage", "updatedAt"].includes(key) && JSON.stringify(before[key] ?? "") !== JSON.stringify(after[key] ?? "")).map((key) => FIELD_LABELS[key] || "その他の項目");
+}
+
 export const mineRoutes = [
   { method: "GET", path: "/api/me/properties", handler: ({ request, response }) => {
     const user = requireUser(request, response);
@@ -26,7 +38,10 @@ export const mineRoutes = [
     return sendJson(response, 200, { properties });
   } },
 
-  // 物件情報の編集。掲載中・修正依頼中の物件は、編集後にもう一度審査を受ける
+  // 物件情報の編集。
+  // 掲載中の物件の小さな変更（説明・写真・面積など）はそのまま公開を続け、運営者が後から確認する（事後確認）。
+  // 所在地・種別・譲渡のかたちの変更や、価格の大きな変更（3割を超える）は、もう一度審査を受ける。
+  // 修正依頼中・掲載休止中・非公開の物件は、編集後に審査へ回る。
   { method: "PATCH", path: /^\/api\/me\/properties\/([^/]+)$/, handler: async ({ request, response, params }) => {
     const user = requireUser(request, response);
     if (!user) return;
@@ -38,8 +53,15 @@ export const mineRoutes = [
     const updates = propertyInput(body.property || {}, existing, { hasAccount: true });
     const updated = await changeStore((next) => {
       const property = next.properties.find((entry) => entry.id === id);
+      const before = { ...property };
       Object.assign(property, updates);
-      if (["public", "revision", "expired", "hidden"].includes(property.status) || property.status === "pending") {
+      if (property.status === "public" && !majorChange(before, property)) {
+        const changed = changedFields(before, property);
+        if (changed.length) {
+          property.liveEdit = { at: new Date().toISOString(), fields: [...new Set([...(property.liveEdit?.fields || []), ...changed])] };
+          property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: "edited-live", by: "owner", note: changed.join("・") }];
+        }
+      } else if (["public", "revision", "expired", "hidden"].includes(property.status) || property.status === "pending") {
         property.status = "pending";
         property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: "edited", by: "owner", note: "" }];
       }
@@ -81,7 +103,7 @@ export const mineRoutes = [
     if (["sold", "closed", "rejected"].includes(existing.status)) return sendJson(response, 409, { error: "この物件の状態は変更できません。" });
     const updated = await changeStore((next) => {
       const property = next.properties.find((entry) => entry.id === id);
-      if (action === "sold" || action === "closed") property.status = action;
+      if (action === "sold" || action === "closed") { property.status = action; property[action === "sold" ? "soldAt" : "closedAt"] = new Date().toISOString(); property.liveEdit = null; }
       if (action === "negotiating") property.negotiating = true;
       if (action === "not-negotiating") property.negotiating = false;
       property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action, by: "owner", note: "" }];

@@ -15,12 +15,8 @@
   ],
   "public": [
     {
-      "key": "condition",
-      "label": "建物・土地の状態"
-    },
-    {
-      "key": "area",
-      "label": "土地面積または建物面積"
+      "key": "descriptionOrImages",
+      "label": "物件説明または写真1枚"
     }
   ],
   "recommended": [
@@ -51,6 +47,10 @@
     {
       "key": "condition",
       "label": "建物の状態"
+    },
+    {
+      "key": "area",
+      "label": "土地面積または建物面積"
     }
   ]
 }

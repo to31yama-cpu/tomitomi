@@ -5,6 +5,7 @@ import type { Inquiry, Property, Report } from "../domain/types";
 import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
 import { Cover, PropertyCard } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
+import { CostEstimate } from "../components/CostEstimate";
 import { Badges } from "../components/LoginRequired";
 import type { Auth } from "../app/useAuth";
 import type { SavedTalk } from "../lib/storage";
@@ -85,6 +86,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           {property.notes && <p className="detail-description">{property.notes}</p>}
           {property.disclosure && <div className="extra-info"><Info label="告知事項" value={property.disclosure}/></div>}
         </section>
+        <CostEstimate property={property} onAskOwner={acceptingInquiries ? () => { const box = document.querySelector(".inquiry-card"); box?.scrollIntoView({ behavior: "smooth", block: "start" }); (box?.querySelector("textarea") as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); } : undefined}/>
         <section className="detail-card">
           <h2>所在地と資料</h2>
           <div className="approx-location">
@@ -107,7 +109,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         </div>
         {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><div className="card-grid similar-grid">{similar.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div></section>}
       </div>
-      <aside className="inquiry-card">
+      <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
           <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>

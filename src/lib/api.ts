@@ -188,7 +188,7 @@ export const setMyPropertyStatus = async (id: string, action: "sold" | "closed" 
 export const claimProperty = async (id: string, editCode: string): Promise<Property> => (await request<{ property: Property }>("/api/me/properties/claim", { method: "POST", body: JSON.stringify({ id, editCode }) })).property;
 
 // ---- 運営者 ----
-export const reviewProperty = async (token: string, id: string, action: "approve" | "revision" | "reject" | "stop" | "sold" | "restore", note = ""): Promise<Property> =>
+export const reviewProperty = async (token: string, id: string, action: "approve" | "revision" | "reject" | "stop" | "sold" | "restore" | "ack", note = ""): Promise<Property> =>
   (await request<{ property: Property }>(`/api/admin/properties/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ action, note }) }, token)).property;
 export const decideUser = (token: string, id: string, kind: "identity" | "company" | "suspend", body: { decision?: "verified" | "rejected"; suspended?: boolean }) =>
   request(`/api/admin/users/${encodeURIComponent(id)}/${kind}`, { method: "POST", body: JSON.stringify(body) }, token);

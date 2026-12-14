@@ -7,7 +7,7 @@ import type { Availability, Category, Property } from "../domain/types";
 import { Field } from "./ui";
 import { BUILDING_STATES } from "../domain/filters";
 import { ChoiceInput, DETAIL_CHOICES } from "../pages/submit/shared";
-import { ImageUploadField } from "./ImageUploadField";
+import { ImageUploadField , MAX_PHOTOS } from "./ImageUploadField";
 import { SpecialNoteTagPicker } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
@@ -42,7 +42,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     if (!form.contactPhone.trim() && !form.contactEmail.trim()) { setError("連絡先として電話番号かメールアドレスを入力してください。"); return; }
     if (form.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) { setError("メールアドレスの形式を確認してください。"); return; }
     const images = form.images.map((x) => x.trim()).filter(Boolean);
-    if (images.length > 6) { setError("写真URLは6件までです。"); return; }
+    if (images.length > MAX_PHOTOS) { setError(`写真は${MAX_PHOTOS}枚までです。`); return; }
     if (images.some((src) => !isAllowedImageReference(src))) { setError("写真URLはhttps://から始まるURLか、アップロード済みの画像を指定してください。"); return; }
     setError("");
     const { priceText, ownerContributionText, ...rest } = form;

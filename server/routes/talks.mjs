@@ -57,7 +57,7 @@ function participantOf(request, talk) {
   return null;
 }
 
-const messageView = (message) => ({ id: message.id, sender: message.sender, text: message.text, createdAt: message.createdAt, attachments: message.attachments || [] });
+const messageView = (message) => ({ id: message.id, sender: message.sender, text: message.text, createdAt: message.createdAt, attachments: message.attachments || [], attachmentsRemoved: message.attachmentsRemoved || 0 });
 
 /** トークの概要（一覧用）。相手の表示名・バッジ・未読数。連絡先は含めない。 */
 export function talkSummary(talk, messages, role) {
@@ -72,7 +72,7 @@ export function talkSummary(talk, messages, role) {
     id: talk.id, propertyId: talk.propertyId, propertyTitle: property?.title || "", name: talk.name, status: talk.status, createdAt: talk.createdAt,
     messageCount: own.length, lastMessageAt: last?.createdAt || talk.createdAt, lastSender: last?.sender || "",
     unread: role ? own.filter((message) => message.sender === other && message.createdAt > readAt).length : 0,
-    role: role || "", counterpartName: role === "owner" ? talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
+    role: role || "", counterpartName: counterpart?.deletedAt ? "退会したユーザー" : role === "owner" ? talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
     legacy: !talk.requesterUserId,
     // 一覧に出す最新メッセージの冒頭と、物件の写真（掲載中の物件だけ）
     lastMessagePreview: last ? (last.text ? last.text.replace(/\s+/g, " ").slice(0, 60) : "📎 ファイルが送信されました") : "",
@@ -231,7 +231,7 @@ export const talkRoutes = [
       // 相手がどこまで読んだか（自分のメッセージの「既読」表示に使う）
       counterpartReadAt: readStatusShared ? found.talk.lastRead?.[other] || "" : "",
       readStatusShared,
-      propertyTitle: found.property.title || "", counterpartName: me.role === "owner" ? found.talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
+      propertyTitle: found.property.title || "", counterpartName: counterpart?.deletedAt ? "退会したユーザー" : me.role === "owner" ? found.talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
       canSend: found.talk.status === "open" && (me.legacy || me.user?.identity?.status === "verified"),
     });
   } },

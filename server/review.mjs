@@ -5,7 +5,7 @@ import { missingForPublic } from "./validation.mjs";
 const BARGAIN_LIMIT_YEN = 3_000_000;
 /** 不適切な表現の例（運用しながら追加する）。 */
 const NG_WORDS = ["必ず儲か", "絶対に儲", "投資確実", "元本保証", "反社", "暴力団", "現金のみ手渡し", "前金のみ", "振込先変更", "LINEで連絡", "ラインで連絡"];
-const CONTACT_PATTERNS = [/0\d{1,4}-?\d{1,4}-?\d{3,4}/, /[\w.+-]+@[\w-]+\.[\w.]+/, /https?:\/\//];
+const CONTACT_PATTERNS = [/0\d{1,4}-?\d{1,4}-?\d{3,4}/, /[\w.+-]+@[\w-]+\.[\w.]+/, /https?:\/\/|www\./i, /(LINE|ライン)\s*(ID|ＩＤ|アイディー)/i];
 
 const textOf = (p) => [p.title, p.description, p.condition, p.notes, p.disclosure, p.access, p.preferredUse].join("\n");
 

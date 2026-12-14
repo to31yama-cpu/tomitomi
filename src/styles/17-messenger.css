@@ -90,3 +90,5 @@ details.chat-note p { margin: 4px 0 0; line-height: 1.7; }
   .talks-page.has-chat { padding-top: 8px; }
   .talks-page.has-chat .messenger { height: calc(100dvh - 170px); min-height: 360px; }
 }
+.chat-files-removed { margin: 4px 0 0; padding: 6px 10px; border-radius: 10px; background: #f3ede6 !important; color: #8a7f73 !important; font-size: 10px; }
+.chat-contact-warning { margin: 0 0 6px; padding: 8px 10px; border: 1px solid #f1c9a8; border-radius: 10px; background: #fff6ec; color: #8a4f2a; font-size: 11px; line-height: 1.6; }
