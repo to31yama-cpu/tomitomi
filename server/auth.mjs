@@ -115,6 +115,7 @@ export function userView(user) {
     company: user.company ? { name: user.company.name, address: user.company.address, representative: user.company.representative, licenseNumber: user.company.licenseNumber, status: user.company.status } : null,
     hasPassword: Boolean(user.passwordHash), googleLinked: Boolean(user.googleSub),
     notifyEmail: user.notifyEmail !== false,
+    shareReadStatus: user.shareReadStatus !== false,
     favorites: Array.isArray(user.favorites) ? user.favorites : [],
     createdAt: user.createdAt,
   };

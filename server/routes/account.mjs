@@ -192,6 +192,7 @@ export const accountRoutes = [
       if (typeof body.name === "string") entry.name = cleanText(body.name, 40);
       if (body.accountType === "general" || body.accountType === "company") entry.accountType = body.accountType;
       if (typeof body.notifyEmail === "boolean") entry.notifyEmail = body.notifyEmail;
+      if (typeof body.shareReadStatus === "boolean") entry.shareReadStatus = body.shareReadStatus;
     });
     return sendJson(response, 200, { user: userView(updated) });
   } },

@@ -125,6 +125,8 @@ function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: 
       <div className="form-section-head"><h2>通知</h2><p>トークに新着メッセージが届いたら、登録メールアドレスに「新着メッセージがあります」とお知らせします（メッセージの内容は載せません）。</p></div>
       <label className="filter-check"><input type="checkbox" checked={user.notifyEmail} onChange={(e) => void run(() => updateProfile({ notifyEmail: e.target.checked }), e.target.checked ? "通知メールをオンにしました。" : "通知メールをオフにしました。")}/>新着メッセージをメールで知らせる</label>
       {!user.emailVerified && <small className="muted">メールアドレスの確認が済むと届くようになります。</small>}
+      <label className="filter-check"><input type="checkbox" checked={user.shareReadStatus} onChange={(e) => void run(() => updateProfile({ shareReadStatus: e.target.checked }), e.target.checked ? "既読の表示をオンにしました。" : "既読の表示をオフにしました。")}/>メッセージを読んだことを相手に表示する（既読）</label>
+      <small className="muted">オフにすると、相手にも自分にも既読が表示されなくなります。</small>
     </div>
 
     <div className="form-card" id="identity">

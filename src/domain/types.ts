@@ -74,6 +74,8 @@ export type Member = {
   hasPassword: boolean; googleLinked: boolean; favorites: string[]; createdAt: string;
   /** 新着メッセージの通知メールを受け取るか */
   notifyEmail: boolean;
+  /** 既読を相手に表示するか（オフにすると相手の既読も見えなくなる） */
+  shareReadStatus: boolean;
 };
 export type AuthState = { user: Member | null; googleEnabled: boolean; mailConfigured: boolean; devTools: boolean };
 export type Attachment = { id: string; name: string; type: string; size: number };

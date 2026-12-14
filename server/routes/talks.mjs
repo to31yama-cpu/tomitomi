@@ -224,10 +224,13 @@ export const talkRoutes = [
     }
     const other = me.role === "owner" ? "requester" : "owner";
     const counterpart = userById(me.role === "owner" ? found.talk.requesterUserId : found.talk.ownerUserId);
+    // 既読の表示はお互いさま：どちらかがオフにしていれば、どちらにも出さない
+    const readStatusShared = me.user?.shareReadStatus !== false && counterpart?.shareReadStatus !== false;
     return sendJson(response, 200, {
       messages, status: found.talk.status, role: me.role,
       // 相手がどこまで読んだか（自分のメッセージの「既読」表示に使う）
-      counterpartReadAt: found.talk.lastRead?.[other] || "",
+      counterpartReadAt: readStatusShared ? found.talk.lastRead?.[other] || "" : "",
+      readStatusShared,
       propertyTitle: found.property.title || "", counterpartName: me.role === "owner" ? found.talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
       canSend: found.talk.status === "open" && (me.legacy || me.user?.identity?.status === "verified"),
     });

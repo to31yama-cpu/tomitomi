@@ -55,7 +55,6 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
   const [uploadError, setUploadError] = useState("");
   const listRef = useRef<HTMLOListElement | null>(null);
   useEffect(() => { const list = listRef.current; if (list) list.scrollTop = list.scrollHeight; }, [messages.length]);
-  const lastMine = [...messages].reverse().find((message) => message.sender === role);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -94,7 +93,7 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
         {message.attachments?.length ? <div className="chat-files">{message.attachments.map((file) => talkId && file.type.startsWith("image/")
           ? <a key={file.id} href={attachmentUrl(talkId, file.id)} className="chat-file-image"><img src={attachmentUrl(talkId, file.id, true)} alt={file.name}/></a>
           : <a key={file.id} href={talkId ? attachmentUrl(talkId, file.id) : undefined} className="chat-file">📎 {file.name}<small>{sizeLabel(file.size)}</small></a>)}</div> : null}
-        <time dateTime={message.createdAt} title={timeLabel(message.createdAt)}>{message === lastMine && counterpartReadAt && counterpartReadAt >= message.createdAt && <b className="chat-read">既読</b>}{clockLabel(message.createdAt)}
+        <time dateTime={message.createdAt} title={timeLabel(message.createdAt)}>{message.sender === role && counterpartReadAt && counterpartReadAt >= message.createdAt && <b className="chat-read">既読</b>}{clockLabel(message.createdAt)}
           {message.sender !== role && onReport && <button type="button" className="chat-report" onClick={() => onReport(message)} aria-label="このメッセージを通報">通報</button>}</time>
       </li></Fragment>)}
     </ol>

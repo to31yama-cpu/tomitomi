@@ -1,44 +1,8 @@
-/* スワイプ時の画像オーバーレイ */
-/* Image overlay feedback: tint + big center icon, Tinder/Tapple style */
-.deck-image-tint { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: 390px; pointer-events: none; }
-.deck-image-tint.is-like { background: linear-gradient(160deg, rgba(217,95,67,.9), rgba(255,170,145,.45) 70%); }
-.deck-image-tint.is-skip { background: linear-gradient(200deg, rgba(79,99,84,.9), rgba(150,168,150,.45) 70%); }
-.deck-image-icon { position: absolute; z-index: 5; top: 195px; left: 50%; width: 112px; height: 112px; display: grid; place-items: center; border: 5px solid #fff; border-radius: 50%; color: #fff; font-size: 60px; font-weight: 800; line-height: 1; pointer-events: none; will-change: transform, opacity; }
-.deck-image-icon.is-like { background: #e87556; box-shadow: 0 18px 44px rgba(217,95,67,.55); }
-.deck-image-icon.is-skip { background: #5f7263; box-shadow: 0 18px 44px rgba(79,99,84,.55); }
-.deck-image-icon.is-celebrating { animation: deck-icon-pop .42s cubic-bezier(.2,1.5,.3,1) both; }
-@keyframes deck-icon-pop {
-  0% { opacity: 0; transform: translate(-50%,-50%) scale(.35) rotate(-14deg); }
-  55% { opacity: 1; transform: translate(-50%,-50%) scale(1.28) rotate(4deg); }
-  78% { transform: translate(-50%,-50%) scale(.94) rotate(-2deg); }
-  100% { opacity: 1; transform: translate(-50%,-50%) scale(1.08) rotate(0deg); }
-}
-.deck-image-burst { position: absolute; z-index: 6; left: 50%; top: 195px; font-size: 24px; font-style: normal; color: #fff; text-shadow: 0 3px 12px rgba(217,95,67,.7); pointer-events: none; opacity: 0; animation: deck-image-burst .5s ease-out both; }
-.deck-image-burst.heart-burst-0 { --tx: -110px; --ty: -95px; }
-.deck-image-burst.heart-burst-1 { --tx: -45px; --ty: -130px; animation-delay: .04s; }
-.deck-image-burst.heart-burst-2 { --tx: 45px; --ty: -128px; animation-delay: .02s; }
-.deck-image-burst.heart-burst-3 { --tx: 112px; --ty: -88px; animation-delay: .06s; }
-.deck-image-burst.heart-burst-4 { --tx: -132px; --ty: -18px; animation-delay: .08s; }
-.deck-image-burst.heart-burst-5 { --tx: 132px; --ty: -14px; animation-delay: .05s; }
-@keyframes deck-image-burst {
-  0% { opacity: 0; transform: translate(-50%,-50%) scale(.4); }
-  30% { opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--tx) * 1.6), calc(-50% + var(--ty) * 1.6)) scale(1.25) rotate(16deg); }
-}
-.deck-card.is-celebrating-like { transform: rotate(2deg) scale(1.015); border-color: #e87556; box-shadow: 0 0 0 4px rgba(232,117,86,.35), 0 26px 60px rgba(232,117,86,.35); }
-.deck-card.is-celebrating-skip { transform: rotate(-2deg) scale(1.015); border-color: #829080; box-shadow: 0 0 0 4px rgba(130,144,128,.35), 0 26px 60px rgba(93,73,54,.28); }
-.deck-drag-stamp { font-size: 28px; }
-@media (max-width: 760px) {
-  .deck-image-tint { height: 290px; }
-  .deck-image-icon { top: 145px; width: 96px; height: 96px; font-size: 52px; }
-  .deck-image-burst { top: 145px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .deck-card, .deck-swipe-hint, .favorite { transition: none; }
-  .deck-card.is-throwing-like, .deck-card.is-throwing-skip { animation-duration: .01ms; }
-  .deck-like.is-pressed, .deck-pass.is-pressed, .deck-feedback, .favorite.is-popping, .favorite.is-popping::after { animation: none; }
-  .heart-burst, .deck-image-burst { display: none; }
-  .deck-image-icon.is-celebrating { animation: none; transform: translate(-50%,-50%); }
+  .deck-card, .favorite { transition: none; }
+  .deck-card.is-enter-next, .deck-card.is-enter-prev { animation: none; }
+  .deck-like.is-pressed, .deck-feedback, .favorite.is-popping, .favorite.is-popping::after { animation: none; }
+  .heart-burst { display: none; }
 }
 
 .deck-empty { min-height: 470px; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 28px; border: 1px dashed #e8d9c9; border-radius: 22px; background: #fffdf9; text-align: center; }
@@ -78,7 +42,7 @@
   .discover-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .deck-cover .cover { height: 290px; }
   .deck-body { padding: 16px; }
-  .deck-actions { gap: 20px; }
-  .deck-actions button { width: 58px; height: 58px; }
+  .deck-actions { gap: 8px; }
+  .deck-actions button { height: 44px; padding: 0 12px; }
   .results-top { align-items: flex-start; flex-direction: column; gap: 10px; }
 }

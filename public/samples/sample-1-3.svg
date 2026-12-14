@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" width="900" height="620">
+<rect width="900" height="620" fill="#e9d8bf"/>
+<rect y="430" width="900" height="190" fill="#d8c79c"/>
+<line x1="90" y1="430" x2="160" y2="620" stroke="#bda97c" stroke-width="3"/><line x1="270" y1="430" x2="280" y2="620" stroke="#bda97c" stroke-width="3"/><line x1="450" y1="430" x2="400" y2="620" stroke="#bda97c" stroke-width="3"/><line x1="630" y1="430" x2="520" y2="620" stroke="#bda97c" stroke-width="3"/><line x1="810" y1="430" x2="640" y2="620" stroke="#bda97c" stroke-width="3"/>
+<line x1="0" y1="500" x2="900" y2="500" stroke="#bda97c" stroke-width="3"/>
+<rect x="220" y="110" width="420" height="250" fill="#cfe6f2" stroke="#7a5a40" stroke-width="10"/>
+<line x1="430" y1="110" x2="430" y2="360" stroke="#7a5a40" stroke-width="8"/>
+<path d="M225 300 Q340 240 460 290 T635 280 V355 H225Z" fill="#8fb37a"/>
+<rect x="0" y="60" width="900" height="14" fill="#9b7656"/><rect x="60" y="74" width="14" height="356" fill="#9b7656"/><rect x="826" y="74" width="14" height="356" fill="#9b7656"/>
+<rect x="650" y="370" width="170" height="70" rx="8" fill="#a9825f"/><rect x="665" y="440" width="12" height="40" fill="#7a5a40"/><rect x="793" y="440" width="12" height="40" fill="#7a5a40"/>
+<rect x="376" y="582" width="148" height="28" rx="14" fill="#fff" opacity=".82"/><text x="450" y="601" font-family="sans-serif" font-size="15" text-anchor="middle" fill="#6b5d50">イラスト（架空）</text></svg>
