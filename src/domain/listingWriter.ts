@@ -1,0 +1,77 @@
+// 会話で集めた情報から、物件のタイトルと紹介文の下書きを作る（AI紹介文の代わりのひな形）。
+// 入力された事実だけを並べ、分からないこと（構造・設備・状態など）は書かない。掲載者が最後に直す前提。
+import type { ListingDraft } from "./listingDraft";
+import { formatYen, parsePriceText } from "./price";
+import { specialNoteLabels } from "./specialNotes";
+import { builtYearNumber } from "./listingParser";
+
+type Source = Pick<ListingDraft, "prefecture" | "municipality" | "propertyType" | "priceText" | "ownerContributionText" | "floorPlan" | "landArea" | "buildingArea" | "builtYear" | "structure" | "occupancy" | "leftovers" | "parking" | "access" | "gas" | "utilities" | "roofLeak" | "termite" | "rebuild" | "buildingState" | "preferredUse" | "specialNoteTags" | "notes"> & { appeal?: string };
+
+const LAND_TYPES = ["土地", "空き地"];
+
+function priceLabel(draft: Source): string {
+  const price = parsePriceText(draft.priceText);
+  const contribution = parsePriceText(draft.ownerContributionText);
+  if (price === null) return "";
+  if (price === 0 && contribution) return `0円＋費用負担${formatYen(contribution)}`;
+  if (price === 0) return "0円でお譲りします";
+  return `${formatYen(price)}`;
+}
+
+/** タイトル案（40字以内を目安）。例：「笠間市の戸建て（4DK）｜0円でお譲りします」 */
+export function suggestTitle(draft: Source, thisYear = new Date().getFullYear()): string {
+  const year = builtYearNumber(draft.builtYear);
+  const age = year ? thisYear - year : null;
+  const kind = draft.propertyType === "戸建て" && age !== null && age >= 40 ? "古家" : draft.propertyType || "物件";
+  const plan = !LAND_TYPES.includes(draft.propertyType) && draft.floorPlan ? `（${draft.floorPlan}）` : "";
+  const land = LAND_TYPES.includes(draft.propertyType) && draft.landArea ? `（${Math.round(Number(draft.landArea))}㎡）` : "";
+  const price = priceLabel(draft);
+  return `${draft.municipality || draft.prefecture}の${kind}${plan}${land}${price ? `｜${price}` : ""}`.slice(0, 60);
+}
+
+/** 紹介文の下書き。段落ごとに改行で区切る。 */
+export function suggestDescription(draft: Source, thisYear = new Date().getFullYear()): string {
+  const isLand = LAND_TYPES.includes(draft.propertyType);
+  const parts: string[] = [];
+  const place = `${draft.prefecture}${draft.municipality}`;
+  const year = builtYearNumber(draft.builtYear);
+  const facts = [
+    !isLand && draft.floorPlan ? `間取りは${draft.floorPlan}` : "",
+    draft.landArea ? `土地は約${Math.round(Number(draft.landArea))}㎡（約${Math.round(Number(draft.landArea) / 3.30579)}坪）` : "",
+    !isLand && draft.buildingArea ? `建物は約${Math.round(Number(draft.buildingArea))}㎡` : "",
+    !isLand && year ? `${year}年頃の建築（築約${thisYear - year}年）` : "",
+    !isLand && draft.structure ? `${draft.structure}` : "",
+  ].filter(Boolean);
+  parts.push(`${place}にある${draft.propertyType || "物件"}です。${facts.length ? facts.join("、") + "です。" : ""}`);
+
+  const price = parsePriceText(draft.priceText);
+  const contribution = parsePriceText(draft.ownerContributionText);
+  if (price === 0 && contribution) parts.push(`売買価格は0円で、引取りや撤去にかかる費用として、所有者が${formatYen(contribution)}を負担する予定です。`);
+  else if (price === 0) parts.push("0円でお譲りします。大切に使っていただける方を探しています。");
+  else if (price !== null) parts.push(`希望価格は${formatYen(price)}です。条件はご相談ください。`);
+
+  if (draft.appeal?.trim()) parts.push(draft.appeal.trim().replace(/([^。！!？?])$/, "$1。"));
+
+  const living = [
+    draft.access ? `交通：${draft.access}` : "",
+    draft.parking ? `駐車場：${draft.parking}` : "",
+    draft.gas ? `ガス：${draft.gas}` : "",
+    draft.utilities ? `水まわり：${draft.utilities}` : "",
+  ].filter(Boolean);
+  if (living.length) parts.push(living.join(" ／ "));
+
+  const cautions = [
+    draft.occupancy === "空き家" ? "現在は空き家です" : "",
+    draft.notes?.includes("空き家になって") ? draft.notes : "",
+    draft.leftovers && draft.leftovers !== "なし" ? `家具などの残置物：${draft.leftovers}` : draft.leftovers === "なし" ? "残置物はありません" : "",
+    draft.roofLeak && draft.roofLeak !== "なし" ? `雨漏り：${draft.roofLeak}` : "",
+    draft.termite && draft.termite !== "なし" ? `シロアリ：${draft.termite}` : "",
+    draft.rebuild === "再建築不可" ? "再建築はできません" : "",
+    ...specialNoteLabels(draft.specialNoteTags || []).filter((label) => label !== "残置物あり").map((label) => `${label}（掲載者の申告）`),
+  ].filter(Boolean);
+  if (cautions.length) parts.push(`【ご確認ください】${cautions.join("。")}。`);
+
+  if (draft.preferredUse?.trim()) parts.push(`こんな方に使っていただけるとうれしいです：${draft.preferredUse.trim()}`);
+  parts.push("見学や詳しい条件は、サイト内のトークでお気軽にお問い合わせください。");
+  return parts.join("\n\n").replace(/。。/g, "。");
+}

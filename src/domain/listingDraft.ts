@@ -26,6 +26,8 @@ export type ListingDraft = {
   /** 仕様書 v0.2 の項目（detailAddress は非公開） */
   description: string; buildingState: string; gas: string; boundary: string; leftovers: string; registry: string;
   roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
+  /** 会話形式で聞いた「この物件のいいところ」。紹介文の下書きに使う（サーバーには送らない） */
+  appeal: string;
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -37,6 +39,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   contactName: "", contactEmail: "", contactPhone: "", consent: false,
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
+  appeal: "",
 };
 
 const str = (value: unknown, fallback = "") => typeof value === "string" ? value : typeof value === "number" ? String(value) : fallback;
@@ -111,7 +114,8 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
 
 /** サーバーへ送る形（数値の価格・確定した区分・自動タイトル）に変換する。 */
 export function toSubmission(draft: ListingDraft): Record<string, unknown> {
-  const { posterType, priceText, ownerContributionText, consent, ...rest } = draft;
+  const { posterType, priceText, ownerContributionText, consent, appeal, ...rest } = draft;
+  void appeal;
   const category = categoryOf(draft) || "bargain";
   const price = ZERO_PRICE_CATEGORIES.includes(category) ? 0 : priceOf(draft) ?? 0;
   return {
@@ -121,7 +125,7 @@ export function toSubmission(draft: ListingDraft): Record<string, unknown> {
     price,
     ownerContribution: contributionOf(draft) ?? 0,
     entryMethod: draft.entryMethod || "form",
-    images: draft.images.map((x) => x.trim()).filter(Boolean).slice(0, 6),
+    images: draft.images.map((x) => x.trim()).filter(Boolean).slice(0, 20),
   };
 }
 

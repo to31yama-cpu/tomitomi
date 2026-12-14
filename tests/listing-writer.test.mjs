@@ -1,0 +1,12 @@
+import * as esbuild from "esbuild";
+import assert from "node:assert/strict";
+const out = await esbuild.build({ entryPoints: [new URL("../src/domain/listingWriter.ts", import.meta.url).pathname], bundle: true, write: false, format: "esm" });
+const m = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
+const d = { prefecture: "茨城県", municipality: "笠間市", propertyType: "戸建て", priceText: "0円", ownerContributionText: "50万円", floorPlan: "4DK", landArea: "396.7", buildingArea: "", builtYear: "1986年頃", structure: "", occupancy: "空き家", leftovers: "あり", parking: "あり（2台）", access: "", gas: "", utilities: "", roofLeak: "", termite: "", rebuild: "", buildingState: "", preferredUse: "家庭菜園", specialNoteTags: ["inheritance", "leftover-items"], notes: "空き家になって約10年", appeal: "庭が広く日当たりがよい" };
+const title = m.suggestTitle(d, 2026); console.log(title);
+assert.equal(title, "笠間市の古家（4DK）｜0円＋費用負担50万円");
+const desc = m.suggestDescription(d, 2026); console.log(desc);
+assert.match(desc, /約397㎡（約120坪）/); assert.match(desc, /築約40年/); assert.match(desc, /所有者が50万円を負担/); assert.match(desc, /庭が広く日当たりがよい。/);
+assert.match(desc, /相続関係（掲載者の申告）/); assert.ok(!/構造/.test(desc)); assert.ok(!/雨漏り/.test(desc));
+assert.equal(m.suggestTitle({ ...d, propertyType: "戸建て", builtYear: "1970年頃", priceText: "100万円", ownerContributionText: "" }, 2026), "笠間市の古家（4DK）｜100万円");
+console.log("writer OK");
