@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Attachment, ChatMessage, ChatRole, ChatSession, TalkStatus } from "../domain/types";
 import { ApiRequestError, attachmentUrl, closeTalk, listTalkMessages, openTalkSession, reportTalkMessage, sendTalkMessage, uploadTalkAttachment } from "../lib/api";
 import { Badges } from "./LoginRequired";
@@ -12,6 +12,15 @@ const timeLabel = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
+const dayLabel = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const today = new Date(); const yesterday = new Date(Date.now() - 86400000);
+  if (date.toDateString() === today.toDateString()) return "今日";
+  if (date.toDateString() === yesterday.toDateString()) return "昨日";
+  return date.toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" });
+};
+const clockLabel = (iso: string) => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }); };
 const sizeLabel = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.ceil(bytes / 1024)}KB`;
 
 /** 届いたメッセージを id で重複なく、時刻順に並べる。 */
@@ -30,10 +39,16 @@ type ViewProps = {
   /** 返信できないとき（本人確認前など）の案内 */
   blocked?: React.ReactNode;
   talkId?: string; onUpload?: (file: File) => Promise<Attachment>; onReport?: (message: ChatMessage) => void;
+  /** full：トーク画面の右側いっぱいに表示（入力欄を下に固定） */
+  variant?: "inline" | "full";
+  /** スマホのトーク画面で一覧に戻るボタン */
+  onBack?: () => void;
+  /** ヘッダーに「物件を見る」を出す */
+  onOpenProperty?: () => void;
 };
 
 /** トークの見た目（メッセージ一覧と入力欄）。会員のトーク・以前の方式・デモで共通。 */
-export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, messages, status, sending, error, onSend, onClose, note, counterpartReadAt, blocked, talkId, onUpload, onReport }: ViewProps) {
+export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, messages, status, sending, error, onSend, onClose, note, counterpartReadAt, blocked, talkId, onUpload, onReport, variant = "inline", onBack, onOpenProperty }: ViewProps) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -58,24 +73,30 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
     finally { setUploading(false); }
   };
 
-  return <section className="chat-panel" aria-label="トーク">
+  const counterpartLabel = counterpart + (counterpart === "掲載者" ? "" : "さん");
+  return <section className={"chat-panel" + (variant === "full" ? " chat-panel--full" : "")} aria-label="トーク">
     <header className="chat-head">
-      <b>💬 {counterpart}{counterpart === "掲載者" ? "" : "さん"}とのトーク</b>
-      <Badges badges={counterpartBadges}/>
-      {propertyTitle && <small>{propertyTitle}</small>}
+      {onBack && <button type="button" className="chat-back" onClick={onBack} aria-label="トーク一覧に戻る">‹</button>}
+      <div className="chat-head-main">
+        <b>{counterpartLabel}<Badges badges={counterpartBadges}/></b>
+        {propertyTitle && <small>{onOpenProperty ? <button type="button" className="text-link" onClick={onOpenProperty}>🏠 {propertyTitle}</button> : <>🏠 {propertyTitle}</>}</small>}
+      </div>
+      {status === "closed" && <span className="chat-state">終了</span>}
     </header>
-    <p className="chat-note">{note ?? "連絡先はお互いに表示されません。運営者は内容を確認・仲介しません（通報があった場合を除く）。お金の振込や契約は、権利関係と相手を確認してから慎重に進めてください。"}</p>
+    <details className="chat-note"><summary>ⓘ トークでの注意</summary><p>{note ?? "連絡先はお互いに表示されません。運営者は内容を確認・仲介しません（通報があった場合を除く）。お金の振込や契約は、権利関係と相手を確認してから慎重に進めてください。"}</p></details>
     {error && <div className="error-box" role="alert">{error}</div>}
     <ol className="chat-messages" ref={listRef} aria-live="polite">
-      {messages.length === 0 && <li className="chat-empty">まだメッセージはありません。</li>}
-      {messages.map((message) => <li key={message.id} className={"chat-message " + (message.sender === role ? "is-mine" : "is-theirs")}>
+      {messages.length === 0 && <li className="chat-empty">まだメッセージはありません。最初のメッセージを送ってみましょう。</li>}
+      {messages.map((message, index) => <Fragment key={message.id}>
+        {(index === 0 || dayLabel(messages[index - 1].createdAt) !== dayLabel(message.createdAt)) && <li className="chat-day" aria-hidden="true"><span>{dayLabel(message.createdAt)}</span></li>}
+        <li className={"chat-message " + (message.sender === role ? "is-mine" : "is-theirs")}>
         {message.text && <p>{message.text}</p>}
         {message.attachments?.length ? <div className="chat-files">{message.attachments.map((file) => talkId && file.type.startsWith("image/")
           ? <a key={file.id} href={attachmentUrl(talkId, file.id)} className="chat-file-image"><img src={attachmentUrl(talkId, file.id, true)} alt={file.name}/></a>
           : <a key={file.id} href={talkId ? attachmentUrl(talkId, file.id) : undefined} className="chat-file">📎 {file.name}<small>{sizeLabel(file.size)}</small></a>)}</div> : null}
-        <time dateTime={message.createdAt}>{message.sender === role ? "あなた" : counterpart}・{timeLabel(message.createdAt)}{message === lastMine && counterpartReadAt && counterpartReadAt >= message.createdAt ? "・既読" : ""}</time>
-        {message.sender !== role && onReport && <button type="button" className="text-link chat-report" onClick={() => onReport(message)}>通報</button>}
-      </li>)}
+        <time dateTime={message.createdAt} title={timeLabel(message.createdAt)}>{message === lastMine && counterpartReadAt && counterpartReadAt >= message.createdAt && <b className="chat-read">既読</b>}{clockLabel(message.createdAt)}
+          {message.sender !== role && onReport && <button type="button" className="chat-report" onClick={() => onReport(message)} aria-label="このメッセージを通報">通報</button>}</time>
+      </li></Fragment>)}
     </ol>
     {status === "closed"
       ? <p className="chat-closed">このトークは終了しました。これまでのやり取りは読むことができます。</p>
@@ -101,8 +122,9 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
  * サーバーのトーク。code がなければログイン中の会員として、code があれば以前の方式（トークコード・編集コード）で開く。
  * 5秒ごとに新着を確認し、画面が裏に回っている間は止める。
  */
-export function ChatPanel({ talkId, role: legacyRole, code, initialSession, onIdentityRequired, onRead }: {
+export function ChatPanel({ talkId, role: legacyRole, code, initialSession, onIdentityRequired, onRead, variant, onBack, onOpenProperty }: {
   talkId: string; role?: ChatRole; code?: string; initialSession?: ChatSession; onIdentityRequired?: () => void; onRead?: () => void;
+  variant?: "inline" | "full"; onBack?: () => void; onOpenProperty?: () => void;
 }) {
   const legacy = Boolean(code);
   const [token, setToken] = useState<string | undefined>(initialSession?.token);
@@ -168,9 +190,10 @@ export function ChatPanel({ talkId, role: legacyRole, code, initialSession, onId
     catch (cause) { setError(cause instanceof Error ? cause.message : "通報できませんでした。"); }
   };
 
-  if (!ready) return <section className="chat-panel">{error ? <><div className="error-box" role="alert">{error}</div><button className="button button-outline" onClick={() => void open()}>再接続</button></> : <p className="chat-empty">トークを開いています…</p>}</section>;
+  if (!ready) return <section className={"chat-panel" + (variant === "full" ? " chat-panel--full" : "")}>{error ? <><div className="error-box" role="alert">{error}</div><button className="button button-outline" onClick={() => void open()}>再接続</button></> : <p className="chat-empty">トークを開いています…</p>}</section>;
   return <ChatView role={meta.role} counterpart={meta.counterpartName || (meta.role === "owner" ? "購入希望者" : "掲載者")} counterpartBadges={meta.counterpartBadges} propertyTitle={meta.propertyTitle}
     messages={messages} status={meta.status} sending={sending} error={error} onSend={send} onClose={() => void close()} counterpartReadAt={meta.counterpartReadAt}
     talkId={talkId} onUpload={legacy ? undefined : (file) => uploadTalkAttachment(talkId, file)} onReport={(message) => void report(message)}
+    variant={variant} onBack={onBack} onOpenProperty={onOpenProperty}
     blocked={meta.canSend ? undefined : <>返信するには本人確認が必要です。<button type="button" className="text-link" onClick={onIdentityRequired}>本人確認へ進む</button></>}/>;
 }

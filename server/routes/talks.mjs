@@ -1,7 +1,7 @@
 // 購入希望者と掲載者のトーク（仕様書 v0.2 の 12・13 章）。連絡先は開示せず、やり取りはサイト内で行う。
 //   - 会員のトーク：ログイン＋本人確認済みで最初のメッセージを送れる。返信も本人確認済みの会員だけ
 //   - 以前の方式（トークコード／編集コード）で始まったトークも、そのコードで引き続き開ける
-//   - 未読・既読、新着メール通知（同じトークは10分に1回まで）、メッセージの通報、ファイル添付
+//   - 未読・既読、新着メール通知（未読のあいだは1通だけ・読んだら次の新着でまた送る）、メッセージの通報、ファイル添付
 // メッセージはデータファイルごと暗号化して保存する。運営者は、通報されたメッセージだけを確認できる。
 import { randomBytes, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -21,7 +21,7 @@ const SESSION_LIFETIME_MS = 2 * 60 * 60 * 1000;
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_MESSAGES_PER_TALK = 1000;
 const MAX_FILES_PER_MESSAGE = 5;
-const NOTIFY_INTERVAL_MS = 10 * 60 * 1000;
+const RENOTIFY_AFTER_MS = 24 * 60 * 60 * 1000;
 const codeSessions = new Map();
 
 setInterval(() => {
@@ -74,6 +74,9 @@ export function talkSummary(talk, messages, role) {
     unread: role ? own.filter((message) => message.sender === other && message.createdAt > readAt).length : 0,
     role: role || "", counterpartName: role === "owner" ? talk.name : "掲載者", counterpartBadges: badgesOf(counterpart),
     legacy: !talk.requesterUserId,
+    // 一覧に出す最新メッセージの冒頭と、物件の写真（掲載中の物件だけ）
+    lastMessagePreview: last ? (last.text ? last.text.replace(/\s+/g, " ").slice(0, 60) : "📎 ファイルが送信されました") : "",
+    propertyImage: property && effectiveStatus(property) === "public" && Array.isArray(property.images) ? property.images[0] || "" : "",
   };
 }
 
@@ -84,20 +87,32 @@ function cleanMessage(value, allowEmpty = false) {
   return { text };
 }
 
-/** 相手に新着メールを送る（同じトークへの通知は10分に1回まで）。本文は送らない。 */
+/**
+ * 相手に「新着メッセージがあります」とメールで知らせる。本文は送らない。
+ * 相手がまだ読んでいない新着について、すでに知らせている場合は重ねて送らない（読んだあとの次の新着でまた送る）。
+ * 相手がマイページで通知メールをオフにしている場合は送らない。
+ */
 async function notifyCounterpart(talk, senderRole) {
   const recipientId = senderRole === "requester" ? talk.ownerUserId : talk.requesterUserId;
   const recipient = userById(recipientId);
-  if (!recipient?.emailVerified) return;
+  if (!recipient?.emailVerified || recipient.notifyEmail === false) return;
   const key = senderRole === "requester" ? "owner" : "requester";
-  const last = talk.notifiedAt?.[key] ? Date.parse(talk.notifiedAt[key]) : 0;
-  if (Date.now() - last < NOTIFY_INTERVAL_MS) return;
+  const current = currentStore().talks.find((entry) => entry.id === talk.id) || talk;
+  const notified = current.notifiedAt?.[key] || "";
+  const readAt = current.lastRead?.[key] || "";
+  // 未読のまま知らせ済みなら送らない（ただし1日たっても未読なら、もう一度だけ知らせる）
+  if (notified && notified > readAt && Date.now() - Date.parse(notified) < RENOTIFY_AFTER_MS) return;
   await changeStore((next) => {
     const target = next.talks.find((entry) => entry.id === talk.id);
     target.notifiedAt = { ...(target.notifiedAt || {}), [key]: new Date().toISOString() };
   });
   const property = currentStore().properties.find((entry) => entry.id === talk.propertyId);
-  await sendMail({ to: recipient.email, subject: "【家マッチ】新しいメッセージが届きました", text: `「${property?.title || "物件"}」のトークに新しいメッセージが届きました。\nサイトにログインして確認してください。\n\n${appBaseUrl}/talks` });
+  const from = senderRole === "requester" ? `${talk.name || "購入希望者"}さん` : "掲載者";
+  await sendMail({
+    to: recipient.email,
+    subject: "【家マッチ】新着メッセージがあります",
+    text: `${recipient.name || "会員"}さん\n\n「${property?.title || "物件"}」のトークに、${from}から新着メッセージがあります。\n下のリンクからログインして確認してください。\n\n${appBaseUrl}/talks?t=${talk.id}\n\n※ メッセージの内容は、安全のためメールには載せていません。\n※ 通知メールはマイページの「アカウント」で止められます。`,
+  });
 }
 
 async function addMessage(talkId, role, text, attachmentIds = []) {

@@ -10,7 +10,7 @@ import {
   changePassword, claimProperty, deleteAccount, devVerifyIdentity, listMyProperties, renewMyProperty, resendVerification,
   setMyPropertyStatus, submitCompany, submitIdentity, updateProfile,
 } from "../../lib/api";
-import { MemberTalkList } from "../TalksPage";
+import { Messenger } from "../TalksPage";
 
 type Tab = "listings" | "talks" | "favorites" | "account";
 const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["favorites", "お気に入り"], ["account", "アカウント"]];
@@ -32,7 +32,7 @@ export function MyPage({ go, search, auth, properties, favorites, toast }: { go:
     {!user.emailVerified && <div className="demo-warning"><b>メールアドレスの確認が済んでいません</b><span>届いたメールのリンクを開くと、物件の掲載ができるようになります。<button className="text-link" onClick={() => go("/mypage?tab=account")}>確認メールを再送する</button></span></div>}
     <div className="method-tabs mypage-tabs" role="tablist">{TABS.map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={tab === value ? "is-current" : ""} onClick={() => go(`/mypage?tab=${value}`)}>{label}{value === "talks" && auth.unread > 0 ? `（${auth.unread}）` : value === "favorites" ? `（${favorites.length}）` : ""}</button>)}</div>
     {tab === "listings" && <MyListings go={go} toast={toast}/>}
-    {tab === "talks" && <MemberTalkList go={go} auth={auth}/>}
+    {tab === "talks" && <Messenger go={go} auth={auth} search={search} basePath="/mypage"/>}
     {tab === "favorites" && <MyFavorites go={go} properties={properties} favorites={favorites}/>}
     {tab === "account" && <AccountSettings go={go} auth={auth} toast={toast}/>}
   </div>;
@@ -119,6 +119,12 @@ function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: 
       <Field label="表示名"><input maxLength={40} value={name} onChange={(e) => setName(e.target.value)}/></Field>
       <p className="tiny">メールアドレス：{user.email}　{user.emailVerified ? "（確認済み）" : <>（未確認）<button className="text-link" onClick={() => void run(() => resendVerification(), "確認メールを送りました。")}>確認メールを再送</button></>}</p>
       <div className="wizard-nav"><button className="button button-dark" onClick={() => void run(() => updateProfile({ name }), "プロフィールを保存しました。")}>保存</button></div>
+    </div>
+
+    <div className="form-card">
+      <div className="form-section-head"><h2>通知</h2><p>トークに新着メッセージが届いたら、登録メールアドレスに「新着メッセージがあります」とお知らせします（メッセージの内容は載せません）。</p></div>
+      <label className="filter-check"><input type="checkbox" checked={user.notifyEmail} onChange={(e) => void run(() => updateProfile({ notifyEmail: e.target.checked }), e.target.checked ? "通知メールをオンにしました。" : "通知メールをオフにしました。")}/>新着メッセージをメールで知らせる</label>
+      {!user.emailVerified && <small className="muted">メールアドレスの確認が済むと届くようになります。</small>}
     </div>
 
     <div className="form-card" id="identity">

@@ -6,7 +6,7 @@ import { getAuth, listMyTalks, logout as sendLogout, mergeFavorites, saveFavorit
 
 const EMPTY: AuthState = { user: null, googleEnabled: false, mailConfigured: false, devTools: false };
 
-export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateAction<string[]>>) {
+export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateAction<string[]>>, onNewMessages?: (count: number) => void) {
   const [auth, setAuth] = useState<AuthState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -37,11 +37,23 @@ export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateActi
   }, [favorites, userId]);
 
   // トークの未読数（30秒ごと、画面が表示されているときだけ）
-  const refreshUnread = async () => { if (!userId) { setUnread(0); return; } try { setUnread((await listMyTalks()).unread); } catch { /* ignore */ } };
+  const lastUnread = useRef<number | null>(null);
+  const refreshUnread = async () => {
+    if (!userId) { setUnread(0); lastUnread.current = null; return; }
+    try {
+      const next = (await listMyTalks()).unread;
+      // 未読が増えたら知らせる（ページを開いた直後の件数では知らせない）
+      if (lastUnread.current !== null && next > lastUnread.current) onNewMessages?.(next);
+      lastUnread.current = next;
+      setUnread(next);
+    } catch { /* ignore */ }
+  };
   useEffect(() => {
     void refreshUnread();
     if (!userId) return;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refreshUnread(); }, 30000);
+    // 画面を見ているときは20秒ごと、ほかのタブにいるときは1分ごとに確認する（ブラウザー通知のため）
+    let ticks = 0;
+    const timer = window.setInterval(() => { ticks += 1; if (document.visibilityState === "visible" || ticks % 3 === 0) void refreshUnread(); }, 20000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);

@@ -1,38 +1,89 @@
 import { useEffect, useState } from "react";
 import type { Auth } from "../app/useAuth";
 import { ChatPanel, ChatView } from "../components/ChatPanel";
-import { Badges, LoginRequired } from "../components/LoginRequired";
-import { Breadcrumbs, Field, PageIntro } from "../components/ui";
+import { LoginRequired } from "../components/LoginRequired";
+import { Breadcrumbs, Field } from "../components/ui";
 import type { MemberTalk, Property } from "../domain/types";
 import { listMyTalks, openTalkSession } from "../lib/api";
 import type { SavedTalk } from "../lib/storage";
 
-const timeText = (iso: string) => new Date(iso).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const listTime = (iso: string) => {
+  const date = new Date(iso);
+  if (date.toDateString() === new Date().toDateString()) return date.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === new Date(Date.now() - 86400000).toDateString()) return "昨日";
+  return date.toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" });
+};
+type ListFilter = "all" | "unread" | "requester" | "owner";
+const FILTERS: [ListFilter, string][] = [["all", "すべて"], ["unread", "未読"], ["requester", "問い合わせた物件"], ["owner", "自分の物件"]];
 
-/** 会員のトーク一覧（購入希望者として・掲載者として）。未読数を表示し、開くとその場でやり取りできる。 */
-export function MemberTalkList({ go, auth }: { go: (to: string) => void; auth: Auth }) {
+/**
+ * 会員のトーク画面（メッセンジャー型）。左に一覧、右に会話。スマホでは一覧→会話の順に切り替わる。
+ * まだ読んでいないトークは太字と件数で目立たせる。開いているトークは URL（/talks?t=…）で持つので「戻る」で一覧に戻れる。
+ */
+export function Messenger({ go, auth, search, basePath = "/talks" }: { go: (to: string) => void; auth: Auth; search: string; basePath?: string }) {
   const [talks, setTalks] = useState<MemberTalk[] | null>(null);
-  const [openId, setOpenId] = useState("");
-  const load = () => listMyTalks().then((result) => setTalks(result.talks)).catch(() => setTalks([]));
-  useEffect(() => { void load(); }, [auth.user?.id]);
+  const [filter, setFilter] = useState<ListFilter>("all");
+  const params = new URLSearchParams(search);
+  const selectedId = params.get("t") || "";
+  const load = () => listMyTalks().then((result) => setTalks(result.talks)).catch(() => setTalks((current) => current ?? []));
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.user?.id]);
+  const open = (id: string) => {
+    const next = new URLSearchParams(search); next.set("t", id);
+    setTalks((all) => (all || []).map((item) => item.id === id ? { ...item, unread: 0 } : item));
+    go(`${basePath}?${next.toString()}`);
+  };
+  const back = () => { const next = new URLSearchParams(search); next.delete("t"); const query = next.toString(); go(query ? `${basePath}?${query}` : basePath); };
+
   if (talks === null) return <p className="muted">読み込んでいます…</p>;
-  if (talks.length === 0) return <div className="empty-state compact-empty"><p>まだトークはありません。気になる物件のページから、掲載者にメッセージを送ってみましょう。</p><button className="button button-dark" onClick={() => go("/discover")}>家と出会う　→</button></div>;
-  return <ul className="talk-list">{talks.map((talk) => <li key={talk.id} className={"contact-request-item" + (talk.unread ? " has-unread" : "")}>
-    <div className="contact-request-head">
-      <b>{talk.propertyTitle || "物件"}</b>
-      <span className={`contact-status is-${talk.status === "open" ? "approved" : "declined"}`}>{talk.role === "owner" ? "掲載者として" : "問い合わせ"}・{talk.status === "open" ? "やり取り中" : "終了"}</span>
-    </div>
-    <p>相手：{talk.counterpartName}{talk.counterpartName === "掲載者" ? "" : "さん"} <Badges badges={talk.counterpartBadges}/>　·　最終 {timeText(talk.lastMessageAt)}{talk.unread > 0 && <b className="unread-count">未読 {talk.unread}</b>}</p>
-    <div className="talk-actions">
-      <button className="button button-outline" onClick={() => setOpenId((current) => current === talk.id ? "" : talk.id)} aria-expanded={openId === talk.id}>{openId === talk.id ? "トークを閉じる" : "💬 トークを開く"}</button>
-      <button className="text-link" onClick={() => go("/properties/" + encodeURIComponent(talk.propertyId))}>物件を見る</button>
-    </div>
-    {openId === talk.id && <ChatPanel talkId={talk.id} onIdentityRequired={() => go("/mypage?tab=account#identity")} onRead={() => { setTalks((all) => (all || []).map((item) => item.id === talk.id ? { ...item, unread: 0 } : item)); void auth.refreshUnread(); }}/>}
-  </li>)}</ul>;
+  const unreadTotal = talks.reduce((sum, talk) => sum + talk.unread, 0);
+  const rows = talks.filter((talk) => filter === "all" || (filter === "unread" ? talk.unread > 0 : talk.role === filter));
+  const selected = talks.find((talk) => talk.id === selectedId);
+
+  return <div className={"messenger" + (selected ? " has-selection" : "")}>
+    <aside className="messenger-list" aria-label="トーク一覧">
+      <div className="messenger-list-head">
+        <b>トーク{unreadTotal > 0 && <span className="unread-count">未読 {unreadTotal}</span>}</b>
+        <div className="messenger-filters" role="tablist">{FILTERS.map(([value, label]) => <button key={value} role="tab" aria-selected={filter === value} className={filter === value ? "is-current" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
+      </div>
+      {talks.length === 0 ? <div className="messenger-empty"><p>まだトークはありません。気になる物件のページから、掲載者にメッセージを送ってみましょう。</p><button className="button button-dark button-small" onClick={() => go("/discover")}>家と出会う　→</button></div>
+        : rows.length === 0 ? <div className="messenger-empty"><p>{filter === "unread" ? "未読のトークはありません。" : "該当するトークはありません。"}</p></div>
+        : <ul className="talk-rows">{rows.map((talk) => <li key={talk.id}>
+          <button type="button" className={"talk-row" + (talk.unread > 0 ? " is-unread" : "") + (talk.id === selectedId ? " is-active" : "") + (talk.status === "closed" ? " is-closed" : "")} onClick={() => open(talk.id)} aria-current={talk.id === selectedId ? "true" : undefined}>
+            <span className="talk-thumb">{talk.propertyImage ? <img src={talk.propertyImage} alt="" loading="lazy"/> : <span aria-hidden="true">家</span>}</span>
+            <span className="talk-row-body">
+              <span className="talk-row-top"><span className="talk-row-name">{talk.counterpartName}{talk.counterpartName === "掲載者" ? "" : "さん"}</span><time>{listTime(talk.lastMessageAt)}</time></span>
+              <span className="talk-row-property">{talk.role === "owner" ? "自分の物件" : "問い合わせ"}・{talk.propertyTitle || "物件"}{talk.status === "closed" ? "（終了）" : ""}</span>
+              <span className="talk-row-preview"><span>{talk.lastSender && talk.lastSender === talk.role ? "あなた：" : ""}{talk.lastMessagePreview || "メッセージはまだありません"}</span>{talk.unread > 0 && <b className="talk-row-badge" aria-label={`未読${talk.unread}件`}>{talk.unread}</b>}</span>
+            </span>
+          </button>
+        </li>)}</ul>}
+    </aside>
+    <section className="messenger-pane">
+      {selected
+        ? <ChatPanel key={selected.id} talkId={selected.id} variant="full" onBack={back} onOpenProperty={() => go("/properties/" + encodeURIComponent(selected.propertyId))}
+            onIdentityRequired={() => go("/mypage?tab=account#identity")}
+            onRead={() => { setTalks((all) => (all || []).map((item) => item.id === selected.id ? { ...item, unread: 0 } : item)); void auth.refreshUnread(); void load(); }}/>
+        : <div className="messenger-placeholder"><span aria-hidden="true">💬</span><p>{talks.length ? "左の一覧からトークを選んでください。" : "トークが始まると、ここに表示されます。"}</p></div>}
+    </section>
+  </div>;
+}
+
+/** ブラウザーの通知（サイトを開いているあいだ、ほかのタブを見ていても新着を知らせる）。 */
+function BrowserNotificationToggle() {
+  const supported = typeof window !== "undefined" && "Notification" in window;
+  const [permission, setPermission] = useState(supported ? Notification.permission : "denied");
+  if (!supported || permission === "granted") return supported && permission === "granted" ? <small className="muted">🔔 ブラウザー通知：オン</small> : null;
+  if (permission === "denied") return <small className="muted">🔕 ブラウザー通知はブラウザーの設定でオフになっています</small>;
+  return <button type="button" className="button button-outline button-small" onClick={() => void Notification.requestPermission().then(setPermission)}>🔔 新着をブラウザーでも通知する</button>;
 }
 
 /** トーク（/talks）。会員のトークと、以前の方式（トークコード）で始めたトーク。 */
-export function TalksPage({ go, auth, properties, savedTalks, setSavedTalks }: { go: (to: string) => void; auth: Auth; properties: Property[]; savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void }) {
+export function TalksPage({ go, auth, search, properties, savedTalks, setSavedTalks }: { go: (to: string) => void; auth: Auth; search: string; properties: Property[]; savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void }) {
   const [openId, setOpenId] = useState("");
   const [form, setForm] = useState({ talkId: "", code: "" });
   const [error, setError] = useState("");
@@ -52,10 +103,11 @@ export function TalksPage({ go, auth, properties, savedTalks, setSavedTalks }: {
     finally { setBusy(false); }
   };
 
-  return <div className="wrap page-wrap narrow">
+  const chatOpen = new URLSearchParams(search).has("t");
+  return <div className={"wrap page-wrap talks-page" + (chatOpen ? " has-chat" : "")}>
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "トーク" }]} />
-    <PageIntro kicker="TALK" title="トーク" text="問い合わせから交渉まで、サイト内のトークでやり取りできます。連絡先はお互いに表示されません。"/>
-    {!auth.ready ? <p className="muted">読み込んでいます…</p> : auth.user ? <MemberTalkList go={go} auth={auth}/> : <LoginRequired auth={auth} go={go} next="/talks" purpose="トーク"/>}
+    <div className="talks-page-head"><div><h1>トーク</h1><p>問い合わせから交渉まで、ここでやり取りできます。連絡先はお互いに表示されません。新着はメールでもお知らせします。</p></div>{auth.user && <BrowserNotificationToggle/>}</div>
+    {!auth.ready ? <p className="muted">読み込んでいます…</p> : auth.user ? <Messenger go={go} auth={auth} search={search}/> : <LoginRequired auth={auth} go={go} next="/talks" purpose="トーク"/>}
     {savedTalks.length > 0 && <section className="legacy-talks">
       <h2>このブラウザーで始めたトーク（以前の方式・デモ）</h2>
       <ul className="talk-list">{savedTalks.map((talk) => <li key={talk.talkId} className="contact-request-item">

@@ -46,7 +46,7 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
   if (path === "/submit" && auth.user && !auth.user.emailVerified) return gate("物件の掲載", "email");
   if (path === "/submit") return <SubmitPage go={go} search={search} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path.startsWith("/manage/")) return <ManagePage id={decodeURIComponent(path.slice("/manage/".length))} properties={properties} updateProperty={m.updateProperty} onUploadImage={m.uploadImage} toast={toast}/>;
-  if (path === "/talks") return <TalksPage go={go} auth={auth} properties={properties} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>;
+  if (path === "/talks") return <TalksPage go={go} auth={auth} search={search} properties={properties} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>;
   if (path === "/favorites") return <FavoritesPage go={go} properties={listed} favorites={favorites} toggleFavorite={toggleFavorite} searches={m.savedSearches} setSearches={m.setSavedSearches} recent={m.recent} skipped={m.skipped} setSkipped={m.setSkipped}/>;
   if (path === "/admin") return <AdminPage properties={properties} setProperties={m.setProperties} inquiries={m.inquiries} setInquiries={m.setInquiries} reports={m.reports} setReports={m.setReports} setFavorites={m.setFavorites} setSearches={m.setSavedSearches} setRecent={m.setRecent} toast={toast}/>;
   if (path === "/owners" || path === "/buyers") return <GuidePage go={go} owners={path === "/owners"}/>;

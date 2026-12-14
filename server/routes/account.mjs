@@ -191,6 +191,7 @@ export const accountRoutes = [
     const updated = await updateUser(user.id, (entry) => {
       if (typeof body.name === "string") entry.name = cleanText(body.name, 40);
       if (body.accountType === "general" || body.accountType === "company") entry.accountType = body.accountType;
+      if (typeof body.notifyEmail === "boolean") entry.notifyEmail = body.notifyEmail;
     });
     return sendJson(response, 200, { user: userView(updated) });
   } },

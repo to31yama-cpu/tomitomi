@@ -173,7 +173,7 @@ export const requestPasswordReset = (email: string) => request("/api/auth/passwo
 export const confirmPasswordReset = (token: string, password: string) => request("/api/auth/password-reset/confirm", { method: "POST", body: JSON.stringify({ token, password }) });
 export const mergeFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites/merge", { method: "POST", body: JSON.stringify({ ids }) });
 export const saveFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites", { method: "PUT", body: JSON.stringify({ ids }) });
-export const updateProfile = (value: { name?: string; accountType?: "general" | "company" }): Promise<{ user: Member }> => request("/api/me", { method: "PATCH", body: JSON.stringify(value) });
+export const updateProfile = (value: { name?: string; accountType?: "general" | "company"; notifyEmail?: boolean }): Promise<{ user: Member }> => request("/api/me", { method: "PATCH", body: JSON.stringify(value) });
 export const changePassword = (current: string, password: string) => request("/api/me/password", { method: "POST", body: JSON.stringify({ current, password }) });
 export const submitIdentity = (legalName: string, documentType: string): Promise<{ user: Member }> => request("/api/me/identity", { method: "POST", body: JSON.stringify({ legalName, documentType }) });
 export const devVerifyIdentity = (): Promise<{ user: Member }> => request("/api/me/identity/dev-verify", { method: "POST", body: "{}" });

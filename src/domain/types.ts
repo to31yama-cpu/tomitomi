@@ -72,9 +72,11 @@ export type Member = {
   identityStatus: IdentityStatus;
   company: { name: string; address: string; representative: string; licenseNumber: string; status: "pending" | "verified" | "rejected" } | null;
   hasPassword: boolean; googleLinked: boolean; favorites: string[]; createdAt: string;
+  /** 新着メッセージの通知メールを受け取るか */
+  notifyEmail: boolean;
 };
 export type AuthState = { user: Member | null; googleEnabled: boolean; mailConfigured: boolean; devTools: boolean };
 export type Attachment = { id: string; name: string; type: string; size: number };
 /** 会員のトーク一覧の1件。 */
-export type MemberTalk = TalkSummary & { propertyTitle: string; unread: number; role: ChatRole; counterpartName: string; counterpartBadges: string[]; legacy: boolean };
+export type MemberTalk = TalkSummary & { propertyTitle: string; unread: number; role: ChatRole; counterpartName: string; counterpartBadges: string[]; legacy: boolean; lastMessagePreview: string; propertyImage: string };
 export type ReviewCheck = { level: "error" | "warn" | "info"; message: string };
