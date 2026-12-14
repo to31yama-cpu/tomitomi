@@ -39,6 +39,8 @@ export type Property = {
   /** 掲載中のまま反映された変更（運営者の事後確認待ち）。運営者・掲載者だけに返る */
   liveEdit?: { at: string; fields: string[] } | null;
   soldAt?: string; closedAt?: string;
+  /** 取り込み元のURL（運営者・掲載者だけ） */
+  importSource?: string;
   /** マイページ用：運営者からの修正依頼などのメモ */
   reviewNote?: string; reviewAction?: string;
 };

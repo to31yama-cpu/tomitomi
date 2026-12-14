@@ -7,7 +7,7 @@ import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import type { Category } from "./types";
 
 export type PosterType = "general" | "company";
-export type EntryMethod = "form" | "chat" | "quick";
+export type EntryMethod = "form" | "chat" | "quick" | "url";
 
 export type ListingDraft = {
   posterType: PosterType | ""; entryMethod: EntryMethod | "";
@@ -28,6 +28,8 @@ export type ListingDraft = {
   roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
   /** 会話形式で聞いた「この物件のいいところ」。紹介文の下書きに使う（サーバーには送らない） */
   appeal: string;
+  /** URL・資料から取り込んだときの取り込み元（運営者だけが見る） */
+  importSource: string;
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -39,7 +41,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   contactName: "", contactEmail: "", contactPhone: "", consent: false,
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
-  appeal: "",
+  appeal: "", importSource: "",
 };
 
 const str = (value: unknown, fallback = "") => typeof value === "string" ? value : typeof value === "number" ? String(value) : fallback;
@@ -61,7 +63,7 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   const category = legacyTakeover ? "owner-pays" : str(s.category);
   draft.category = category in CAT ? category : "";
   draft.posterType = s.posterType === "general" || s.posterType === "company" ? s.posterType : "";
-  draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" ? s.entryMethod : "";
+  draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" || s.entryMethod === "url" ? s.entryMethod : "";
   draft.specialNoteTags = normalizeSpecialNoteTags(s.specialNoteTags);
   draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [];
   draft.consent = s.consent === true;
@@ -142,6 +144,7 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "掲載者の立場", value: (d) => listingRoleLabel(d.listingRole) },
   { label: "物件説明", value: (d) => d.description },
   { label: "詳細住所（非公開）", value: (d) => d.detailAddress },
+  { label: "取り込み元（非公開）", value: (d) => d.importSource },
   { label: "建物の状態", value: (d) => d.buildingState },
   { label: "間取り", value: (d) => d.floorPlan }, { label: "構造", value: (d) => d.structure }, { label: "築年", value: (d) => d.builtYear },
   { label: "建物面積（㎡）", value: (d) => d.buildingArea }, { label: "土地面積（㎡）", value: (d) => d.landArea },

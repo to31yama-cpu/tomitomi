@@ -66,8 +66,8 @@ function moneyMentions(text: string): { yen: number; index: number; raw: string 
 
 const has = (text: string, pattern: RegExp) => pattern.test(text);
 
-/** 文章から読み取れた項目だけを返す。draft は今の下書き（都道府県の推定などに使う）。 */
-export function parseListingText(input: string, draft: Pick<ListingDraft, "prefecture" | "propertyType" | "specialNoteTags">, thisYear = new Date().getFullYear()): ParseResult {
+/** 自由な文章からの読み取り（話し言葉向け）。 */
+function parseFreeText(input: string, draft: Pick<ListingDraft, "prefecture" | "propertyType" | "specialNoteTags">, thisYear = new Date().getFullYear()): ParseResult {
   // 「1,500万円」の桁区切りは先に外す（金額・面積の読み取りを簡単にする）
   const text = n(input).replace(/\r/g, "").replace(/(\d),(?=\d{3})/g, "$1");
   const patch: Partial<ListingDraft> = {};
@@ -184,5 +184,82 @@ export function parseListingText(input: string, draft: Pick<ListingDraft, "prefe
   if (tags.size !== before) set("specialNoteTags", [...tags], "特記事項", specialNoteLabels([...tags]).join("・"));
   if (notes.length) set("notes", notes.join("。"), "その他", notes.join("。"));
 
+  return { patch, findings };
+}
+
+/*
+ * 物件ページや販売図面の「項目：値」形式（例：「価格：980万円」「所在地 茨城県笠間市平町123」）の読み取り。
+ * 不動産サイトの表をコピーして貼り付けたときや、自社サイトから取り込んだときに使う。
+ */
+const LABELS: { pattern: RegExp; key: keyof ListingDraft | "address" | "note"; label: string }[] = [
+  { pattern: /^(販売価格|売買価格|価格|売出価格|希望価格)/, key: "priceText", label: "希望価格" },
+  { pattern: /^(物件所在地|所在地|住所|所在)/, key: "address", label: "所在地" },
+  { pattern: /^(物件種目|物件種別|種目|種別|物件の種類)/, key: "propertyType", label: "物件種別" },
+  { pattern: /^間取り?/, key: "floorPlan", label: "間取り" },
+  { pattern: /^(建物面積|延床面積|延べ床面積|延面積|専有面積|床面積)/, key: "buildingArea", label: "建物面積（㎡）" },
+  { pattern: /^(土地面積|敷地面積|地積)/, key: "landArea", label: "土地面積（㎡）" },
+  { pattern: /^(築年月|建築年月|築年数|完成時期|竣工|建築時期|築年)/, key: "builtYear", label: "築年" },
+  { pattern: /^(建物構造|構造)/, key: "structure", label: "構造" },
+  { pattern: /^駐車場/, key: "parking", label: "駐車場" },
+  { pattern: /^現況/, key: "occupancy", label: "現況" },
+  { pattern: /^(引渡し?時期|引き?渡し|入居時期)/, key: "handover", label: "引渡し" },
+  { pattern: /^用途地域/, key: "zoning", label: "用途地域" },
+  { pattern: /^(設備|設備・条件|ライフライン)/, key: "utilities", label: "設備" },
+  { pattern: /^(交通|アクセス|最寄り?駅)/, key: "access", label: "交通" },
+  { pattern: /^(土地権利|権利)/, key: "rights", label: "権利" },
+  { pattern: /^(固定資産税|税額)/, key: "taxAmount", label: "税額" },
+  { pattern: /^(セールスポイント|物件の特徴|おすすめポイント|アピールポイント|物件紹介|コメント|担当者コメント)/, key: "description", label: "物件説明" },
+  { pattern: /^(接道状況|接道|地目|都市計画|私道負担|備考|特記事項|その他)/, key: "note", label: "その他" },
+];
+const TYPE_MAP: [RegExp, string][] = [[/マンション/, "マンション"], [/古民家/, "古民家"], [/(売?土地|更地)/, "土地"], [/(一戸建|戸建|住宅|平屋)/, "戸建て"], [/店舗|事務所/, "店舗"], [/倉庫|工場/, "倉庫"]];
+
+export function parseLabeledText(input: string, thisYear = new Date().getFullYear()): ParseResult {
+  const patch: Partial<ListingDraft> = {};
+  const findings: Finding[] = [];
+  const notes: string[] = [];
+  const set = (key: keyof ListingDraft, value: string, label: string, shown = value) => { if (!value || key in patch) return; (patch as Record<string, unknown>)[key] = value; findings.push({ key, label, value: shown }); };
+  const lines = n(input).replace(/(\d),(?=\d{3})/g, "$1").split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i += 1) {
+    // 「項目：値」「項目 値」「項目<タブ>値」、または次の行が値
+    const match = lines[i].match(/^([^：:\t ]{2,12})\s*[：:\t ]\s*(.+)$/) || (LABELS.some((l) => l.pattern.test(lines[i])) && lines[i].length <= 12 && lines[i + 1] ? [lines[i], lines[i], lines[i + 1]] : null);
+    if (!match) continue;
+    const [, name, rawValue] = match;
+    const rule = LABELS.find((l) => l.pattern.test(name));
+    if (!rule) continue;
+    if (match[0] === lines[i] && rawValue === lines[i + 1]) i += 1;
+    const value = rawValue.replace(/\s*(※.*)?$/, "").trim().slice(0, 300);
+    if (!value || /^[-－―ー]$/.test(value)) continue;
+    switch (rule.key) {
+      case "priceText": { const yen = parsePriceText(value.split(/[（(（]/)[0]); if (yen !== null) set("priceText", formatYen(yen), rule.label); break; }
+      case "address": {
+        const prefecture = PREFECTURES.find((name) => value.startsWith(name)) || "";
+        const rest = value.slice(prefecture.length);
+        const city = rest.match(/^(.{1,6}?郡.{1,6}?[町村]|.{1,8}?市.{1,6}?区|.{1,8}?[市区町村])/)?.[1] || "";
+        if (prefecture) set("prefecture", prefecture, "都道府県");
+        if (city) { set("municipality", city, "市区町村"); const detail = rest.slice(city.length).trim(); if (detail) set("detailAddress", detail, "詳しい住所（非公開）"); }
+        break;
+      }
+      case "propertyType": { const type = TYPE_MAP.find(([pattern]) => pattern.test(value))?.[1]; if (type) set("propertyType", type, rule.label); break; }
+      case "floorPlan": set("floorPlan", parseFloorPlan(value) || value.slice(0, 20), rule.label); break;
+      case "buildingArea": case "landArea": { const area = parseArea(value); if (area) set(rule.key, area, rule.label, `${area}㎡`); break; }
+      case "builtYear": set("builtYear", parseBuiltYear(value, thisYear), rule.label); break;
+      case "structure": set("structure", value.slice(0, 40), rule.label); break;
+      case "parking": set("parking", /^(有|あり|空有|有り)/.test(value) ? "あり" + (value.match(/(\d+)\s*台/) ? `（${value.match(/(\d+)\s*台/)![1]}台）` : "") : /^(無|なし|無し)/.test(value) ? "なし" : value.slice(0, 60), rule.label); break;
+      case "occupancy": set("occupancy", /空/.test(value) ? "空き家" : /居住/.test(value) ? "居住中" : /賃貸/.test(value) ? "賃貸中" : "その他", rule.label); break;
+      case "note": notes.push(`${name}：${value}`); break;
+      default: set(rule.key as keyof ListingDraft, value, rule.label);
+    }
+  }
+  if (notes.length) { patch.notes = notes.join("。"); findings.push({ key: "notes", label: "その他", value: notes.join("。") }); }
+  return { patch, findings };
+}
+
+/** 文章から読み取れた項目だけを返す。「項目：値」形式の行を優先し、残りは自由な文章として読む。 */
+export function parseListingText(input: string, draft: Pick<ListingDraft, "prefecture" | "propertyType" | "specialNoteTags">, thisYear = new Date().getFullYear()): ParseResult {
+  const labeled = parseLabeledText(input, thisYear);
+  const free = parseFreeText(input, draft, thisYear);
+  const patch: Partial<ListingDraft> = { ...free.patch, ...labeled.patch };
+  if (labeled.patch.notes && free.patch.notes) patch.notes = `${labeled.patch.notes}。${free.patch.notes}`;
+  const findings = [...labeled.findings, ...free.findings.filter((f) => !(f.key in labeled.patch))];
   return { patch, findings };
 }

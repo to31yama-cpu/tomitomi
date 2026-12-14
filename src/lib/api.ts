@@ -196,3 +196,9 @@ export const viewReportedMessage = async (token: string, reportId: string): Prom
   (await request<{ message: { sender: string; text: string; createdAt: string } }>(`/api/admin/reports/${encodeURIComponent(reportId)}/message`, {}, token)).message;
 export const runJobs = (token: string) => request("/api/admin/jobs/run", { method: "POST", body: "{}" }, token);
 export type { Status };
+
+/** URL・資料からの取り込み（ポータルは自動取得しない。サーバー側で拒否される） */
+export type ImportedPage = { source: string; title: string; description: string; text: string; images: string[] };
+export const importPage = (url: string): Promise<ImportedPage> => request("/api/import/page", { method: "POST", body: JSON.stringify({ url, rightsConfirmed: true }) });
+export const importImages = (urls: string[]): Promise<{ saved: { source: string; url: string }[]; failed: { source: string; error: string }[] }> =>
+  request("/api/import/images", { method: "POST", body: JSON.stringify({ urls, rightsConfirmed: true }) });

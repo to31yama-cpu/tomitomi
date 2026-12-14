@@ -69,7 +69,7 @@ export const publicRoutes = [
   } },
 
   { method: "POST", path: "/api/uploads", handler: async ({ request, response }) => {
-    if (!allowRequest(`image-upload:${clientIp(request)}`, 12, 15 * 60 * 1000)) return sendJson(response, 429, { error: "画像の送信回数が多すぎます。15分後にもう一度お試しください。" });
+    if (!allowRequest(`image-upload:${clientIp(request)}`, 60, 15 * 60 * 1000)) return sendJson(response, 429, { error: "画像の送信回数が多すぎます。15分後にもう一度お試しください。" });
     const data = await readBuffer(request, maxImageBytes);
     if (data.length === 0) return sendJson(response, 400, { error: "画像ファイルを選んでください。" });
     const fileType = imageFileType(request.headers["content-type"], data);

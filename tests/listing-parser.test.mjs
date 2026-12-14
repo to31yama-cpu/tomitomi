@@ -22,4 +22,27 @@ assert.equal(p.floorPlan, "2LDK"); assert.equal(p.priceText, "1,500万円"); ass
 p = P("駐車場3台、築25年、土地200㎡");
 assert.ok(!p.priceText, "no price from other numbers: " + p.priceText);
 assert.equal(m.parseArea("約120坪"), "396.7"); assert.equal(m.parseBuiltYear("築40年", 2026), "1986年頃"); assert.equal(m.parseFloorPlan("4ｄｋ"), "4DK");
+// ポータル・販売図面風の「項目：値」
+const page = `物件種目\t中古一戸建て
+価格\t980万円（税込）
+所在地\t茨城県笠間市平町1234-5
+交通\tJR水戸線「笠間」駅 徒歩15分
+土地面積\t320.12m²（96.83坪）
+建物面積\t86.5m²
+間取り\t4DK
+築年月\t1985年3月
+構造\t木造2階建
+駐車場\t有 2台
+現況\t空家
+引渡し\t相談
+用途地域\t無指定
+接道状況\t南側 公道 幅員4.0m
+セールスポイント\t南向きで日当たり良好。家庭菜園ができる広い庭付き。`;
+p = P(page); console.log(p);
+assert.equal(p.propertyType, "戸建て"); assert.equal(p.priceText, "980万円"); assert.equal(p.municipality, "笠間市"); assert.equal(p.detailAddress, "平町1234-5");
+assert.equal(p.landArea, "320.1"); assert.equal(p.buildingArea, "86.5"); assert.equal(p.floorPlan, "4DK"); assert.equal(p.builtYear, "1985年頃");
+assert.equal(p.structure, "木造2階建"); assert.equal(p.parking, "あり（2台）"); assert.equal(p.occupancy, "空き家"); assert.equal(p.zoning, "無指定");
+assert.match(p.notes, /接道状況：南側 公道/); assert.match(p.description, /南向き/); assert.match(p.access, /笠間/);
+p = P("所在地：茨城県久慈郡大子町大字大子100\n価格：0円");
+assert.equal(p.municipality, "久慈郡大子町"); assert.equal(p.priceText, "0円");
 console.log("parser OK");

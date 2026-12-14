@@ -9,6 +9,7 @@ import { clearDraft, loadDraft, saveDraft } from "../../lib/storage";
 import { MethodChooser, MethodTabs, PosterChooser } from "./Choosers";
 import { ConfirmStep } from "./ConfirmStep";
 import { ConversationForm } from "./ConversationForm";
+import { ImportForm } from "./ImportForm";
 import { QuickForm } from "./QuickForm";
 import { StandardForm } from "./StandardForm";
 import { SubmitDone } from "./SubmitDone";
@@ -68,7 +69,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
 
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を掲載する" }]} />
-    <PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="3つの入力方法から選べます。写真なしでも掲載でき、運営者が内容を確認してから公開します。"/>
+    <PageIntro kicker="FOR OWNERS" title="空き家情報を掲載する" text="入力方法を選べます（簡単掲載・会話形式・通常入力・URLや資料からの取り込み）。写真なしでも掲載でき、運営者が内容を確認してから公開します。"/>
     <ol className="submit-flow" aria-label="掲載の流れ">{FLOW.map((label, i) => {
       const target = STAGES[i];
       const canGoBack = !done && target !== undefined && i < flowIndex;
@@ -87,6 +88,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
         </div>
         {draft.entryMethod === "quick" ? <QuickForm {...formProps}/>
           : draft.entryMethod === "chat" ? <ConversationForm {...formProps}/>
+          : draft.entryMethod === "url" ? <ImportForm {...formProps}/>
           : <StandardForm {...formProps} onSaveDraft={() => { saveDraft(draft); toast("下書きを保存しました。"); }}/>}
       </>}
   </div>;

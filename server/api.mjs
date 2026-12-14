@@ -8,6 +8,7 @@ import { mineRoutes } from "./routes/mine.mjs";
 import { ownerRoutes } from "./routes/owner.mjs";
 import { publicRoutes } from "./routes/public.mjs";
 import { submissionRoutes } from "./routes/submissions.mjs";
+import { importRoutes } from "./routes/importer.mjs";
 
 /** 上から順に照合します。 */
 const routes = [
@@ -18,6 +19,7 @@ const routes = [
   ...ownerRoutes,
   ...talkRoutes,
   ...accountRoutes,
+  ...importRoutes,
   ...mineRoutes,
 ];
 const sessionPaths = new Set(adminSessionRoutes.map((route) => route.path));

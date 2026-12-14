@@ -70,7 +70,7 @@ export function withSpecialNotes(property) {
 }
 
 /** 掲載の入力方法（通常入力・会話形式・簡単掲載・将来の取り込み）。 */
-const ENTRY_METHODS = new Set(["form", "chat", "quick", "import"]);
+const ENTRY_METHODS = new Set(["form", "chat", "quick", "import", "url"]);
 
 /** 本公開までに必要な項目のうち、入っていないものの名前（src/domain/listingRequirements.json と共通）。 */
 export function missingForPublic(property) {
@@ -92,10 +92,12 @@ const PROPERTY_TEXT_FIELDS = [
   ["roofLeak", 100], ["termite", 100], ["rebuild", 100], ["inheritanceRegistration", 100], ["buildingState", 60],
   // 町名・番地などの詳細住所（非公開。掲載者・運営者だけが見られる）
   ["detailAddress", 200],
+  // 取り込み元のURL（非公開。運営者が権利や重複を確認するため）
+  ["importSource", 500],
 ];
 
 /** 一般公開しない項目（詳細住所・掲載者のアカウントや審査の記録）。 */
-const PRIVATE_FIELDS = ["detailAddress", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
+const PRIVATE_FIELDS = ["detailAddress", "importSource", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
 
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
 export function propertyInput(input, existing = {}, { hasAccount = false } = {}) {
