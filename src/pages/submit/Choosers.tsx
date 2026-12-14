@@ -24,7 +24,7 @@ export function PosterChooser({ selected, onPick }: { selected: PosterType | "";
   </section>;
 }
 
-export const METHOD_LABELS: Record<EntryMethod, string> = { form: "通常入力", chat: "会話形式", quick: "簡単掲載", url: "URL・資料から取り込み" };
+export const METHOD_LABELS: Record<EntryMethod, string> = { form: "通常入力", chat: "会話形式", quick: "簡単掲載", url: "URL・資料から取り込み", csv: "CSVで一括登録" };
 
 export function MethodChooser({ posterType, selected, onPick, onBack }: { posterType: PosterType; selected: EntryMethod | ""; onPick: (value: EntryMethod) => void; onBack: () => void }) {
   const general: Choice[] = [
@@ -37,7 +37,7 @@ export function MethodChooser({ posterType, selected, onPick, onBack }: { poster
     { value: "form", icon: "📝", title: "通常入力", text: "物件ごとに項目を入力して掲載します。" },
     { value: "url", icon: "🔗", title: "URL・資料から取り込み", badge: "おすすめ", text: "自社サイトの物件ページのURL、またはポータルや販売図面の文章から、条件と写真を読み取って下書きを作ります。" },
     { value: "pdf", icon: "📄", title: "販売図面（PDF）から取り込み", badge: "準備中", disabled: true, text: "図面から物件情報を読み取ります。" },
-    { value: "csv", icon: "📊", title: "CSVで一括登録", badge: "準備中", disabled: true, text: "複数の物件をまとめて登録・編集します。" },
+    { value: "csv", icon: "📊", title: "CSVで一括登録", text: "業務システムや表計算ソフトから書き出したCSVで、複数の物件をまとめて登録します。列の名前は自動で対応づけます。" },
   ];
   return <section className="form-card">
     <div className="form-section-head"><h2>入力方法を選んでください</h2><p>どの方法でも、途中で切り替えると入力済みの内容が引き継がれます。写真なしでも掲載できます。</p></div>
@@ -49,7 +49,7 @@ export function MethodChooser({ posterType, selected, onPick, onBack }: { poster
 
 /** 入力中に方式を切り替えるタブ。 */
 export function MethodTabs({ posterType, current, onPick }: { posterType: PosterType; current: EntryMethod; onPick: (value: EntryMethod) => void }) {
-  const methods: EntryMethod[] = posterType === "company" ? ["url", "form"] : ["quick", "chat", "form", "url"];
+  const methods: EntryMethod[] = posterType === "company" ? ["url", "csv", "form"] : ["quick", "chat", "form", "url"];
   if (methods.length < 2) return null;
   return <div className="method-tabs" role="tablist" aria-label="入力方法の切り替え">
     {methods.map((method) => <button key={method} type="button" role="tab" aria-selected={current === method} className={current === method ? "is-current" : ""} onClick={() => onPick(method)}>{METHOD_LABELS[method]}</button>)}

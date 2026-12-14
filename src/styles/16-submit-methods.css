@@ -234,3 +234,16 @@
 .import-images label.is-broken img { visibility: hidden; }
 .import-images label.is-broken .import-image-name { display: block; }
 .import-images label.is-broken::after { content: "プレビューなし"; position: absolute; top: 40%; left: 0; right: 0; color: #9b8f83; font-size: 10px; text-align: center; }
+
+/* CSVで一括登録 */
+.bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.bulk-file { position: relative; overflow: hidden; }
+.bulk-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bulk-import h3 { margin: 18px 0 8px; font-size: 13px; }
+.bulk-import .table-wrap table { min-width: 560px; font-size: 11px; }
+.bulk-mapping tr.is-skip td { color: #b8aca0; }
+.bulk-mapping select { min-width: 160px; }
+.bulk-preview tr.is-error { background: #fff3ef; }
+.bulk-bad { color: #c2482b; font-weight: 700; }
+.bulk-warn { color: #9a6a1f; }
+.bulk-ok { color: #2e6548; font-weight: 800; }

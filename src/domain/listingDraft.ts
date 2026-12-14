@@ -7,7 +7,7 @@ import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import type { Category } from "./types";
 
 export type PosterType = "general" | "company";
-export type EntryMethod = "form" | "chat" | "quick" | "url";
+export type EntryMethod = "form" | "chat" | "quick" | "url" | "csv";
 
 export type ListingDraft = {
   posterType: PosterType | ""; entryMethod: EntryMethod | "";
@@ -30,6 +30,8 @@ export type ListingDraft = {
   appeal: string;
   /** URL・資料から取り込んだときの取り込み元（運営者だけが見る） */
   importSource: string;
+  /** 不動産ID（13桁-4桁。非公開・重複確認用） */
+  realEstateId: string;
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -41,7 +43,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   contactName: "", contactEmail: "", contactPhone: "", consent: false,
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
-  appeal: "", importSource: "",
+  appeal: "", importSource: "", realEstateId: "",
 };
 
 const str = (value: unknown, fallback = "") => typeof value === "string" ? value : typeof value === "number" ? String(value) : fallback;
@@ -63,7 +65,7 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   const category = legacyTakeover ? "owner-pays" : str(s.category);
   draft.category = category in CAT ? category : "";
   draft.posterType = s.posterType === "general" || s.posterType === "company" ? s.posterType : "";
-  draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" || s.entryMethod === "url" ? s.entryMethod : "";
+  draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" || s.entryMethod === "url" || s.entryMethod === "csv" ? s.entryMethod : "";
   draft.specialNoteTags = normalizeSpecialNoteTags(s.specialNoteTags);
   draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [];
   draft.consent = s.consent === true;

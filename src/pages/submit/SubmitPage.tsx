@@ -10,6 +10,7 @@ import { MethodChooser, MethodTabs, PosterChooser } from "./Choosers";
 import { ConfirmStep } from "./ConfirmStep";
 import { ConversationForm } from "./ConversationForm";
 import { ImportForm } from "./ImportForm";
+import { BulkImport } from "./BulkImport";
 import { QuickForm } from "./QuickForm";
 import { StandardForm } from "./StandardForm";
 import { SubmitDone } from "./SubmitDone";
@@ -89,6 +90,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
         {draft.entryMethod === "quick" ? <QuickForm {...formProps}/>
           : draft.entryMethod === "chat" ? <ConversationForm {...formProps}/>
           : draft.entryMethod === "url" ? <ImportForm {...formProps}/>
+          : draft.entryMethod === "csv" ? <BulkImport go={go}/>
           : <StandardForm {...formProps} onSaveDraft={() => { saveDraft(draft); toast("下書きを保存しました。"); }}/>}
       </>}
   </div>;

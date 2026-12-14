@@ -35,6 +35,8 @@ export function reviewChecks(property, others = []) {
   const duplicate = others.find((other) => other.id !== property.id && !["closed", "rejected", "withdrawn"].includes(other.status) && other.municipality === property.municipality
     && (other.title.trim() === property.title.trim() || (property.images?.length && property.images.some((image) => other.images?.includes(image)))));
   if (duplicate) add("warn", `重複掲載の可能性：「${duplicate.title}」（${duplicate.municipality}）`);
+  const sameId = property.realEstateId && others.find((other) => other.id !== property.id && other.realEstateId === property.realEstateId && !["closed", "rejected", "withdrawn"].includes(other.status));
+  if (sameId) add("warn", `同じ不動産IDの物件がすでにあります：「${sameId.title}」`);
 
   // 相続・共有・代理などの注意事項（必要に応じて追加資料を求める）
   const tags = property.specialNoteTags || [];

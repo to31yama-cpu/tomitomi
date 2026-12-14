@@ -27,6 +27,28 @@ export const submissionRoutes = [
     return sendJson(response, 201, { property: adminProperty(record) });
   } },
 
+  // CSV などからの一括登録（1回50件まで、1日200件まで）。各物件は通常の掲載と同じく審査待ちになる
+  { method: "POST", path: "/api/properties/bulk", handler: async ({ request, response }) => {
+    const user = requireUser(request, response, { emailVerified: true });
+    if (!user) return;
+    if (!allowRequest(`bulk-submission:${user.id}`, 4, 24 * 60 * 60 * 1000)) return sendJson(response, 429, { error: "一括登録は1日4回（合計200件）までです。" });
+    const body = await readJson(request, 2 * 1024 * 1024);
+    const rows = Array.isArray(body.properties) ? body.properties.slice(0, 50) : [];
+    if (!rows.length) return sendJson(response, 400, { error: "登録する物件がありません。" });
+    const now = new Date().toISOString();
+    const results = [];
+    const records = [];
+    for (const [index, row] of rows.entries()) {
+      const property = propertyInput(row, {}, { hasAccount: true });
+      if (!property.municipality || !property.propertyType) { results.push({ index, ok: false, error: "市区町村と物件種別が必要です。" }); continue; }
+      const record = { ...property, id: randomUUID(), ownerUserId: user.id, status: "pending", isSample: false, editCode: "", createdAt: now, views: 0, entryMethod: "csv", reviewHistory: [{ at: now, action: "submitted", by: "owner", note: "一括登録" }] };
+      records.push(record);
+      results.push({ index, ok: true, id: record.id, title: record.title });
+    }
+    if (records.length) await changeStore((next) => { next.properties.unshift(...records); });
+    return sendJson(response, 201, { results });
+  } },
+
   // 運営者への問い合わせ（ログインが必要）
   { method: "POST", path: "/api/inquiries", handler: async ({ request, response }) => {
     if (!allowSubmission(request, response)) return;

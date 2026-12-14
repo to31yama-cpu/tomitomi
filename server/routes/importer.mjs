@@ -26,7 +26,9 @@ const MAX_IMAGES = 20;
 const TIMEOUT_MS = 8000;
 
 /** 自動取得しないポータル（規約で許諾のない複製・転載が禁止されているもの）。サブドメインも含む。 */
-export const PORTAL_HOSTS = ["suumo.jp", "athome.co.jp", "homes.co.jp", "realestate.yahoo.co.jp", "chintai.net", "homemate.co.jp", "sumaity.com", "smocca.jp", "reins.or.jp", "rakumachi.jp", "kenbiya.com", "fudousan.or.jp"];
+export const PORTAL_HOSTS = ["suumo.jp", "athome.co.jp", "homes.co.jp", "realestate.yahoo.co.jp", "chintai.net", "homemate.co.jp", "sumaity.com", "smocca.jp", "reins.or.jp", "rakumachi.jp", "kenbiya.com", "fudousan.or.jp",
+  // ポータルの画像配信用のドメイン
+  "suumo.com", "athome.jp", "homes.jp", "lifull.com", "lifull.jp"];
 export const isPortalHost = (host) => PORTAL_HOSTS.some((portal) => host === portal || host.endsWith(`.${portal}`));
 
 /** 自動テスト専用：IMPORT_ALLOW_PRIVATE_FOR_TESTS=1 のときだけ手元のサーバーから取り込める。本番では絶対に設定しない。 */
@@ -190,7 +192,7 @@ export const importRoutes = [
   { method: "POST", path: "/api/import/images", handler: async ({ request, response }) => {
     const user = requireUser(request, response, { emailVerified: true });
     if (!user) return;
-    if (!allowRequest(`import-images:${user.id}`, 10, 60 * 60 * 1000)) return sendJson(response, 429, { error: "取り込みの回数が多すぎます。1時間後にもう一度お試しください。" });
+    if (!allowRequest(`import-images:${user.id}`, 60, 60 * 60 * 1000)) return sendJson(response, 429, { error: "取り込みの回数が多すぎます。1時間後にもう一度お試しください。" });
     const body = await readJson(request);
     if (body.rightsConfirmed !== true) return sendJson(response, 400, { error: "取り込む写真の権利について確認してください。", code: "rights" });
     const urls = (Array.isArray(body.urls) ? body.urls : []).map(String).slice(0, MAX_IMAGES);

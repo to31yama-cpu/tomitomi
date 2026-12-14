@@ -202,3 +202,7 @@ export type ImportedPage = { source: string; title: string; description: string;
 export const importPage = (url: string): Promise<ImportedPage> => request("/api/import/page", { method: "POST", body: JSON.stringify({ url, rightsConfirmed: true }) });
 export const importImages = (urls: string[]): Promise<{ saved: { source: string; url: string }[]; failed: { source: string; error: string }[] }> =>
   request("/api/import/images", { method: "POST", body: JSON.stringify({ urls, rightsConfirmed: true }) });
+
+/** 一括登録（1回50件まで）。各物件は審査待ちになる */
+export const submitBulk = (properties: Record<string, unknown>[]): Promise<{ results: { index: number; ok: boolean; id?: string; title?: string; error?: string }[] }> =>
+  request("/api/properties/bulk", { method: "POST", body: JSON.stringify({ properties }) });
