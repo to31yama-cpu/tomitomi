@@ -68,7 +68,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
         {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span>⌂</span><h2>まだ家がありません</h2><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
       </main>
       <aside className="feed-sidebar">
-        <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>家マッチ</b><small>茨城県</small></div></section>
+        <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>アキマッチ</b><small>茨城県</small></div></section>
         <section className="feed-side-card"><div className="feed-stats"><div><b>{posts.length}</b><small>掲載</small></div><div><b>{posts.filter((item) => item.category === "free").length}</b><small>{CAT.free}</small></div><div><b>{favorites.length}</b><small>保存</small></div></div></section>
         <section className="feed-side-card feed-post-cta"><h3>家を譲りたい方へ</h3><Link go={go} to="/submit" className="text-link">家を投稿する →</Link></section>
       </aside>
@@ -81,7 +81,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
 function FeedPost({ property, go, favorite, toggleFavorite }: { property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void }) {
   const detail = () => go("/properties/" + property.id);
   return <article className="feed-post">
-    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "家マッチ掲載例" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
+    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "アキマッチ掲載例" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
     <div className="feed-photo" onClick={detail} role="button" tabIndex={0} aria-label={`${property.title}の詳細を見る`} onKeyDown={(event) => { if (event.key === "Enter") detail(); }}><Cover property={property} large/></div>
     <div className="feed-post-content">
       <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-comment" onClick={detail} aria-label="詳細・トークを見る">▢</button><button type="button" className="feed-save" onClick={() => toggleFavorite(property.id)}>{favorite ? "保存済み" : "保存"}</button></div>

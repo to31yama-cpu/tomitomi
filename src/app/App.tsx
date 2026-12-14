@@ -13,10 +13,10 @@ function App() {
   const auth = useAuth(m.favorites, m.setFavorites, (count) => {
     // サイト内のお知らせと、許可されていればブラウザーの通知
     setToast(`💬 新着メッセージがあります（未読${count}件）。上の「トーク」から確認できます。`);
-    try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification("家マッチ", { body: "新着メッセージがあります", tag: "iematch-talk" }); } catch { /* ignore */ }
+    try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification("アキマッチ", { body: "新着メッセージがあります", tag: "iematch-talk" }); } catch { /* ignore */ }
   });
   // タブのタイトルに未読数を出す
-  useEffect(() => { document.title = (auth.unread > 0 ? `(${auth.unread}) ` : "") + "家マッチ｜家との新しい出会いを。"; }, [auth.unread]);
+  useEffect(() => { document.title = (auth.unread > 0 ? `(${auth.unread}) ` : "") + "アキマッチ｜家との新しい出会いを。"; }, [auth.unread]);
 
   const detailId = propertyIdFromPath(path);
   const detail = detailId === undefined ? undefined : m.listed.find((p) => p.id === detailId);

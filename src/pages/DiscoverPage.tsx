@@ -11,11 +11,11 @@ import { normalizeSpecialNoteTags } from "../domain/specialNotes";
  * 「家と出会う」：1件ずつ大きく見ていくカード表示。
  *
  * 法的リスクを下げるための設計（docs/legal-review.md 参照）：
- * - 左右のドラッグ／スワイプは「前の家・次の家へ移る」だけ。左右の向きで好き・嫌いを決める操作にはしない
- *   （カードを右へ払うと好意、左へ払うと拒否、という他社の特許・商標の対象になりやすい操作を避ける）。
- * - 「気になる」「今回はパス」は、必ずボタンを押して決める。
- * - カードを傾けて投げ飛ばす演出や、カードに斜めのスタンプを押す演出は使わない。
- * - 掲載者と閲覧者がお互いに選び合って成立する「相互マッチ」の仕組みは持たない。
+ * - 右へ動かすと「気になる」に保存、左へ動かすと「今回はパス」。同じことはボタンでもできる。
+ * - 他社の米国特許（US 9,733,811）の請求項は「お互いが好意を示したときだけ連絡できる（相互マッチ）」ことを
+ *   条件にしている。このサイトは掲載者が閲覧者を選び返す仕組みを持たず、保存は自分用のメモにすぎない。
+ *   ★「相互マッチ」（双方の いいね で初めてトーク可能になる等）は追加しないこと。
+ * - 見た目を寄せない：カードを傾けて投げ飛ばす演出、カードに斜めのスタンプを押す演出、カードの束の重ね表示は使わない。
  */
 export function DiscoverPage({ go, properties, favorites, toggleFavorite, skipped, setSkipped }: {
   go: (to: string) => void;
@@ -115,9 +115,12 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     const velocity = Math.abs(dx) / Math.max(1, event.timeStamp - start.time);
     dragStart.current = null;
     if (horizontal && Math.abs(dx) > 12) draggedRef.current = true;
-    // 左へ動かすと次の家、右へ動かすと前の家（写真をめくるのと同じ。好き・嫌いの意味はない）
-    if (horizontal && (Math.abs(dx) > MOVE_THRESHOLD || (Math.abs(dx) > 40 && velocity > 0.55))) move(dx < 0 ? 1 : -1);
-    else setDragX(0);
+    // 右へ動かすと保存して次へ、左へ動かすとパスして次へ
+    if (property && horizontal && (Math.abs(dx) > MOVE_THRESHOLD || (Math.abs(dx) > 40 && velocity > 0.55))) {
+      setDragX(0);
+      if (dx > 0) { if (!isSaved) { toggleFavorite(property.id); flash("like"); } setFeedback("気になるリストに保存しました ♡"); move(1); }
+      else pass();
+    } else setDragX(0);
   };
   const onPointerCancel = (event: PointerEvent<HTMLElement>) => {
     if (dragStart.current?.pointerId !== event.pointerId) return;
@@ -204,8 +207,8 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       {filterActive && <button type="button" className="text-link" onClick={clearFilters}>クリア</button>}
     </div>
     <div className="discover-layout">
-      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、気になる。</h2><p>気になる家は「♡ 気になる」ボタンで保存。カードを左右に動かすと、前後の家に移ります。</p><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
-      <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。左右の矢印キーまたはカードを左右に動かすと前後の家に移ります。保存はボタンで行います。">
+      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、気になる。</h2><p>右へ動かすと保存、左へ動かすとパス。ボタンでも選べます。</p><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
+      <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを右へ動かすと保存、左へ動かすとパス。左右の矢印キーで前後の家に移ります。">
         {property ? <>
           <div className="deck-stack">{renderCard(property)}</div>
           <div className="deck-actions" aria-label="物件への反応">
@@ -218,7 +221,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
             <button type="button" className="deck-nav" onClick={() => move(1)} aria-label="次の家">›<span>次へ</span></button>
           </div>
           <p className="deck-position">{index + 1} / {deck.length} 件</p>
-          <p className="deck-swipe-hint">カードを左右に動かす、または ← → キーで前後の家へ</p>
+          <p className={"deck-swipe-hint" + (Math.abs(dragX) >= MOVE_THRESHOLD ? (dragX > 0 ? " is-ready-like" : " is-ready-skip") : "")}>{Math.abs(dragX) >= MOVE_THRESHOLD ? (dragX > 0 ? "離すと「気になる」に保存 ♡" : "離すとパスします") : "← パス　·　カードを左右に動かす　·　気になる →"}</p>
           {feedback && <p key={feedback + index} className="deck-feedback" role="status">{feedback}</p>}
         </> : <div className="deck-empty"><span>✧</span><h2>{filtered.length === 0 ? "条件に合う家がありません" : "今日はここまで"}</h2><p>{filtered.length === 0 ? "条件をゆるめてみてください。" : "見ていない家をすべて見ました。条件を変えて探すか、パスした家を見返せます。"}</p><div className="deck-empty-actions">{index > 0 && <button className="button button-outline" onClick={() => move(-1)}>‹ ひとつ前の家へ</button>}{filterActive && <button className="button button-outline" onClick={clearFilters}>条件をクリア</button>}{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setIndex(0); setReplay(true); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
       </div>

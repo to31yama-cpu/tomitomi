@@ -40,3 +40,6 @@
 .favorite.is-popping::after { content: ""; position: absolute; inset: -2px; border: 2px solid #e87556; border-radius: 50%; pointer-events: none; animation: favorite-ring .52s ease-out both; }
 @keyframes favorite-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-8deg); } 60% { transform: scale(.88) rotate(4deg); } 100% { transform: scale(1); } }
 @keyframes favorite-ring { from { opacity: .9; transform: scale(.75); } to { opacity: 0; transform: scale(1.65); } }
+.deck-swipe-hint { transition: color .15s ease; }
+.deck-swipe-hint.is-ready-like { color: #d95f43; font-weight: 800; }
+.deck-swipe-hint.is-ready-skip { color: #5f7263; font-weight: 800; }

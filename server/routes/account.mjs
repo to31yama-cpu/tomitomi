@@ -21,7 +21,7 @@ const cleanIds = (value) => Array.isArray(value) ? [...new Set(value.filter((id)
 
 async function sendVerification(user) {
   const token = await issueEmailToken(user.id, "verify-email", VERIFY_LIFETIME_MS);
-  await sendMail({ to: user.email, subject: "【家マッチ】メールアドレスの確認", text: `家マッチへのご登録ありがとうございます。\n下のリンクを開いて、メールアドレスの確認を完了してください（48時間有効）。\n\n${appBaseUrl}/verify-email?token=${token}\n\n心当たりがない場合は、このメールを破棄してください。` });
+  await sendMail({ to: user.email, subject: "【アキマッチ】メールアドレスの確認", text: `アキマッチへのご登録ありがとうございます。\n下のリンクを開いて、メールアドレスの確認を完了してください（48時間有効）。\n\n${appBaseUrl}/verify-email?token=${token}\n\n心当たりがない場合は、このメールを破棄してください。` });
 }
 
 function updateUser(userId, mutator) {
@@ -102,7 +102,7 @@ export const accountRoutes = [
     const user = currentStore().users.find((entry) => entry.email === email && !entry.deletedAt);
     if (user) {
       const token = await issueEmailToken(user.id, "reset-password", RESET_LIFETIME_MS);
-      await sendMail({ to: user.email, subject: "【家マッチ】パスワードの再設定", text: `下のリンクから新しいパスワードを設定してください（1時間有効）。\n\n${appBaseUrl}/reset-password?token=${token}\n\n心当たりがない場合は、このメールを破棄してください。` });
+      await sendMail({ to: user.email, subject: "【アキマッチ】パスワードの再設定", text: `下のリンクから新しいパスワードを設定してください（1時間有効）。\n\n${appBaseUrl}/reset-password?token=${token}\n\n心当たりがない場合は、このメールを破棄してください。` });
     }
     // 登録の有無は答えない
     return sendJson(response, 200, { ok: true });

@@ -67,7 +67,7 @@ export const adminRoutes = [
     if (!updated) return sendJson(response, 404, { error: "物件が見つかりません。" });
     const owner = updated.ownerUserId ? currentStore().users.find((user) => user.id === updated.ownerUserId && user.emailVerified && !user.deletedAt) : null;
     const messages = { approve: "掲載が公開されました（掲載期間は90日です）。", revision: "運営者から修正のお願いがあります。マイページで内容を確認し、修正してください。", reject: "掲載を見送りました。", stop: "運営者により掲載が停止されました。" };
-    if (owner && messages[action]) await sendMail({ to: owner.email, subject: `【家マッチ】${updated.title}`, text: `${messages[action]}${note ? `\n\n運営者からのメモ：\n${note}` : ""}\n\n${appBaseUrl}/mypage` });
+    if (owner && messages[action]) await sendMail({ to: owner.email, subject: `【アキマッチ】${updated.title}`, text: `${messages[action]}${note ? `\n\n運営者からのメモ：\n${note}` : ""}\n\n${appBaseUrl}/mypage` });
     return sendJson(response, 200, { property: adminProperty(updated) });
   } },
 
