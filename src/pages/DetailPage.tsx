@@ -1,10 +1,11 @@
-import { featureLabel, initialCost, isRent, kindOf, listPrice, moveInTotal, walkMinutesOf } from "../domain/rent";
+import { featureLabel, initialCost, isRent, kindOf, moveInTotal, shortYen, walkMinutesOf } from "../domain/rent";
+import { Price } from "../components/Price";
 import { useEffect, useState } from "react";
 import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Inquiry, Property, Report } from "../domain/types";
 import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
-import { Cover, PropertyCard } from "../components/PropertyCard";
+import { Cover, HeartIcon, PropertyCard } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
 import { CostEstimate } from "../components/CostEstimate";
 import { Badges } from "../components/LoginRequired";
@@ -41,6 +42,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const noteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
   const rent = isRent(property.category);
   const walk = walkMinutesOf(property);
+  const headFacts = [property.propertyType, property.floorPlan, property.buildingArea ? `${property.buildingArea}㎡` : "", !rent && property.landArea ? `土地 ${property.landArea}㎡` : "", walk !== null ? `駅から徒歩${walk}分` : ""].filter(Boolean);
   const detailMap: Record<string, string> = {
     category: CAT[property.category], occupancy: property.occupancy, handover: property.handover,
     listingRole: ({ owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "法人・団体" } as Record<string, string>)[property.listingRole] ?? "未設定",
@@ -58,9 +60,15 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={property.ownerBadges}/></div>
+      <div>
+        <div className="detail-badges"><CategoryTag category={property.category}/><StatusBadge status={property.status}/><AvailabilityBadge availability={property.availability}/></div>
+        <h1>{property.title}</h1>
+        <p className="detail-place">{property.prefecture}{property.municipality}{headFacts.length > 0 && <>　{headFacts.join("　")}</>}</p>
+        <p className="detail-price-mobile"><Price property={property} withInitial/></p>
+        <div className="detail-meta"><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={property.ownerBadges}/></div>
+      </div>
       <div className="detail-head-actions">
-        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
+        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite}><HeartIcon filled={favorite}/>{favorite ? "お気に入り済み" : "お気に入りに追加"}</button>
       </div>
     </div>
     {property.isSample && <SampleNote/>}
@@ -71,15 +79,11 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません（試作サンプルのため、URL掲載のみ対応）。</div>}
         {images.length > 0 && <div className="gallery-hint">写真をタップすると拡大表示できます。</div>}
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる">×</button></div>}
-        {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
-          : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>}
         {rent && <section className="detail-card rent-terms">
           <h2>賃貸の条件</h2>
-          <div className="rent-total">
-            <div><small>初期費用（敷金・礼金・その他）</small><b>{initialCost(property) === 0 ? "0円" : money(initialCost(property))}</b></div>
-            <div><small>入居時の支払いの目安（初期費用＋家賃・共益費1{!property.rentUnit || property.rentUnit === "月" ? "か月" : property.rentUnit}分）</small><b>{money(moveInTotal(property))}</b></div>
-          </div>
           <div className="info-grid">
+            <Info label={kindOf(property.category)?.priceLabel ?? "家賃"} value={`${money(property.price)}／${property.rentUnit || "月"}`}/>
+            <Info label="共益費・管理費" value={Number(property.managementFee) > 0 ? money(Number(property.managementFee)) : "なし"}/>
             {property.category !== "space" && <><Info label="敷金" value={Number(property.deposit) > 0 ? money(Number(property.deposit)) : "なし"}/><Info label="礼金" value={Number(property.keyMoney) > 0 ? money(Number(property.keyMoney)) : "なし"}/></>}
             <Info label="その他の初期費用" value={Number(property.otherInitialCost) > 0 ? money(Number(property.otherInitialCost)) + (property.initialCostNote ? `（${property.initialCostNote}）` : "") : property.initialCostNote || "なし"}/>
             <Info label="入居・利用できる時期" value={property.availableFrom || ""}/>
@@ -90,7 +94,6 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <p className="muted small">金額は掲載者の申告です。保証会社の費用・火災保険・更新料など、ここにない費用がかからないか、契約前に必ず確認してください。</p>
         </section>}
         {!rent && (property.features || []).length > 0 && <div className="rent-summary">{(property.features || []).map((id) => <span key={id} className="feature-chip">{featureLabel(id)}</span>)}</div>}
-        {property.ownerContribution > 0 && <div className="detail-price detail-contribution"><span>所有者の費用負担目安</span><strong>{money(property.ownerContribution)}</strong><small>費用負担の可否・金額・条件は掲載者に直接ご確認ください。運営者は金銭を預かりません。</small></div>}
         {noteTags.length > 0 && <section className="detail-card note-section">
           <h2>特記事項（掲載者申告）</h2>
           <SpecialNoteBadges tags={noteTags}/>
@@ -130,8 +133,23 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         </div>
         {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><div className="card-grid similar-grid">{similar.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div></section>}
       </div>
+      {acceptingInquiries && <div className="detail-mobile-cta"><button type="button" className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}><HeartIcon filled={favorite}/></button><a className="button button-dark" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); (document.querySelector("#inquiry textarea") as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }}>掲載者にメッセージを送る</a></div>}
       <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
+          <section className="price-box" aria-label="金額">
+            <p className="price-box-label">{rent ? (kindOf(property.category)?.priceLabel ?? "家賃") : "価格"}</p>
+            <Price property={property} size="lg"/>
+            {rent ? <dl className="price-box-rows">
+              <dt>共益費・管理費</dt><dd>{Number(property.managementFee) > 0 ? money(Number(property.managementFee)) : "なし"}</dd>
+              {property.category !== "space" && <><dt>敷金・礼金</dt><dd>{Number(property.deposit) > 0 ? shortYen(Number(property.deposit)) : "なし"}・{Number(property.keyMoney) > 0 ? shortYen(Number(property.keyMoney)) : "なし"}</dd></>}
+              <dt>初期費用の合計</dt><dd><b>{shortYen(initialCost(property))}</b></dd>
+              <dt className="is-total">入居時に払う目安</dt><dd className="is-total"><b className="num">{shortYen(moveInTotal(property))}</b></dd>
+            </dl> : <dl className="price-box-rows">
+              {property.ownerContribution > 0 && <><dt>持ち主が負担する費用</dt><dd><b>{money(property.ownerContribution)}</b></dd></>}
+              <dt>取引のかたち</dt><dd>{CAT[property.category]}</dd>
+            </dl>}
+            <p className="price-box-note">{rent ? "保証会社・火災保険・更新料などは、契約前に必ず確認してください。" : "価格以外に、登記・税金・修繕などの費用がかかることがあります。"}</p>
+          </section>
           <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>

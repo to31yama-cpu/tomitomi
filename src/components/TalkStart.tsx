@@ -37,7 +37,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
   }, [userId, property.id]);
 
   const header = <>
-    <span className="kicker">TALK</span><h2>掲載者に問い合わせる</h2>
+    <h2>掲載者に問い合わせる</h2>
     <p className="contact-flow-note">メッセージを送ると、掲載者とのトークが始まります。連絡先はお互いに表示されず、問い合わせから交渉までこのサイトのトークで行えます。詳細な住所などは、必要に応じて掲載者がトークでお知らせします。</p>
   </>;
 
