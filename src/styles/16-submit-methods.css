@@ -2,7 +2,7 @@
 .submit-flow { display: flex; gap: 6px; padding: 0; margin: 6px 0 4px; list-style: none; overflow-x: auto; }
 .submit-flow li { flex: 1; min-width: 64px; padding: 8px 6px; border-radius: 999px; background: #d9dee2; color: #5e676e; font-size: 12px; font-weight: 700; text-align: center; white-space: nowrap; }
 .submit-flow li.is-done { background: #d9dee2; color: #234a73; }
-.submit-flow li.is-current { background: #9aa3aa; color: #ffffff; box-shadow: none; }
+.submit-flow li.is-current { background: var(--ai); color: #ffffff; box-shadow: none; }
 .submit-flow li button { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .submit-flow li.is-done:hover { background: #d9dee2; }
 .submit-flow li.is-done button::before { content: "‹ "; }
@@ -20,12 +20,12 @@
 .submit-toolbar { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
 .method-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .method-tabs button { padding: 8px 14px; border: 1px solid #d9dee2; border-radius: 999px; background: #ffffff; font-size: 12px; font-weight: 700; }
-.method-tabs button.is-current { border-color: #9aa3aa; background: #9aa3aa; color: #ffffff; }
+.method-tabs button.is-current { border-color: var(--ai); background: var(--ai); color: #ffffff; }
 .method-tabs small { color: var(--muted); font-size: 12px; }
 
 .price-chips, .choice-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .price-chips button, .choice-chips button { padding: 6px 12px; border: 1px solid #d9dee2; border-radius: 999px; background: #ffffff; font-size: 12px; }
-.choice-chips button.is-selected { border-color: #9aa3aa; background: #9aa3aa; color: #ffffff; }
+.choice-chips button.is-selected { border-color: var(--ai); background: var(--ai); color: #ffffff; }
 .price-reading { grid-column: 1 / -1; margin: -4px 0 4px; padding: 10px 12px; border-radius: 8px; background: #e8f3ec; color: #234a73; font-size: 12px; line-height: 1.7; }
 .price-reading.is-error { background: #f7f8f6; color: #a8412a; }
 
@@ -89,7 +89,7 @@
 
 /* タブの件数バッジ（お気に入り数・トークの未読数） */
 .social-nav-item, .mobile-social-nav a { position: relative; }
-.nav-count { position: absolute; top: -4px; right: 50%; transform: translateX(16px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: #9aa3aa; color: #ffffff; font-size: 12px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: none; }
+.nav-count { position: absolute; top: -4px; right: 50%; transform: translateX(16px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: var(--ai); color: #ffffff; font-size: 12px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: none; }
 
 /* 会員・ログイン・マイページ（仕様書 v0.2） */
 .login-required { display: flex; flex-direction: column; gap: 8px; padding: 16px; margin: 12px 0; border: 1px solid #d9dee2; border-radius: 8px; background: #f7f8f6; font-size: 12px; line-height: 1.8; }
@@ -113,7 +113,7 @@
 .review-note p { margin: 4px 0 0; white-space: pre-wrap; }
 .account-settings .form-card { margin-bottom: 14px; }
 .has-unread { border-color: #9aa3aa; }
-.unread-count { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #9aa3aa; color: #ffffff; font-size: 12px; }
+.unread-count { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--ai); color: #ffffff; font-size: 12px; }
 .legacy-talks { margin-top: 24px; }
 .legacy-talks h2 { font-size: 14px; }
 .legacy-open summary { cursor: pointer; font-size: 12px; font-weight: 700; }
@@ -181,7 +181,7 @@
 .convo-progress ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .convo-progress li { padding: 3px 9px; border-radius: 999px; background: #d9dee2; color: #5e676e; font-size: 12px; font-weight: 700; }
 .convo-progress li.is-done { background: #d9dee2; color: #234a73; }
-.convo-progress li.is-current { background: #9aa3aa; color: #ffffff; }
+.convo-progress li.is-current { background: var(--ai); color: #ffffff; }
 .convo-progress small { color: var(--muted); font-size: 12px; }
 .convo-messages { max-height: 520px; }
 .convo-bot p { white-space: pre-wrap; }

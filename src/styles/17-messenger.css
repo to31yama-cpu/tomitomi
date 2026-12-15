@@ -10,7 +10,7 @@
 .messenger-list-head > b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .messenger-filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
 .messenger-filters button { flex-shrink: 0; padding: 5px 10px; border: 1px solid #d9dee2; border-radius: 999px; background: #ffffff; color: var(--muted); font-size: 12px; font-weight: 700; }
-.messenger-filters button.is-current { border-color: #9aa3aa; background: #9aa3aa; color: #ffffff; }
+.messenger-filters button.is-current { border-color: var(--ai); background: var(--ai); color: #ffffff; }
 .messenger-empty { padding: 24px 16px; color: var(--muted); font-size: 12px; line-height: 1.8; text-align: center; }
 
 .talk-rows { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
@@ -26,7 +26,7 @@
 .talk-row-property { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .talk-row-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #3e464c; font-size: 12px; }
 .talk-row-preview > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-row-badge { flex-shrink: 0; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #9aa3aa; color: #ffffff; font-size: 12px; line-height: 20px; text-align: center; }
+.talk-row-badge { flex-shrink: 0; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ai); color: #ffffff; font-size: 12px; line-height: 20px; text-align: center; }
 /* 未読：名前・最新メッセージ・時刻を太字に */
 .talk-row.is-unread .talk-row-name, .talk-row.is-unread .talk-row-preview > span { color: var(--ink); font-weight: 700; }
 .talk-row.is-unread .talk-row-top time { color: #9aa3aa; font-weight: 700; }

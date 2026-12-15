@@ -16,7 +16,7 @@
 .deck-swipe-label.is-like b { background: #9aa3aa; }
 .deck-swipe-label.is-skip { right: 20px; color: #3e464c; }
 .deck-swipe-label.is-skip b { background: #5e676e; }
-.deck-swipe-label.is-ready.is-like { background: #9aa3aa; color: #ffffff; }
+.deck-swipe-label.is-ready.is-like { background: var(--ai); color: #ffffff; }
 .deck-swipe-label.is-ready.is-skip { background: #5e676e; color: #ffffff; }
 .deck-swipe-label.is-ready b { background: rgba(255,255,255,.25); }
 .deck-swipe-hint { transition: color .15s ease; }
@@ -33,7 +33,7 @@
 .deck-actions .deck-like-heart { font-size: 18px; line-height: 1; }
 .deck-like { border-color: #9aa3aa !important; }
 .deck-like.is-saved { background: #fbeee9; }
-.deck-like.is-pressed { background: #9aa3aa; border-color: #9aa3aa; color: #ffffff; animation: deck-like-pop .45s ease-out both; }
+.deck-like.is-pressed { background: var(--ai); border-color: var(--ai); color: #ffffff; animation: deck-like-pop .45s ease-out both; }
 .deck-pass.is-pressed { background: #5e676e; border-color: #5e676e; color: #ffffff; }
 @keyframes deck-like-pop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
 .deck-position { margin: 10px 0 0; }

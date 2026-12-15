@@ -2,7 +2,7 @@
 /* Contact disclosure (mutual consent) */
 .contact-steps { display: flex; gap: 6px; padding: 0; margin: 14px 0 10px; list-style: none; counter-reset: contact-step; }
 .contact-steps li { flex: 1; padding: 8px 4px; border-radius: 999px; background: #d9dee2; color: #5e676e; font-size: 12px; font-weight: 700; text-align: center; }
-.contact-steps li.is-current { background: #9aa3aa; color: #ffffff; box-shadow: none; }
+.contact-steps li.is-current { background: var(--ai); color: #ffffff; box-shadow: none; }
 .contact-flow-note { color: var(--muted); font-size: 12px; line-height: 1.8; }
 .contact-pending, .contact-approved { padding: 16px; border-radius: 8px; font-size: 12px; line-height: 1.8; }
 .contact-pending { border: 1px solid #d9dee2; background: #f7f8f6; }
