@@ -19,4 +19,13 @@ assert.deepEqual(m.rowToDraft(tpl[1], tmap).errors, []);
 const tab = m.parseCsv("価格\t所在地\n100万円\t茨城県水戸市1-1\n"); assert.equal(tab[1][1], "茨城県水戸市1-1");
 const u = m.rowToDraft(["980", "茨城県水戸市1-1", "30"], ["priceText", "address", "landArea"], {}, ["価格(万円)", "所在地", "土地(坪)"]);
 assert.equal(u.draft.priceText, "980万円"); assert.equal(u.draft.landArea, "99.2");
+// 賃貸のCSV
+const rt = m.parseCsv(m.templateCsv("rent")); const rmap = rt[0].map(m.guessTarget); console.log(rmap.join(","));
+assert.deepEqual(rmap.slice(0, 7), ["title", "propertyType", "rentPrice", "managementFeeText", "depositText", "keyMoneyText", "otherInitialCostText"]);
+const rr = m.rowToDraft(rt[1], rmap); console.log(rr.draft.listingGroup, rr.draft.propertyType, rr.draft.priceText, rr.draft.depositText, rr.draft.keyMoneyText, rr.draft.features, rr.errors, rr.warnings);
+assert.deepEqual(rr.errors, []); assert.equal(rr.draft.listingGroup, "rent"); assert.equal(rr.draft.propertyType, "アパート"); assert.equal(rr.draft.depositText, "なし");
+assert.equal(rr.draft.walkMinutesText, "10"); assert.deepEqual(rr.draft.features.sort(), ["no-guarantor", "pet-ok"]);
+const sub = m.rowSubmission(rr, []); assert.equal(sub.category, "rent"); assert.equal(sub.keyMoney, 32000); assert.equal(sub.otherInitialCost, 15000); assert.equal(sub.walkMinutes, 10);
+const pk = m.rowToDraft(["月極駐車場", "5000円", "千葉県木更津市1"], ["propertyType", "rentPrice", "address"]); assert.equal(pk.draft.listingGroup, "space"); assert.equal(pk.draft.propertyType, "駐車場");
+const dk = m.rowToDraft(["賃貸マンション", "4万円", "1ヶ月/-", "大阪府堺市1"], ["propertyType", "rentPrice", "depositKey", "address"]); assert.equal(dk.draft.depositText, "1ヶ月"); assert.equal(dk.draft.keyMoneyText, "なし");
 console.log("csv OK");

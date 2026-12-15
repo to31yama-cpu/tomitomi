@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { CAT, CATEGORIES, CATEGORY_HINTS } from "../../domain/constants";
-import { CONFIRM_ROWS, categoryOf, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit } from "../../domain/listingDraft";
+import { CAT, CATEGORY_HINTS, SALE_ONLY } from "../../domain/constants";
+import { CONFIRM_ROWS, categoryOf, isRentDraft, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit } from "../../domain/listingDraft";
 import type { Category } from "../../domain/types";
 import { ErrorBox, type DraftProps } from "./shared";
 
-const CATEGORY_OPTIONS = CATEGORIES.map((value) => ({ value, label: `${CAT[value]}（${CATEGORY_HINTS[value]}）` }));
+const CATEGORY_OPTIONS = SALE_ONLY.map((value) => ({ value, label: `${CAT[value]}（${CATEGORY_HINTS[value]}）` }));
 
 /** 3方式共通の内容確認。取引条件の補助判定を掲載者が確定し、不足項目を確認してから送信する。 */
 export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: DraftProps & { onBack: () => void; onSubmit: () => void; submitting: boolean }) {
@@ -26,7 +26,8 @@ export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: Dra
     <section><div className="form-section-head"><h2>内容確認</h2><p>送信すると「掲載審査」に進み、運営者の確認後に公開されます。</p></div>
       <ErrorBox message={error}/>
 
-      <div className="deal-suggestion">
+      {isRentDraft(draft) ? <div className="deal-suggestion"><small>載せるもの</small><b>{CAT[category as Category]}</b><p>初期費用（敷金・礼金・その他）と入居時の支払いの目安を、一覧と物件ページに表示します。</p></div>
+      : <div className="deal-suggestion">
         <small>取引条件の判定（補助）</small>
         {suggestion ? <><b>{suggestion.kind}</b><p>{suggestion.reason}</p></> : <p>希望価格を入力すると自動で判定します。</p>}
         <label className="field"><span className="field-label">掲載する区分<b>必須</b></span>
@@ -36,7 +37,7 @@ export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: Dra
           </select>
           <small>判定は目安です。実際の条件に合わせて変更できます。</small>
         </label>
-      </div>
+      </div>}
 
       {blockers.length > 0
         ? <div className="missing-box is-blocking"><b>仮掲載に必要な項目が足りません</b><ul>{blockers.map((label) => <li key={label}>{label}</li>)}</ul></div>

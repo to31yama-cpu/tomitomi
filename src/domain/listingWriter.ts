@@ -4,13 +4,23 @@ import type { ListingDraft } from "./listingDraft";
 import { formatYen, parsePriceText } from "./price";
 import { specialNoteLabels } from "./specialNotes";
 import { builtYearNumber } from "./listingParser";
+import { FEATURES } from "./rent";
 
-type Source = Pick<ListingDraft, "prefecture" | "municipality" | "propertyType" | "priceText" | "ownerContributionText" | "floorPlan" | "landArea" | "buildingArea" | "builtYear" | "structure" | "occupancy" | "leftovers" | "parking" | "access" | "gas" | "utilities" | "roofLeak" | "termite" | "rebuild" | "buildingState" | "preferredUse" | "specialNoteTags" | "notes"> & { appeal?: string };
+type Source = Pick<ListingDraft, "prefecture" | "municipality" | "propertyType" | "priceText" | "ownerContributionText" | "floorPlan" | "landArea" | "buildingArea" | "builtYear" | "structure" | "occupancy" | "leftovers" | "parking" | "access" | "gas" | "utilities" | "roofLeak" | "termite" | "rebuild" | "buildingState" | "preferredUse" | "specialNoteTags" | "notes"> & { appeal?: string } & Partial<Pick<ListingDraft, "listingGroup" | "rentUnit" | "managementFeeText" | "depositText" | "keyMoneyText" | "otherInitialCostText" | "features" | "availableFrom">>;
 
 const LAND_TYPES = ["土地", "空き地"];
 
+const RENT_GROUPS = ["rent", "share", "short-term", "space"];
+const isRentSource = (draft: Source) => RENT_GROUPS.includes(draft.listingGroup || "");
+const noMoney = (text?: string) => !text || /^(なし|0円?|不要)$/.test(text.trim());
+
 function priceLabel(draft: Source): string {
   const price = parsePriceText(draft.priceText);
+  if (isRentSource(draft)) {
+    if (price === null) return "";
+    const zero = draft.listingGroup !== "space" && noMoney(draft.depositText) && noMoney(draft.keyMoneyText) ? "・敷礼0" : "";
+    return `${draft.listingGroup === "space" ? "月額" : "家賃"}${formatYen(price)}${zero}`;
+  }
   const contribution = parsePriceText(draft.ownerContributionText);
   if (price === null) return "";
   if (price === 0 && contribution) return `0円＋費用負担${formatYen(contribution)}`;
@@ -22,7 +32,7 @@ function priceLabel(draft: Source): string {
 export function suggestTitle(draft: Source, thisYear = new Date().getFullYear()): string {
   const year = builtYearNumber(draft.builtYear);
   const age = year ? thisYear - year : null;
-  const kind = draft.propertyType === "戸建て" && age !== null && age >= 40 ? "古家" : draft.propertyType || "物件";
+  const kind = isRentSource(draft) ? (draft.propertyType === "戸建て" ? "貸家" : draft.propertyType || "お部屋") : draft.propertyType === "戸建て" && age !== null && age >= 40 ? "古家" : draft.propertyType || "物件";
   const plan = !LAND_TYPES.includes(draft.propertyType) && draft.floorPlan ? `（${draft.floorPlan}）` : "";
   const land = LAND_TYPES.includes(draft.propertyType) && draft.landArea ? `（${Math.round(Number(draft.landArea))}㎡）` : "";
   const price = priceLabel(draft);
@@ -46,7 +56,17 @@ export function suggestDescription(draft: Source, thisYear = new Date().getFullY
 
   const price = parsePriceText(draft.priceText);
   const contribution = parsePriceText(draft.ownerContributionText);
-  if (price === 0 && contribution) parts.push(`売買価格は0円で、引取りや撤去にかかる費用として、所有者が${formatYen(contribution)}を負担する予定です。`);
+  if (isRentSource(draft)) {
+    const unit = draft.rentUnit || "月";
+    const money = [price !== null ? `${draft.listingGroup === "space" ? "賃料" : "家賃"}は${formatYen(price)}/${unit}` : "",
+      draft.managementFeeText && !noMoney(draft.managementFeeText) ? `共益費・管理費${draft.managementFeeText}` : "",
+      draft.listingGroup !== "space" ? (noMoney(draft.depositText) && noMoney(draft.keyMoneyText) ? "敷金・礼金はありません" : [draft.depositText ? `敷金${noMoney(draft.depositText) ? "なし" : draft.depositText}` : "", draft.keyMoneyText ? `礼金${noMoney(draft.keyMoneyText) ? "なし" : draft.keyMoneyText}` : ""].filter(Boolean).join("、")) : "",
+      draft.otherInitialCostText && !noMoney(draft.otherInitialCostText) ? `その他の初期費用${draft.otherInitialCostText}` : ""].filter(Boolean);
+    if (money.length) parts.push(money.join("、") + "です。");
+    if (draft.availableFrom) parts.push(`入居・利用できる時期：${draft.availableFrom}`);
+    const feats = (draft.features || []).map((id) => FEATURES.find((f) => f.id === id)?.label).filter(Boolean);
+    if (feats.length) parts.push(`${feats.join("・")}。`);
+  } else if (price === 0 && contribution) parts.push(`売買価格は0円で、引取りや撤去にかかる費用として、所有者が${formatYen(contribution)}を負担する予定です。`);
   else if (price === 0) parts.push("0円でお譲りします。大切に使っていただける方を探しています。");
   else if (price !== null) parts.push(`希望価格は${formatYen(price)}です。条件はご相談ください。`);
 
@@ -61,7 +81,7 @@ export function suggestDescription(draft: Source, thisYear = new Date().getFullY
   if (living.length) parts.push(living.join(" ／ "));
 
   const cautions = [
-    draft.occupancy === "空き家" ? "現在は空き家です" : "",
+    draft.occupancy === "空き家" && !isRentSource(draft) ? "現在は空き家です" : "",
     draft.notes?.includes("空き家になって") ? draft.notes : "",
     draft.leftovers && draft.leftovers !== "なし" ? `家具などの残置物：${draft.leftovers}` : draft.leftovers === "なし" ? "残置物はありません" : "",
     draft.roofLeak && draft.roofLeak !== "なし" ? `雨漏り：${draft.roofLeak}` : "",

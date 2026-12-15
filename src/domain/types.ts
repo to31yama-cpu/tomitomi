@@ -2,7 +2,7 @@
 import type { SELECTION_PRIORITY_LABELS } from "./constants";
 
 /** 取引条件の区分（仕様書 v0.1）：無償譲渡 / 有償譲渡（所有者が引取り費用などを負担）/ 格安売却 / 通常売却。 */
-export type Category = "free" | "owner-pays" | "bargain" | "paid-transfer";
+export type Category = "free" | "owner-pays" | "bargain" | "paid-transfer" | "rent" | "share" | "short-term" | "space";
 /** 物件の状態（仕様書 v0.2 の 8-4）。expired=掲載休止中、revision=修正依頼中、closed=掲載終了、hidden=運営による掲載停止。 */
 export type Status = "pending" | "public" | "revision" | "expired" | "sold" | "closed" | "rejected" | "hidden" | "withdrawn";
 export type Availability = "open" | "paused" | "closed";
@@ -41,6 +41,11 @@ export type Property = {
   soldAt?: string; closedAt?: string;
   /** 取り込み元のURL（運営者・掲載者だけ） */
   importSource?: string;
+  /** 賃貸の条件（category が rent / share / short-term / space のとき。price は家賃・賃料） */
+  rentUnit?: string; managementFee?: number; deposit?: number; keyMoney?: number; otherInitialCost?: number; initialCostNote?: string;
+  availableFrom?: string; contractTerm?: string; walkMinutes?: number;
+  /** こだわり条件（listingKinds.json の features の id） */
+  features?: string[];
   /** マイページ用：運営者からの修正依頼などのメモ */
   reviewNote?: string; reviewAction?: string;
 };
@@ -58,6 +63,10 @@ export type Filters = {
   tags: string;
   /** 仕様書 v0.2 の詳細検索：写真ありのみ（"1"）・駐車場あり（"1"）・建物の状態 */
   hasPhoto: string; parking: string; buildingState: string;
+  /** 種類のタブ（rent / share / short-term / space / sale） */
+  group: string;
+  /** 初期費用（敷金・礼金・その他）の上限（円）、駅徒歩の上限（分）、こだわり条件（カンマ区切り）、敷金・礼金なし */
+  maxInitial: string; maxWalk: string; features: string; noDepositKey: string;
 };
 
 /** トーク（掲載者と検討者のサイト内のやり取り。連絡先は開示しない）。 */

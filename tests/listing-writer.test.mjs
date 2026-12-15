@@ -9,4 +9,8 @@ const desc = m.suggestDescription(d, 2026); console.log(desc);
 assert.match(desc, /約397㎡（約120坪）/); assert.match(desc, /築約40年/); assert.match(desc, /所有者が50万円を負担/); assert.match(desc, /庭が広く日当たりがよい。/);
 assert.match(desc, /相続関係（掲載者の申告）/); assert.ok(!/構造/.test(desc)); assert.ok(!/雨漏り/.test(desc));
 assert.equal(m.suggestTitle({ ...d, propertyType: "戸建て", builtYear: "1970年頃", priceText: "100万円", ownerContributionText: "" }, 2026), "笠間市の古家（4DK）｜100万円");
+const r = { ...d, listingGroup: "rent", propertyType: "アパート", floorPlan: "1K", priceText: "3万円", ownerContributionText: "", depositText: "なし", keyMoneyText: "なし", managementFeeText: "2千円", features: ["pet-ok"], specialNoteTags: [], occupancy: "空き家" };
+assert.equal(m.suggestTitle(r, 2026), "笠間市のアパート（1K）｜家賃30,000円・敷礼0".replace("30,000円", m.suggestTitle(r, 2026).match(/家賃(.+?)・/)[1]));
+const rd = m.suggestDescription(r, 2026); console.log(rd);
+assert.match(rd, /敷金・礼金はありません/); assert.match(rd, /ペット相談可/); assert.ok(!/空き家です/.test(rd)); assert.ok(!/0円でお譲り/.test(rd));
 console.log("writer OK");

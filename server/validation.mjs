@@ -1,7 +1,7 @@
 // 利用者から送られてきた値を、保存してよい形に整える・検査する処理。
 import specialNoteDefinitions from "../src/domain/specialNoteTags.json" with { type: "json" };
 import listingRequirements from "../src/domain/listingRequirements.json" with { type: "json" };
-import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, uploadedImagePattern, zeroPriceCategories } from "./config.mjs";
+import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, featureIds, rentCategories, uploadedImagePattern, zeroPriceCategories } from "./config.mjs";
 import { httpError } from "./http.mjs";
 
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -96,9 +96,16 @@ const PROPERTY_TEXT_FIELDS = [
   ["importSource", 500],
   // 不動産ID（国土交通省のルール：不動産番号13桁-特定コード4桁）。重複掲載の確認に使う（非公開）
   ["realEstateId", 20],
+  // 賃貸の条件
+  ["rentUnit", 4], ["initialCostNote", 300], ["availableFrom", 60], ["contractTerm", 100],
 ];
 
+/** 賃貸の金額の項目（円・0以上の整数）と、駅徒歩（分）。 */
+const RENT_NUMBER_FIELDS = ["managementFee", "deposit", "keyMoney", "otherInitialCost", "walkMinutes"];
+const wholeNumber = (value) => { const v = Math.round(Number(value)); return Number.isFinite(v) && v >= 0 && v < 1e10 ? v : 0; };
+
 /** 一般公開しない項目（詳細住所・掲載者のアカウントや審査の記録）。 */
+/** 一般公開しない項目 */
 const PRIVATE_FIELDS = ["detailAddress", "importSource", "realEstateId", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
 
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
@@ -113,7 +120,7 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   const requestedContribution = legacyTakeover
     ? Number(source.ownerContribution ?? source.price ?? existing.ownerContribution ?? existing.price)
     : Number(source.ownerContribution ?? existing.ownerContribution ?? 0);
-  const ownerContribution = price === 0 ? requestedContribution : 0;
+  const ownerContribution = price === 0 && !rentCategories.has(category) ? requestedContribution : 0;
   const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
   if (!allowedCategories.has(category)) throw httpError("掲載区分を選択してください。", 400);
   if (!allowedListingRoles.has(listingRole)) throw httpError("掲載者の立場を選択してください。", 400);
@@ -131,8 +138,16 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   for (const [key, limit] of PROPERTY_TEXT_FIELDS) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
   result.category = category;
   result.listingRole = listingRole;
-  result.price = price;
+  result.price = Math.round(price);
   result.ownerContribution = ownerContribution;
+  // 賃貸の条件は賃貸の種類のときだけ持つ。こだわり条件は一覧にあるものだけ
+  const rent = rentCategories.has(category);
+  for (const key of RENT_NUMBER_FIELDS) result[key] = key === "walkMinutes" || rent ? wholeNumber(source[key] ?? existing[key] ?? 0) : 0;
+  if (result.walkMinutes > 600) result.walkMinutes = 0;
+  if (!rent) { result.rentUnit = ""; result.initialCostNote = ""; result.contractTerm = ""; }
+  else if (!["月", "週", "日", "年"].includes(result.rentUnit)) result.rentUnit = "月";
+  const features = Array.isArray(source.features ?? existing.features) ? (source.features ?? existing.features) : [];
+  result.features = featureIds.filter((id) => features.includes(id));
   result.images = cleanImages(source.images ?? existing.images);
   result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");
   const selectionPriority = cleanText(source.selectionPriority ?? existing.selectionPriority ?? "any", 20);
@@ -167,8 +182,8 @@ export function publicProperty(property, badges = []) {
   const base = Object.fromEntries(Object.entries(normalized).filter(([key]) => !PRIVATE_FIELDS.includes(key)));
   const view = { ...base, status, views: Number(base.views) || 0, likes, ownerBadges: badges, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
   if (status === "expired" || status === "sold") {
-    const { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample } = view;
-    return { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample: Boolean(isSample), status, views: view.views, likes, images: status === "sold" ? [] : view.images, ownerContribution: 0, ownerBadges: badges, summaryOnly: true };
+    const { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample, rentUnit } = view;
+    return { id, title, prefecture, municipality, price, rentUnit, category, propertyType, createdAt, isSample: Boolean(isSample), status, views: view.views, likes, images: status === "sold" ? [] : view.images, ownerContribution: 0, ownerBadges: badges, summaryOnly: true };
   }
   return view;
 }

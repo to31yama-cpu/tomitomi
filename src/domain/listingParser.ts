@@ -7,6 +7,7 @@ import type { ListingDraft } from "./listingDraft";
 import { IBARAKI_MUNICIPALITIES } from "./municipalities";
 import { formatYen, parsePriceText } from "./price";
 import { specialNoteLabels } from "./specialNotes";
+import { featureLabel } from "./rent";
 
 export type Finding = { key: keyof ListingDraft; label: string; value: string };
 export type ParseResult = { patch: Partial<ListingDraft>; findings: Finding[] };
@@ -91,8 +92,19 @@ function parseFreeText(input: string, draft: Pick<ListingDraft, "prefecture" | "
     if (after) set("municipality", after[1], "市区町村");
   }
 
+  // 何を載せるか（貸す・売る・シェアハウス・短期・駐車場など）
+  const group = has(text, /シェアハウス/) ? "share"
+    : has(text, /マンスリー|ウィークリー|短期(で|の)?(貸|賃貸)/) ? "short-term"
+    : has(text, /月極|駐車場を貸|貸し?駐車場|貸地|貸し倉庫|倉庫を貸|畑を貸|土地を貸|資材置き場/) ? "space"
+    : has(text, /貸します|貸したい|賃貸|家賃|入居者(を)?募集|借りてくれる|借り手/) ? "rent"
+    : has(text, /売りたい|売ります|売却|譲ります|譲りたい|手放|差し上げ|無償/) ? "sale" : "";
+  if (group) set("listingGroup", group as ListingDraft["listingGroup"], "載せるもの", { rent: "部屋・家を貸す", share: "シェアハウス", "short-term": "短期で貸す", space: "土地・駐車場・倉庫を貸す", sale: "売る・譲る" }[group]);
   // 物件種別
-  const type = has(text, /古民家/) ? "古民家"
+  const type = has(text, /シェアハウス/) ? "シェアハウス"
+    : has(text, /マンスリー/) ? "マンスリー" : has(text, /ウィークリー/) ? "ウィークリー"
+    : has(text, /駐車場/) && group === "space" ? "駐車場" : has(text, /倉庫/) && group === "space" ? "倉庫" : has(text, /畑|農地/) && group === "space" ? "畑・農地"
+    : has(text, /アパート/) ? "アパート"
+    : has(text, /古民家/) ? "古民家"
     : has(text, /マンション/) ? "マンション"
     : has(text, /店舗|お店|商店/) ? "店舗"
     : has(text, /倉庫|納屋/) && !has(text, /家|住宅/) ? "倉庫"
@@ -101,8 +113,27 @@ function parseFreeText(input: string, draft: Pick<ListingDraft, "prefecture" | "
     : has(text, /一戸建て|戸建て|平屋|二階建て|2階建て|一軒家|実家|住宅|家/) ? "戸建て" : "";
   if (type) set("propertyType", type, "物件種別");
 
+  const rentish = group && group !== "sale";
+  if (rentish) {
+    const rent = text.match(/(?:家賃|賃料|月額|月)\s*[:：]?\s*(?:約)?\s*(\d+(?:\.\d+)?\s*万(?:\s*\d+\s*千)?\s*円?|\d+(?:\.\d+)?\s*千\s*円|\d{4,7}\s*円)/);
+    if (rent) { const yen = parsePriceText(rent[1]); if (yen !== null) set("priceText", formatYen(yen), "家賃・賃料"); }
+    const money = (label: RegExp) => text.match(new RegExp(`(?:${label.source})\\s*[:：は]?\\s*(なし|無し|ゼロ|0円|不要|\\d+(?:\\.\\d+)?\\s*(?:か月|ヶ月|ケ月|カ月|ヵ月)|\\d+(?:\\.\\d+)?\\s*万(?:\\s*\\d+\\s*千)?\\s*円?|\\d+(?:\\.\\d+)?\\s*千\\s*円|\\d{3,7}\\s*円)`))?.[1];
+    const fee = money(/管理費|共益費/); if (fee) set("managementFeeText", fee.replace(/\s/g, ""), "共益費・管理費");
+    const both = text.match(/敷金(?:・|\/|と)?礼金\s*[:：は]?\s*(なし|無し|ゼロ|0円?)/);
+    if (both) { set("depositText", "なし", "敷金"); set("keyMoneyText", "なし", "礼金"); }
+    else {
+      const deposit = money(/敷金/); if (deposit) set("depositText", deposit.replace(/\s/g, ""), "敷金");
+      const key = money(/礼金/); if (key) set("keyMoneyText", key.replace(/\s/g, ""), "礼金");
+    }
+    if (has(text, /初期費用\s*(なし|0円|ゼロ)/)) { if (!("depositText" in patch)) set("depositText", "なし", "敷金"); if (!("keyMoneyText" in patch)) set("keyMoneyText", "なし", "礼金"); set("otherInitialCostText", "なし", "その他の初期費用"); }
+    if (has(text, /即入居/)) set("availableFrom", "即入居可", "入居時期");
+  }
+  const FEATURE_WORDS: [RegExp, string][] = [[/ペット(可|OK|相談|飼育可)/i, "pet-ok"], [/DIY(可|OK|自由)/i, "diy-ok"], [/保証人(不要|なし|無し)/, "no-guarantor"], [/即入居/, "immediate"], [/家具(家電)?付き?|家電付き?/, "furnished"], [/フリーレント/, "free-rent"], [/(ネット|インターネット|Wi-?Fi)\s*無料/i, "wifi"], [/外国(人|籍)/, "foreigner-ok"], [/高齢(者|の方)/, "senior-ok"], [/生活保護/, "welfare-ok"], [/ルームシェア/, "roomshare-ok"], [/楽器/, "instrument-ok"], [/女性専用/, "women-only"], [/(事務所|店舗)(利用)?(可|OK)/i, "office-ok"], [/大型車/, "large-vehicle"], [/24時間/, "anytime-access"], [/家庭菜園|畑として/, "farming-ok"]];
+  const features = FEATURE_WORDS.filter(([pattern]) => pattern.test(text)).map(([, id]) => id).filter((id) => !rentish ? ["diy-ok", "farming-ok"].includes(id) : true);
+  if (features.length) set("features", features, "こだわり条件", features.map(featureLabel).join("・"));
+
   // 価格と、所有者が負担する費用
-  const mentions = moneyMentions(text);
+  const mentions = rentish ? [] : moneyMentions(text);
   for (const mention of mentions) {
     const before = text.slice(Math.max(0, mention.index - 12), mention.index).split(/[。\n]/).pop() || "";
     const after = text.slice(mention.index + mention.raw.length, mention.index + mention.raw.length + 10).split(/[。\n]/)[0];
@@ -113,7 +144,7 @@ function parseFreeText(input: string, draft: Pick<ListingDraft, "prefecture" | "
       set("priceText", formatYen(mention.yen), "希望価格", formatYen(mention.yen));
     }
   }
-  if (!("priceText" in patch) && has(text, /無償で|タダで|ただで|無料で|差し上げ|あげます|譲ります|もらって(ほしい|ください)/)) set("priceText", "0円", "希望価格");
+  if (!rentish && !("priceText" in patch) && has(text, /無償で|タダで|ただで|無料で|差し上げ|あげます|譲ります|もらって(ほしい|ください)/)) set("priceText", "0円", "希望価格");
 
   // 間取り・面積・築年・構造
   const plan = parseFloorPlan(text);
@@ -191,8 +222,15 @@ function parseFreeText(input: string, draft: Pick<ListingDraft, "prefecture" | "
  * 物件ページや販売図面の「項目：値」形式（例：「価格：980万円」「所在地 茨城県笠間市平町123」）の読み取り。
  * 不動産サイトの表をコピーして貼り付けたときや、自社サイトから取り込んだときに使う。
  */
-const LABELS: { pattern: RegExp; key: keyof ListingDraft | "address" | "note"; label: string }[] = [
+const LABELS: { pattern: RegExp; key: keyof ListingDraft | "address" | "note" | "rentPrice" | "depositKey"; label: string }[] = [
   { pattern: /^(販売価格|売買価格|価格|売出価格|希望価格)/, key: "priceText", label: "希望価格" },
+  { pattern: /^(賃料|家賃|月額賃料)/, key: "rentPrice", label: "家賃・賃料" },
+  { pattern: /^(管理費|共益費|管理費・共益費|管理費等)/, key: "managementFeeText", label: "共益費・管理費" },
+  { pattern: /^敷金[・\/／]礼金/, key: "depositKey", label: "敷金・礼金" },
+  { pattern: /^(敷金|保証金)/, key: "depositText", label: "敷金" },
+  { pattern: /^礼金/, key: "keyMoneyText", label: "礼金" },
+  { pattern: /^(入居可能時期|入居時期|入居可能日)/, key: "availableFrom", label: "入居時期" },
+  { pattern: /^(契約期間)/, key: "contractTerm", label: "契約期間" },
   { pattern: /^(物件所在地|所在地|住所|所在)/, key: "address", label: "所在地" },
   { pattern: /^(物件種目|物件種別|種目|種別|物件の種類)/, key: "propertyType", label: "物件種別" },
   { pattern: /^間取り?/, key: "floorPlan", label: "間取り" },
@@ -218,6 +256,7 @@ export function parseLabeledText(input: string, thisYear = new Date().getFullYea
   const findings: Finding[] = [];
   const notes: string[] = [];
   const set = (key: keyof ListingDraft, value: string, label: string, shown = value) => { if (!value || key in patch) return; (patch as Record<string, unknown>)[key] = value; findings.push({ key, label, value: shown }); };
+  const TYPE_RENT: [RegExp, string][] = [[/アパート/, "アパート"], [/マンション/, "マンション"], [/(一戸建|戸建|貸家)/, "戸建て"]];
   const lines = n(input).replace(/(\d),(?=\d{3})/g, "$1").split(/\n+/).map((line) => line.trim()).filter(Boolean);
   for (let i = 0; i < lines.length; i += 1) {
     // 「項目：値」「項目 値」「項目<タブ>値」、または次の行が値
@@ -231,6 +270,8 @@ export function parseLabeledText(input: string, thisYear = new Date().getFullYea
     if (!value || /^[-－―ー]$/.test(value)) continue;
     switch (rule.key) {
       case "priceText": { const yen = parsePriceText(value.split(/[（(（]/)[0]); if (yen !== null) set("priceText", formatYen(yen), rule.label); break; }
+      case "rentPrice": { const yen = parsePriceText(value.split(/[（(（/／]/)[0]); if (yen !== null) { set("priceText", formatYen(yen), rule.label); set("listingGroup", "rent", "載せるもの", "部屋・家を貸す"); } break; }
+      case "depositKey": { const [d, k] = value.split(/[\/／・]/); if (d) set("depositText", d.trim().replace(/^-$/, "なし"), "敷金"); if (k) set("keyMoneyText", k.trim().replace(/^-$/, "なし"), "礼金"); break; }
       case "address": {
         const prefecture = PREFECTURES.find((name) => value.startsWith(name)) || "";
         const rest = value.slice(prefecture.length);
@@ -239,7 +280,7 @@ export function parseLabeledText(input: string, thisYear = new Date().getFullYea
         if (city) { set("municipality", city, "市区町村"); const detail = rest.slice(city.length).trim(); if (detail) set("detailAddress", detail, "詳しい住所（非公開）"); }
         break;
       }
-      case "propertyType": { const type = TYPE_MAP.find(([pattern]) => pattern.test(value))?.[1]; if (type) set("propertyType", type, rule.label); break; }
+      case "propertyType": { const type = (/賃貸|貸家|アパート/.test(value) ? TYPE_RENT : TYPE_MAP).find(([pattern]) => pattern.test(value))?.[1]; if (type) set("propertyType", type, rule.label); if (/賃貸|貸家|アパート/.test(value)) set("listingGroup", "rent", "載せるもの", "部屋・家を貸す"); break; }
       case "floorPlan": set("floorPlan", parseFloorPlan(value) || value.slice(0, 20), rule.label); break;
       case "buildingArea": case "landArea": { const area = parseArea(value); if (area) set(rule.key, area, rule.label, `${area}㎡`); break; }
       case "builtYear": set("builtYear", parseBuiltYear(value, thisYear), rule.label); break;

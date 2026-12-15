@@ -2,13 +2,14 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ImageUploadField } from "../../components/ImageUploadField";
 import { PREFECTURES } from "../../domain/constants";
 import { BUILDING_STATES } from "../../domain/filters";
-import { EMPTY_DRAFT, categoryOf, dealSuggestionOf, missingForProvisional, type ListingDraft } from "../../domain/listingDraft";
+import { EMPTY_DRAFT, categoryOf, dealSuggestionOf, isRentDraft, missingForProvisional, rentMoneyOf, type ListingDraft } from "../../domain/listingDraft";
+import { FEATURES, featuresFor, kindOf } from "../../domain/rent";
 import { builtYearNumber, parseArea, parseBuiltYear, parseFloorPlan, parseListingText, type Finding } from "../../domain/listingParser";
 import { suggestDescription, suggestTitle } from "../../domain/listingWriter";
 import { municipalitiesFor } from "../../domain/municipalities";
 import { formatYen, parsePriceText } from "../../domain/price";
 import { specialNoteLabels } from "../../domain/specialNotes";
-import { DETAIL_CHOICES, ErrorBox, OCCUPANCY_OPTIONS, PRICE_EXAMPLES, PROPERTY_TYPES, type DraftProps } from "./shared";
+import { DETAIL_CHOICES, ErrorBox, GROUP_CHOICES, OCCUPANCY_OPTIONS, PRICE_EXAMPLES, typesFor, type DraftProps } from "./shared";
 
 /*
  * B：会話形式の掲載。
@@ -43,7 +44,17 @@ type Question = {
 };
 
 const isLand = (d: ListingDraft) => ["土地", "空き地"].includes(d.propertyType);
-const hasBuilding = (d: ListingDraft) => !isLand(d);
+const isSpace = (d: ListingDraft) => d.listingGroup === "space";
+const hasBuilding = (d: ListingDraft) => !isLand(d) && !isSpace(d) && !["駐車場", "倉庫", "資材置き場", "畑・農地"].includes(d.propertyType);
+const isSale = (d: ListingDraft) => d.listingGroup === "sale";
+const RENT_MONEY_CHIPS = ["なし", "1か月", "2か月"];
+const rentMoney = (key: "depositText" | "keyMoneyText" | "managementFeeText") => (v: string, d: ListingDraft) => {
+  const value = /^(なし|ない|ありません|0円?|不要)$/.test(v.trim()) ? "なし" : v.trim();
+  return rentMoneyOf(value, Math.max(0, parsePriceText(d.priceText) ?? 0)) === null ? "「なし」「1か月」「3万円」のように教えてください。" : { [key]: value } as Partial<ListingDraft>;
+};
+/** 貸す場合は聞かない（売買の判断に使う項目） */
+const SALE_QUESTIONS = new Set(["occupancy", "roofLeak", "termite", "inheritance", "inheritanceRegistration", "rebuild", "boundary", "landArea", "buildingState"]);
+const GROUP_BY_LABEL = Object.fromEntries(GROUP_CHOICES.map((c) => [c.label, c.value]));
 const field = (key: keyof ListingDraft) => (d: ListingDraft) => String(d[key] ?? "").trim() !== "" && String(d[key] ?? "") !== String(EMPTY_DRAFT[key] ?? "");
 const text = (key: keyof ListingDraft) => (d: ListingDraft) => String(d[key] ?? "");
 const simple = (key: keyof ListingDraft) => (value: string) => ({ [key]: value.trim() }) as Partial<ListingDraft>;
@@ -51,17 +62,30 @@ const UNKNOWN = "わからない";
 
 const QUESTIONS: Question[] = [
   // 基本（仮掲載に必要）
-  { id: "propertyType", stage: "基本", kind: "choice", ask: () => "掲載したいのは、どんな物件ですか？", chips: () => PROPERTY_TYPES,
-    filled: (d) => d.propertyType !== EMPTY_DRAFT.propertyType || field("municipality")(d), apply: simple("propertyType"), show: text("propertyType") },
-  { id: "prefecture", stage: "基本", kind: "choice", ask: () => "物件がある都道府県はどこですか？", chips: (d) => [d.prefecture, ...PREFECTURES.filter((p) => p !== d.prefecture)].slice(0, 6), placeholder: "ほかの都道府県を入力（例：栃木県）",
-    filled: (d) => field("municipality")(d), apply: (v) => PREFECTURES.includes(v.trim()) ? { prefecture: v.trim() } : "都道府県名を「栃木県」のように入力してください。", show: text("prefecture") },
+  { id: "listingGroup", stage: "基本", kind: "choice", ask: () => "何を載せますか？", chips: () => GROUP_CHOICES.map((c) => c.label),
+    filled: (d) => Boolean(d.listingGroup), apply: (v, d) => { const g = GROUP_BY_LABEL[v.trim()] as ListingDraft["listingGroup"] | undefined; if (!g) return "下の選択肢から選んでください。"; const types = typesFor({ ...d, listingGroup: g }); return { listingGroup: g, category: "", propertyType: types.includes(d.propertyType) ? d.propertyType : types[0] }; },
+    show: (d) => GROUP_CHOICES.find((c) => c.value === d.listingGroup)?.label ?? "" },
+  { id: "propertyType", stage: "基本", kind: "choice", ask: (d) => d.listingGroup === "space" ? "貸すのは何ですか？" : "どんな建物・部屋ですか？", chips: (d) => typesFor(d),
+    filled: (d) => d.propertyType !== EMPTY_DRAFT.propertyType && typesFor(d).includes(d.propertyType), apply: simple("propertyType"), show: text("propertyType") },
+  { id: "prefecture", stage: "基本", kind: "choice", ask: () => "場所はどの都道府県ですか？", chips: (d) => [d.prefecture, "東京都", "大阪府", "神奈川県", "愛知県", "福岡県", "北海道"].filter((p, i, a) => p && a.indexOf(p) === i).slice(0, 6), placeholder: "都道府県を入力（例：栃木県）",
+    filled: (d) => Boolean(d.prefecture), apply: (v) => PREFECTURES.includes(v.trim()) ? { prefecture: v.trim() } : "都道府県名を「栃木県」のように入力してください。", show: text("prefecture") },
   { id: "municipality", stage: "基本", kind: "text", ask: (d) => `${d.prefecture}のどの市区町村ですか？（番地などの詳しい住所は公開しません）`, placeholder: "例：笠間市",
     filled: field("municipality"), apply: (v) => v.trim() ? { municipality: v.trim() } : "市区町村を入力してください。", show: text("municipality") },
-  { id: "priceText", stage: "基本", kind: "text", ask: () => "いくらで手放したいですか？ 0円で譲りたい場合は「0円」で大丈夫です。", chips: () => PRICE_EXAMPLES, placeholder: "例：100万円", scan: true,
+  { id: "rentPrice", stage: "基本", kind: "text", when: isRentDraft, ask: (d) => `${kindOf(d.listingGroup)?.priceLabel ?? "家賃"}は1${d.rentUnit || kindOf(d.listingGroup)?.unit || "月"}いくらですか？`, chips: (d) => d.listingGroup === "space" ? ["3千円", "5千円", "1万円"] : ["2万円", "3万円", "4万円", "5万円"], placeholder: "例：3万円", scan: true,
+    filled: (d) => isRentDraft(d) && parsePriceText(d.priceText) !== null,
+    apply: (v) => { const p = parsePriceText(v); return p === null ? "「3万円」のように金額で教えてください。" : { priceText: formatYen(p) }; },
+    show: (d) => d.priceText },
+  { id: "depositText", stage: "基本", kind: "choice", optional: true, when: (d) => isRentDraft(d) && !isSpace(d), ask: () => "敷金はいくらですか？「1か月」のような答え方で大丈夫です。", chips: () => RENT_MONEY_CHIPS, placeholder: "例：なし / 1か月 / 3万円",
+    filled: field("depositText"), apply: rentMoney("depositText"), show: text("depositText") },
+  { id: "keyMoneyText", stage: "基本", kind: "choice", optional: true, when: (d) => isRentDraft(d) && !isSpace(d), ask: () => "礼金は？", chips: () => RENT_MONEY_CHIPS, placeholder: "例：なし / 1か月",
+    filled: field("keyMoneyText"), apply: rentMoney("keyMoneyText"), show: text("keyMoneyText") },
+  { id: "managementFeeText", stage: "基本", kind: "choice", optional: true, when: isRentDraft, ask: () => "共益費・管理費など、毎月ほかにかかるお金はありますか？", chips: () => ["なし", "2千円", "3千円", "5千円"], placeholder: "例：なし / 3千円",
+    filled: field("managementFeeText"), apply: rentMoney("managementFeeText"), show: text("managementFeeText") },
+  { id: "priceText", stage: "基本", kind: "text", when: isSale, ask: () => "いくらで手放したいですか？ 0円で譲りたい場合は「0円」で大丈夫です。", chips: () => PRICE_EXAMPLES, placeholder: "例：100万円", scan: true,
     filled: (d) => parsePriceText(d.priceText) !== null,
     apply: (v) => { const p = parsePriceText(v); return p === null ? "「100万円」「0円」のように金額で教えてください。" : { priceText: formatYen(p), category: "", ...(p !== 0 ? { ownerContributionText: "" } : {}) }; },
     show: (d) => { const p = parsePriceText(d.priceText); return p === null ? d.priceText : formatYen(p); } },
-  { id: "ownerContributionText", stage: "基本", kind: "text", optional: true, when: (d) => parsePriceText(d.priceText) === 0,
+  { id: "ownerContributionText", stage: "基本", kind: "text", optional: true, when: (d) => isSale(d) && parsePriceText(d.priceText) === 0,
     ask: () => "0円で譲る代わりに、片付けや解体などの費用を所有者側で負担する予定はありますか？ 負担があると、引き取り手が見つかりやすくなります。", chips: () => ["なし", "30万円", "50万円", "100万円"], placeholder: "例：50万円",
     filled: field("ownerContributionText"),
     apply: (v) => { if (/^(なし|ない|ありません|0円?)$/.test(v.trim())) return { ownerContributionText: "", category: "" }; const p = parsePriceText(v); return p === null ? "「50万円」のように金額で教えてください。" : { ownerContributionText: formatYen(p), category: "" }; },
@@ -115,6 +139,11 @@ const QUESTIONS: Question[] = [
   { id: "access", stage: "設備", kind: "text", optional: true, ask: () => "最寄り駅やバス停、インターなどからはどのくらいですか？", placeholder: "例：水戸駅から車で15分",
     filled: field("access"), apply: simple("access"), show: text("access") },
   // アピール
+  { id: "features", stage: "アピール", kind: "text", optional: true, when: (d) => featuresFor(d.listingGroup === "sale" ? "free" : d.listingGroup).length > 0, ask: (d) => `当てはまる条件はありますか？（いくつでも。例：${featuresFor(d.listingGroup === "sale" ? "free" : d.listingGroup).slice(0, 3).map((f) => f.label).join("、")}）`,
+    chips: (d) => featuresFor(d.listingGroup === "sale" ? "free" : d.listingGroup).slice(0, 6).map((f) => f.label), placeholder: "例：ペット相談可、保証人不要",
+    filled: (d) => d.features.length > 0,
+    apply: (v, d) => { const allowed = featuresFor(d.listingGroup === "sale" ? "free" : d.listingGroup); const picked = allowed.filter((f) => v.includes(f.label) || v.includes(f.label.replace(/可$|OK$/, ""))).map((f) => f.id); return picked.length ? { features: [...new Set([...d.features, ...picked])] } : /^(なし|ない|特にない)$/.test(v.trim()) ? {} : "候補の言葉で教えてください（例：ペット相談可）。"; },
+    show: (d) => d.features.map((id) => FEATURES.find((f) => f.id === id)?.label ?? id).join("・") || "なし" },
   { id: "appeal", stage: "アピール", kind: "textarea", optional: true, ask: () => "この物件のいいところや、思い出を教えてください。紹介文に使います。", placeholder: "例：南向きで日当たりがよく、庭で家庭菜園ができます。",
     filled: field("appeal"), apply: simple("appeal"), show: text("appeal") },
   { id: "preferredUse", stage: "アピール", kind: "text", optional: true, ask: () => "どんな人・どんな使い方をしてほしいですか？", chips: () => ["住まいとして", "週末の別荘・二拠点暮らし", "お店やアトリエ", "倉庫や作業場", "家庭菜園"], placeholder: "例：子育て世帯に住んでほしい",
@@ -172,7 +201,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
   const listRef = useRef<HTMLOListElement | null>(null);
   const speech = useSpeech((heard) => setValue((current) => (current ? current + " " : "") + heard));
 
-  const asked = QUESTIONS.filter((q) => !q.when || q.when(draft));
+  const asked = QUESTIONS.filter((q) => (!q.when || q.when(draft)) && (!SALE_QUESTIONS.has(q.id) || !isRentDraft(draft)));
   const current = !freeDone ? null : editing ? asked.find((q) => q.id === editing) ?? null : asked.find((q) => !done.has(q.id)) ?? null;
   const requiredReady = missingForProvisional(draft).length === 0 && Boolean(categoryOf(draft));
   const answeredCount = asked.filter((q) => done.has(q.id)).length;

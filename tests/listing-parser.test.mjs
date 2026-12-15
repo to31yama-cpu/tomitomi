@@ -45,4 +45,17 @@ assert.equal(p.structure, "木造2階建"); assert.equal(p.parking, "あり（2�
 assert.match(p.notes, /接道状況：南側 公道/); assert.match(p.description, /南向き/); assert.match(p.access, /笠間/);
 p = P("所在地：茨城県久慈郡大子町大字大子100\n価格：0円");
 assert.equal(p.municipality, "久慈郡大子町"); assert.equal(p.priceText, "0円");
+// 賃貸
+p = P("水戸市のアパートを貸します。1K、家賃3万円、管理費3千円、敷金なし、礼金1ヶ月。ペット相談可、保証人不要、即入居OK。水戸駅から徒歩12分。");
+console.log(p);
+assert.equal(p.listingGroup, "rent"); assert.equal(p.propertyType, "アパート"); assert.equal(p.priceText, "3万円"); assert.equal(p.managementFeeText, "3千円");
+assert.equal(p.depositText, "なし"); assert.equal(p.keyMoneyText, "1ヶ月"); assert.equal(p.availableFrom, "即入居可"); assert.equal(p.floorPlan, "1K");
+assert.deepEqual(p.features.sort(), ["immediate", "no-guarantor", "pet-ok"].sort()); assert.match(p.access, /徒歩約12分/);
+p = P("つくば市で月極駐車場を貸したいです。月額5000円、大型車OK、24時間出入りできます。");
+assert.equal(p.listingGroup, "space"); assert.equal(p.propertyType, "駐車場"); assert.equal(p.priceText, "5,000円"); assert.ok(p.features.includes("large-vehicle") && p.features.includes("anytime-access"));
+p = P("シェアハウスの個室、家賃2万5千円、敷金礼金なし、女性専用、家具付き。日立市");
+assert.equal(p.listingGroup, "share"); assert.match(p.priceText, /^(2万5,000円|25,000円)$/); assert.equal(p.depositText, "なし"); assert.equal(p.keyMoneyText, "なし"); assert.ok(p.features.includes("women-only"));
+const rentPage = "物件種目\t賃貸アパート\n賃料\t3.5万円\n管理費・共益費\t2,000円\n敷金/礼金\t1ヶ月/-\n所在地\t茨城県水戸市元吉田町100\n間取り\t1DK";
+p = P(rentPage); console.log(p);
+assert.equal(p.listingGroup, "rent"); assert.match(p.priceText, /^(3万5,000円|35,000円)$/); assert.equal(p.managementFeeText, "2000円"); assert.equal(p.depositText, "1ヶ月"); assert.equal(p.keyMoneyText, "なし"); assert.equal(p.propertyType, "アパート");
 console.log("parser OK");

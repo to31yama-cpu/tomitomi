@@ -1,5 +1,5 @@
 // ブラウザー内（localStorage）に保存するデータの読み書き。キー名はここだけで管理します。
-import { SELECTION_PRIORITY_LABELS } from "../domain/constants";
+import { CATEGORIES, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { SAMPLE_PROPERTIES } from "../domain/samples";
 import type { ChatMessage, Inquiry, Property, Report, SelectionPriority } from "../domain/types";
 
@@ -53,15 +53,16 @@ export function loadProperties(): Property[] {
       const legacyTakeover = String(row.category) === "paid-takeover";
       const legacyContribution = Number(row.price);
       return ({
+      ...sampleDefaults,
       ...row,
       id: String(row.id), title: String(row.title),
       prefecture: typeof row.prefecture === "string" ? row.prefecture : "茨城県",
       municipality: typeof row.municipality === "string" ? row.municipality : "",
-      category: legacyTakeover ? "owner-pays" : ["free", "owner-pays", "bargain", "paid-transfer"].includes(String(row.category)) ? row.category : "bargain",
+      category: legacyTakeover ? "owner-pays" : (CATEGORIES as string[]).includes(String(row.category)) ? row.category : "bargain",
       listingRole: ["owner", "authorized-agent", "business"].includes(String(row.listingRole)) ? row.listingRole : "owner",
       price: legacyTakeover ? 0 : Number.isFinite(Number(row.price)) && Number(row.price) >= 0 ? Number(row.price) : 0,
       ownerContribution: Number.isFinite(Number(row.ownerContribution)) && Number(row.ownerContribution) >= 0 ? Number(row.ownerContribution) : legacyTakeover && Number.isFinite(legacyContribution) && legacyContribution >= 0 ? legacyContribution : sampleDefaults?.ownerContribution ?? 0,
-      images: (() => { const saved = Array.isArray(row.images) ? row.images.filter((image): image is string => typeof image === "string").slice(0, 6) : []; return saved.length ? saved : sampleDefaults?.images ?? []; })(),
+      images: (() => { const saved = Array.isArray(row.images) ? row.images.filter((image): image is string => typeof image === "string").slice(0, 20) : []; return saved.length ? saved : sampleDefaults?.images ?? []; })(),
       availability: ["open", "paused", "closed"].includes(String(row.availability)) ? row.availability : "open",
       status: ["pending", "public", "hidden", "withdrawn"].includes(String(row.status)) ? row.status : "pending",
       propertyType: typeof row.propertyType === "string" ? row.propertyType : "その他",
@@ -93,7 +94,9 @@ export function loadProperties(): Property[] {
       selectionPriority: Object.hasOwn(SELECTION_PRIORITY_LABELS, priority) ? priority as SelectionPriority : sampleDefaults?.selectionPriority ?? "any",
       preferredUse: typeof row.preferredUse === "string" ? row.preferredUse : sampleDefaults?.preferredUse ?? "",
     } as Property);
-    }).map((property) => property.category === "bargain" && property.price === 0 && property.ownerContribution > 0 ? { ...property, category: "owner-pays" as const } : property);
+    }).map((property) => property.category === "bargain" && property.price === 0 && property.ownerContribution > 0 ? { ...property, category: "owner-pays" as const } : property)
+      // 後から追加したサンプル（賃貸など）も、以前の保存データに足して表示する
+      .concat(SAMPLE_PROPERTIES.filter((sample) => !rows.some((row) => row.id === sample.id)));
   } catch { return SAMPLE_PROPERTIES; }
 }
 export const loadInquiries = (): Inquiry[] => readArray<Inquiry>(KEYS.inquiries);

@@ -19,11 +19,14 @@ function ownedProperty(user, id) {
 }
 
 /** 掲載中のまま反映してよい変更か（所在地・種別・譲渡のかたち・価格の大きな変更は再審査）。 */
-const FIELD_LABELS = { title: "タイトル", description: "物件説明", condition: "状態", images: "写真", price: "価格", ownerContribution: "所有者の費用負担", landArea: "土地面積", buildingArea: "建物面積", floorPlan: "間取り", builtYear: "築年", notes: "備考", parking: "駐車場", utilities: "設備", access: "交通" };
+const FIELD_LABELS = { deposit: "敷金", keyMoney: "礼金", otherInitialCost: "その他の初期費用", managementFee: "共益費", features: "こだわり条件", availableFrom: "入居時期", contractTerm: "契約期間", walkMinutes: "駅徒歩", title: "タイトル", description: "物件説明", condition: "状態", images: "写真", price: "価格", ownerContribution: "所有者の費用負担", landArea: "土地面積", buildingArea: "建物面積", floorPlan: "間取り", builtYear: "築年", notes: "備考", parking: "駐車場", utilities: "設備", access: "交通" };
 function majorChange(before, after) {
   if (["prefecture", "municipality", "propertyType", "category"].some((key) => String(before[key] ?? "") !== String(after[key] ?? ""))) return true;
   const a = Number(before.price) || 0, b = Number(after.price) || 0;
   if (a !== b && (a === 0 || b === 0 || Math.abs(b - a) / a > 0.3)) return true;
+  // 賃貸：初期費用・共益費の値上げは、おとり広告にならないよう再審査する（値下げはそのまま反映）。
+  const initial = (p) => ["deposit", "keyMoney", "otherInitialCost", "managementFee"].reduce((sum, key) => sum + (Number(p[key]) || 0), 0);
+  if (initial(after) > initial(before)) return true;
   return false;
 }
 function changedFields(before, after) {

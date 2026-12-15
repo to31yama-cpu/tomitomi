@@ -65,9 +65,9 @@ export function SignupPage({ go, search, auth, favorites }: { go: (to: string) =
       <Field label="メールアドレス" required><input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}/></Field>
       <Field label="パスワード" required hint="8文字以上で、英字と数字の両方を含めてください。"><input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}/></Field>
       <Field label="表示名" hint="トークで相手に表示されます。ニックネームでも構いません。"><input maxLength={40} autoComplete="nickname" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}/></Field>
-      <Field label="利用区分"><div className="choice-chips" role="radiogroup">
+      <div className="field"><span className="field-label">利用区分</span><div className="choice-chips" role="radiogroup" aria-label="利用区分">
         {([["general", "一般の方"], ["company", "不動産会社"]] as const).map(([value, label]) => <button type="button" key={value} role="radio" aria-checked={form.accountType === value} className={form.accountType === value ? "is-selected" : ""} onClick={() => setForm({ ...form, accountType: value })}>{label}</button>)}
-      </div></Field>
+      </div></div>
       {favorites.length > 0 && <p className="tiny muted">このブラウザーのお気に入り（{favorites.length}件）は、登録後のアカウントに引き継がれます。</p>}
       <label className="consent"><input type="checkbox" checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })}/><span><a href="/terms" target="_blank" rel="noreferrer">利用規約</a>と<a href="/privacy" target="_blank" rel="noreferrer">個人情報の取扱い</a>に同意します。</span></label>
       <button className="button button-dark button-full" disabled={busy || !form.agree}>{busy ? "登録しています…" : "登録する"}</button>

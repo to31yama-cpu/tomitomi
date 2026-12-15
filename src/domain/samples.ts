@@ -31,3 +31,29 @@ export const SAMPLE_PROPERTIES: Property[] = [
   sample("sample-9", "利根川沿いの古い商店仕様の家", "龍ケ崎市", "free", 0, "5DK", "260", "2026-10-25T08:00:00.000Z", "店舗部分の改修が必要", "商いの場としての再活用を想定した架空サンプルです。", "空き家", "店舗"),
   sample("sample-10", "費用負担つきで次の使い手を探す古民家", "常陸大宮市", "owner-pays", 0, "5DK", "285", "2026-10-18T08:00:00.000Z", "修繕の要確認箇所あり", "所有者が引取り費用を一部負担する想定の架空掲載例です。金額・条件はすべて架空です。", "空き家", "古民家", "残置物あり・相続・屋根", 250000),
 ];
+
+/** 賃貸・シェアハウス・短期・駐車場など（架空）。 */
+function rentSample(id: string, title: string, prefecture: string, city: string, category: Category, rent: number, propType: string, floorPlan: string, area: string, createdAt: string,
+  terms: { managementFee?: number; deposit?: number; keyMoney?: number; otherInitialCost?: number; walkMinutes?: number; features?: string[]; availableFrom?: string; contractTerm?: string; rentUnit?: string; access?: string; description?: string; business?: boolean; images?: boolean }): Property {
+  const base = sample(id, title, city, category, rent, floorPlan, category === "space" ? area : "", createdAt, "", "", "空室", propType);
+  return {
+    ...base, prefecture, buildingArea: category === "space" ? "" : area, structure: category === "space" ? "" : base.structure, builtYear: category === "space" ? "" : "1995年頃",
+    listingRole: terms.business ? "business" : "owner", occupancy: "空室", condition: "", notes: "", zoning: "", taxAmount: "", handover: "",
+    access: terms.access ?? (terms.walkMinutes ? `最寄り駅から徒歩${terms.walkMinutes}分（サンプル）` : "最寄り駅から車で10分（サンプル）"),
+    images: terms.images === false ? [] : base.images, rentUnit: terms.rentUnit ?? "月",
+    managementFee: terms.managementFee ?? 0, deposit: terms.deposit ?? 0, keyMoney: terms.keyMoney ?? 0, otherInitialCost: terms.otherInitialCost ?? 0,
+    walkMinutes: terms.walkMinutes, features: terms.features ?? [], availableFrom: terms.availableFrom ?? "即入居可", contractTerm: terms.contractTerm ?? "2年（更新料なし）",
+    description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "",
+  };
+}
+
+SAMPLE_PROPERTIES.push(
+  rentSample("sample-11", "駅徒歩7分・敷金礼金0の1Kアパート", "東京都", "八王子市", "rent", 28000, "アパート", "1K", "18", "2026-12-12T09:00:00.000Z", { managementFee: 2000, otherInitialCost: 15000, walkMinutes: 7, features: ["no-guarantor", "immediate", "foreigner-ok"], description: "コンビニまで2分。初期費用は鍵交換と清掃費のみ（架空）。", business: true }),
+  rentSample("sample-12", "ペット相談可・DIY可の平屋貸家", "福岡県", "北九州市", "rent", 45000, "戸建て", "3DK", "62", "2026-12-11T09:00:00.000Z", { deposit: 45000, walkMinutes: 18, features: ["pet-ok", "diy-ok", "senior-ok"], description: "庭付きの古い平屋。壁紙や床は自由に変えて構いません（架空）。" }),
+  rentSample("sample-13", "家具家電付きシェアハウスの個室", "京都府", "京都市左京区", "share", 30000, "シェアハウス", "個室", "9", "2026-12-10T09:00:00.000Z", { managementFee: 8000, otherInitialCost: 20000, walkMinutes: 9, features: ["furnished", "wifi", "foreigner-ok", "women-only"], contractTerm: "3か月から", description: "共益費に水道光熱費・ネット代込み（架空）。", business: true }),
+  rentSample("sample-14", "家賃1.5万円・2DKのアパート", "北海道", "旭川市", "rent", 15000, "アパート", "2DK", "40", "2026-12-08T09:00:00.000Z", { managementFee: 3000, deposit: 15000, keyMoney: 15000, walkMinutes: 22, features: ["welfare-ok", "senior-ok"], description: "冬は灯油ストーブ。除雪は入居者で分担（架空）。" }),
+  rentSample("sample-15", "マンスリー・家具付きワンルーム", "宮城県", "仙台市青葉区", "short-term", 60000, "マンスリー", "1R", "20", "2026-12-07T09:00:00.000Z", { otherInitialCost: 11000, walkMinutes: 5, features: ["furnished", "wifi", "no-guarantor"], contractTerm: "1か月から", description: "光熱費込み。出張や仮住まいに（架空）。", business: true }),
+  rentSample("sample-16", "月極駐車場・大型車OK", "千葉県", "木更津市", "space", 4000, "駐車場", "", "15", "2026-12-06T09:00:00.000Z", { features: ["large-vehicle", "anytime-access"], contractTerm: "1か月単位", access: "国道沿い（サンプル）", images: false, description: "未舗装・区画線なし（架空）。" }),
+  rentSample("sample-17", "物置に使える小さな倉庫", "長野県", "松本市", "space", 10000, "倉庫", "", "20", "2026-12-04T09:00:00.000Z", { deposit: 10000, features: ["anytime-access"], contractTerm: "半年から", images: false, description: "電気なし。農機具や季節用品の保管に（架空）。" }),
+  rentSample("sample-18", "初期費用ほぼゼロの2LDKマンション", "大阪府", "堺市堺区", "rent", 52000, "マンション", "2LDK", "48", "2026-12-03T09:00:00.000Z", { managementFee: 5000, walkMinutes: 12, features: ["free-rent", "pet-ok", "instrument-ok"], description: "フリーレント1か月。保証会社の加入が必要（架空）。", business: true }),
+);

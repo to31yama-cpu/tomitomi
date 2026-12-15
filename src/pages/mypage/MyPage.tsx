@@ -1,10 +1,10 @@
+import { listPrice } from "../../domain/rent";
 // マイページ（仕様書 v0.2 の 11 章）：自分の物件・トーク・お気に入り・アカウント設定。
 import { useEffect, useState } from "react";
 import type { Auth } from "../../app/useAuth";
 import { Badges, LoginRequired } from "../../components/LoginRequired";
 import { Breadcrumbs, Field, PageIntro, PropertyStats, StatusBadge } from "../../components/ui";
 import { CAT } from "../../domain/constants";
-import { money } from "../../domain/format";
 import type { Property } from "../../domain/types";
 import {
   changePassword, claimProperty, deleteAccount, devVerifyIdentity, listMyProperties, renewMyProperty, resendVerification,
@@ -63,7 +63,7 @@ function MyListings({ go, toast }: { go: (to: string) => void; toast: (message: 
         const listed = item.status === "public" || item.status === "expired";
         return <li key={item.id} className="contact-request-item my-listing">
           <div className="contact-request-head"><b>{item.title}</b><StatusBadge status={item.status}/></div>
-          <p>{item.prefecture} {item.municipality}　·　{CAT[item.category]}　·　{money(item.price)}　<PropertyStats views={item.views} likes={item.likes}/></p>
+          <p>{item.prefecture} {item.municipality}　·　{CAT[item.category]}　·　{listPrice(item)}　<PropertyStats views={item.views} likes={item.likes}/></p>
           {item.status === "public" && left !== null && <p className={left <= 7 ? "expiry is-soon" : "expiry"}>掲載期限：{dateText(item.expiresAt)}（あと{left}日）</p>}
           {item.status === "expired" && <p className="expiry is-soon">掲載期限が過ぎたため休止中です。更新すると再び掲載されます（無料）。</p>}
           {item.reviewNote && ["revision", "rejected", "hidden"].includes(item.status) && <div className="review-note"><b>運営者からのメモ</b><p>{item.reviewNote}</p></div>}
@@ -94,7 +94,7 @@ function MyFavorites({ go, properties, favorites }: { go: (to: string) => void; 
     <div className="mypage-head"><h2>お気に入り（{favorites.length}件）</h2><button className="button button-outline button-small" onClick={() => go("/favorites")}>お気に入りページへ</button></div>
     <p className="muted tiny">お気に入りはログインしなくても使えます。ログイン中は、ほかの端末とも同じお気に入りになります。</p>
     {items.length === 0 ? <div className="empty-state compact-empty"><p>まだお気に入りはありません。</p></div>
-      : <ul className="talk-list">{items.map((item) => <li key={item.id} className="contact-request-item"><div className="contact-request-head"><button className="text-link" onClick={() => go(`/properties/${encodeURIComponent(item.id)}`)}>{item.title}</button>{item.status !== "public" && <StatusBadge status={item.status}/>}</div><p>{item.prefecture} {item.municipality}　·　{money(item.price)}</p></li>)}</ul>}
+      : <ul className="talk-list">{items.map((item) => <li key={item.id} className="contact-request-item"><div className="contact-request-head"><button className="text-link" onClick={() => go(`/properties/${encodeURIComponent(item.id)}`)}>{item.title}</button>{item.status !== "public" && <StatusBadge status={item.status}/>}</div><p>{item.prefecture} {item.municipality}　·　{listPrice(item)}</p></li>)}</ul>}
   </section>;
 }
 

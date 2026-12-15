@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { isAllowedImageReference } from "../domain/images";
-import { CAT, CATEGORIES, CATEGORY_HINTS, PREFECTURES, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "../domain/constants";
-import { missingForPublic, missingRecommended, normalizeDraft } from "../domain/listingDraft";
+import { CAT, CATEGORY_HINTS, SALE_ONLY, PREFECTURES, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "../domain/constants";
+import { missingForPublic, missingRecommended, normalizeDraft, rentMoneyOf } from "../domain/listingDraft";
+import { featuresFor, isRent, KINDS, RENT_CATEGORIES } from "../domain/rent";
 import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price";
 import type { Availability, Category, Property } from "../domain/types";
 import { Field } from "./ui";
@@ -10,6 +11,8 @@ import { ChoiceInput, DETAIL_CHOICES } from "../pages/submit/shared";
 import { ImageUploadField , MAX_PHOTOS } from "./ImageUploadField";
 import { SpecialNoteTagPicker } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
+
+const moneyText = (value?: number) => value && value > 0 ? formatYen(value) : "なし";
 
 /** 掲載者が自分の物件情報を編集するフォーム（/manage 内）。 */
 export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { initial: Property; onSave: (value: Partial<Property>) => void; onUploadImage: (file: File) => Promise<string>; saving: boolean }) {
@@ -27,16 +30,29 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     images: Array.isArray(initial.images) ? initial.images : [],
     contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
     description: initial.description || "", buildingState: initial.buildingState || "", gas: initial.gas || "", boundary: initial.boundary || "", leftovers: initial.leftovers || "", registry: initial.registry || "",
+    rentUnit: initial.rentUnit || "月", managementFeeText: moneyText(initial.managementFee), depositText: moneyText(initial.deposit), keyMoneyText: moneyText(initial.keyMoney), otherInitialCostText: moneyText(initial.otherInitialCost),
+    initialCostNote: initial.initialCostNote || "", availableFrom: initial.availableFrom || "", contractTerm: initial.contractTerm || "", walkMinutesText: initial.walkMinutes ? String(initial.walkMinutes) : "", features: initial.features || [],
     roofLeak: initial.roofLeak || "", termite: initial.termite || "", rebuild: initial.rebuild || "", inheritanceRegistration: initial.inheritanceRegistration || "", detailAddress: initial.detailAddress || "",
   });
-  const contributionEnabled = parsePriceText(form.priceText) === 0;
+  const rent = isRent(form.category);
+  const contributionEnabled = !rent && parsePriceText(form.priceText) === 0;
   const suggestion = suggestDealCategory(parsePriceText(form.priceText), contributionEnabled && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0);
-  const asDraft = normalizeDraft({ ...form });
+  const asDraft = normalizeDraft({ ...form, listingGroup: rent ? form.category : "sale" } as Parameters<typeof normalizeDraft>[0]);
   const toAdd = [...missingForPublic(asDraft), ...missingRecommended(asDraft)];
   const save = () => {
     if (!form.title.trim() || !form.municipality.trim()) { setError("タイトルと市町村を入力してください。"); return; }
     const price = parsePriceText(form.priceText);
-    if (price === null) { setError("希望価格を「100万円」「0円」のように入力してください。"); return; }
+    if (price === null) { setError(rent ? "家賃・賃料を「3万円」のように入力してください。" : "希望価格を「100万円」「0円」のように入力してください。"); return; }
+    const money: Record<string, number> = {};
+    if (rent) {
+      for (const [key, label] of [["managementFee", "共益費"], ["deposit", "敷金"], ["keyMoney", "礼金"], ["otherInitialCost", "その他の初期費用"]] as const) {
+        const value = rentMoneyOf(form[`${key}Text`], price);
+        if (value === null) { setError(`${label}は「なし」「1か月」「3万円」のように入力してください。`); return; }
+        money[key] = value;
+      }
+    }
+    const walk = form.walkMinutesText.trim() ? Number(form.walkMinutesText.normalize("NFKC")) : 0;
+    if (!Number.isInteger(walk) || walk < 0 || walk > 300) { setError("駅からの徒歩分数は数字で入力してください。"); return; }
     const ownerContribution = price === 0 && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0;
     if (ownerContribution === null) { setError("引取り費用などは「50万円」のように入力してください。"); return; }
     if (!form.contactPhone.trim() && !form.contactEmail.trim()) { setError("連絡先として電話番号かメールアドレスを入力してください。"); return; }
@@ -45,8 +61,9 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     if (images.length > MAX_PHOTOS) { setError(`写真は${MAX_PHOTOS}枚までです。`); return; }
     if (images.some((src) => !isAllowedImageReference(src))) { setError("写真URLはhttps://から始まるURLか、アップロード済みの画像を指定してください。"); return; }
     setError("");
-    const { priceText, ownerContributionText, ...rest } = form;
-    onSave({ ...rest, price: ZERO_PRICE_CATEGORIES.includes(form.category) ? 0 : price, ownerContribution, images });
+    const { priceText, ownerContributionText, managementFeeText, depositText, keyMoneyText, otherInitialCostText, walkMinutesText, ...rest } = form;
+    const allowed = featuresFor(rent ? form.category : "free").map((feature) => feature.id);
+    onSave({ ...rest, ...money, walkMinutes: walk, features: form.features.filter((id) => allowed.includes(id)), price: ZERO_PRICE_CATEGORIES.includes(form.category) ? 0 : price, ownerContribution: rent ? 0 : ownerContribution, images });
   };
   return <div className="form-card">
     <div className="form-section-head"><h2>掲載内容の編集</h2><p>変更はサーバーに保存され、運営者の確認後に再公開されます。</p></div>
@@ -56,11 +73,26 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="タイトル" required><input maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
       <Field label="都道府県"><select value={form.prefecture} onChange={(e) => setForm({ ...form, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
       <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
+      {rent ? <>
+        <Field label="載せるもの"><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{RENT_CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>
+        <Field label={`${KINDS.find((k) => k.id === form.category)?.priceLabel ?? "家賃"}（1${form.rentUnit}あたり）`} required><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value })}/></Field>
+        {form.category === "short-term" && <Field label="賃料の単位"><select value={form.rentUnit} onChange={(e) => setForm({ ...form, rentUnit: e.target.value })}><option>月</option><option>週</option><option>日</option></select></Field>}
+        <Field label="共益費・管理費"><input value={form.managementFeeText} placeholder="なし / 3千円" onChange={(e) => setForm({ ...form, managementFeeText: e.target.value })}/></Field>
+        <Field label="敷金"><input value={form.depositText} placeholder="なし / 1か月 / 3万円" onChange={(e) => setForm({ ...form, depositText: e.target.value })}/></Field>
+        <Field label="礼金"><input value={form.keyMoneyText} placeholder="なし / 1か月" onChange={(e) => setForm({ ...form, keyMoneyText: e.target.value })}/></Field>
+        <Field label="その他の初期費用"><input value={form.otherInitialCostText} placeholder="なし / 2万円" onChange={(e) => setForm({ ...form, otherInitialCostText: e.target.value })}/></Field>
+        <Field label="その他の初期費用の内訳"><input maxLength={300} value={form.initialCostNote} onChange={(e) => setForm({ ...form, initialCostNote: e.target.value })}/></Field>
+        <Field label="入居・利用できる時期"><input maxLength={60} value={form.availableFrom} onChange={(e) => setForm({ ...form, availableFrom: e.target.value })}/></Field>
+        <Field label="契約期間"><input maxLength={100} value={form.contractTerm} onChange={(e) => setForm({ ...form, contractTerm: e.target.value })}/></Field>
+      </> : <>
       <Field label="希望価格（売買価格）" required hint="例：0円、100万円、1,500万円"><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value, ...(parsePriceText(e.target.value) === 0 ? {} : { ownerContributionText: "" }) })}/></Field>
       <Field label="引取り費用・撤去費用など（所有者が負担・任意）" hint={contributionEnabled ? undefined : "売却価格が0円のときだけ入力できます。"}><input value={contributionEnabled ? form.ownerContributionText : ""} disabled={!contributionEnabled} placeholder={contributionEnabled ? "例：50万円" : "売却価格が0円のときに入力"} onChange={(e) => setForm({ ...form, ownerContributionText: e.target.value })}/></Field>
       <Field label="掲載する区分" hint={suggestion ? `判定（補助）：${suggestion.kind}` : "希望価格を入力すると判定します。"}>
-        <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}（{CATEGORY_HINTS[value]}）{suggestion?.category === value ? "　← 判定" : ""}</option>)}</select>
+        <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{SALE_ONLY.map((value) => <option key={value} value={value}>{CAT[value]}（{CATEGORY_HINTS[value]}）{suggestion?.category === value ? "　← 判定" : ""}</option>)}</select>
       </Field>
+      </>}
+      <Field label="駅・バス停から徒歩（分）"><input inputMode="numeric" value={form.walkMinutesText} onChange={(e) => setForm({ ...form, walkMinutesText: e.target.value })}/></Field>
+      {featuresFor(rent ? form.category : "free").length > 0 && <fieldset className="feature-picker span-two"><legend>こだわり条件</legend><div className="choice-chips">{featuresFor(rent ? form.category : "free").map((feature) => <button type="button" key={feature.id} aria-pressed={form.features.includes(feature.id)} className={form.features.includes(feature.id) ? "is-selected" : ""} onClick={() => setForm({ ...form, features: form.features.includes(feature.id) ? form.features.filter((x) => x !== feature.id) : [...form.features, feature.id] })}>{feature.label}</button>)}</div></fieldset>}
       <Field label="物件種別"><select value={form.propertyType} onChange={(e) => setForm({ ...form, propertyType: e.target.value })}><option>戸建て</option><option>古民家</option><option>土地</option><option>空き地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
       <Field label="間取り"><input value={form.floorPlan} onChange={(e) => setForm({ ...form, floorPlan: e.target.value })}/></Field>
       <Field label="構造"><input value={form.structure} onChange={(e) => setForm({ ...form, structure: e.target.value })}/></Field>

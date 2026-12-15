@@ -35,9 +35,9 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
     setFileName(file.name); setHeaders(head); setRows(body.slice(0, MAX_ROWS)); setMapping(head.map(guessTarget));
   };
 
-  const downloadTemplate = () => {
-    const url = URL.createObjectURL(new Blob([templateCsv()], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a"); link.href = url; link.download = "akimatch_bukken_template.csv"; link.click();
+  const downloadTemplate = (kind: "sale" | "rent") => {
+    const url = URL.createObjectURL(new Blob([templateCsv(kind)], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a"); link.href = url; link.download = kind === "rent" ? "akimatch_chintai_template.csv" : "akimatch_baibai_template.csv"; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -72,7 +72,8 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
     <div className="form-section-head"><h2>CSVで一括登録</h2><p>業務システムや Excel から書き出した CSV を選んでください（1回{MAX_ROWS}件まで）。列の名前は自動で対応づけます。決まった形式はありませんが、迷ったらひな形をお使いください。</p></div>
     <div className="bulk-actions">
       <label className="button button-dark bulk-file">CSVファイルを選ぶ<input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => void pick(e)}/></label>
-      <button type="button" className="button button-outline" onClick={downloadTemplate}>ひな形をダウンロード</button>
+      <button type="button" className="button button-outline" onClick={() => downloadTemplate("rent")}>賃貸のひな形</button>
+      <button type="button" className="button button-outline" onClick={() => downloadTemplate("sale")}>売買のひな形</button>
     </div>
     <small className="muted">文字コードは UTF-8・Shift_JIS のどちらでも読めます。写真は「写真URL」の列に、自社のサーバーにある画像のURLを空白区切りで入れてください（ポータルの画像は取り込めません）。所在地の番地以下は公開されません。</small>
     <ErrorBox message={error}/>

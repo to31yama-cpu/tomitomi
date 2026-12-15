@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { clientIp, readJson, sendJson } from "../http.mjs";
 import { allowRequest } from "../security.mjs";
 import { requireUser } from "../auth.mjs";
-import { changeStore } from "../store.mjs";
+import { changeStore, currentStore } from "../store.mjs";
 import { adminProperty, cleanText, isEmail, propertyInput } from "../validation.mjs";
 
 /** 掲載申請・問い合わせ等で共通の回数制限（10分間に30回まで）。 */
@@ -12,6 +12,22 @@ function allowSubmission(request, response) {
   sendJson(response, 429, { error: "送信回数が多すぎます。時間をおいて再度お試しください。" });
   return false;
 }
+
+/*
+ * 重複投稿の防止（ジモティーで目立つ「同じ物件の連続投稿」を防ぐ）。
+ * 同じアカウントで、掲載中・審査中の物件と「市区町村・種類・価格・間取り（または面積）」が同じもの、
+ * または市区町村とタイトルが同じものは、新しく載せずに既存の掲載の編集をお願いする。
+ */
+const ACTIVE = new Set(["pending", "public", "revision", "expired", "hidden"]);
+const squash = (text) => String(text || "").normalize("NFKC").replace(/[\s【】\[\]（）()!！☆★♪🉐]/g, "").toLowerCase();
+export function ownDuplicate(properties, record) {
+  return properties.find((other) => other.ownerUserId === record.ownerUserId && ACTIVE.has(other.status) && other.municipality === record.municipality && (
+    squash(other.title) === squash(record.title) ||
+    (other.category === record.category && Number(other.price) === Number(record.price) && other.propertyType === record.propertyType
+      && (record.floorPlan ? other.floorPlan === record.floorPlan : true) && (record.buildingArea || record.landArea ? other.buildingArea === record.buildingArea && other.landArea === record.landArea : true))));
+}
+/** 1アカウントの1日の新規掲載の上限（業者の大量投稿を抑える）。 */
+const DAILY_LIMIT = 30;
 
 export const submissionRoutes = [
   // 物件の掲載（会員登録・メール確認が必要。本人確認は不要）
@@ -22,7 +38,10 @@ export const submissionRoutes = [
     const body = await readJson(request);
     const property = propertyInput(body, {}, { hasAccount: true });
     const now = new Date().toISOString();
+    if (!allowRequest(`daily-listing:${user.id}`, DAILY_LIMIT, 24 * 60 * 60 * 1000)) return sendJson(response, 429, { error: `新しい掲載は1日${DAILY_LIMIT}件までです。` });
     const record = { ...property, id: randomUUID(), ownerUserId: user.id, status: "pending", isSample: false, editCode: "", createdAt: now, views: 0, reviewHistory: [{ at: now, action: "submitted", by: "owner", note: "" }] };
+    const duplicate = ownDuplicate(currentStore().properties, record);
+    if (duplicate) return sendJson(response, 409, { error: `同じ物件がすでに掲載（または審査中）です：「${duplicate.title}」。新しく載せ直さず、マイページから掲載中の物件を編集してください。`, code: "duplicate", duplicateId: duplicate.id });
     await changeStore((next) => { next.properties.unshift(record); });
     return sendJson(response, 201, { property: adminProperty(record) });
   } },
@@ -42,6 +61,8 @@ export const submissionRoutes = [
       const property = propertyInput(row, {}, { hasAccount: true });
       if (!property.municipality || !property.propertyType) { results.push({ index, ok: false, error: "市区町村と物件種別が必要です。" }); continue; }
       const record = { ...property, id: randomUUID(), ownerUserId: user.id, status: "pending", isSample: false, editCode: "", createdAt: now, views: 0, entryMethod: "csv", reviewHistory: [{ at: now, action: "submitted", by: "owner", note: "一括登録" }] };
+      const duplicate = ownDuplicate([...currentStore().properties, ...records], record);
+      if (duplicate) { results.push({ index, ok: false, error: `同じ物件がすでにあります（「${duplicate.title}」）` }); continue; }
       records.push(record);
       results.push({ index, ok: true, id: record.id, title: record.title });
     }

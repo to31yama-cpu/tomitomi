@@ -1,6 +1,7 @@
 // 物件掲載フォームの共通データ。通常入力・会話形式・簡単掲載の3方式すべてがこの下書きを読み書きするので、
 // 途中で方式を切り替えても入力済みの内容が引き継がれます。
-import { CAT, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "./constants";
+import { CAT, SALE_ONLY, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "./constants";
+import { FEATURES, featureLabel, kindOf } from "./rent";
 import requirements from "./listingRequirements.json";
 import { formatYen, parsePriceText, suggestDealCategory } from "./price";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
@@ -32,11 +33,18 @@ export type ListingDraft = {
   importSource: string;
   /** 不動産ID（13桁-4桁。非公開・重複確認用） */
   realEstateId: string;
+  /** 何を載せるか：sale=売る・譲る / rent=賃貸 / share=シェアハウス / short-term=短期賃貸 / space=土地・駐車場・倉庫を貸す */
+  listingGroup: "" | "sale" | "rent" | "share" | "short-term" | "space";
+  /** 賃貸の条件（金額は「3万円」「1か月」のように自由入力。送信時に円へ直す） */
+  managementFeeText: string; depositText: string; keyMoneyText: string; otherInitialCostText: string; initialCostNote: string;
+  availableFrom: string; contractTerm: string; rentUnit: string; walkMinutesText: string;
+  /** こだわり条件（listingKinds.json の features の id） */
+  features: string[];
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
   posterType: "", entryMethod: "",
-  title: "", prefecture: "茨城県", municipality: "", listingRole: "owner", priceText: "", ownerContributionText: "", category: "",
+  title: "", prefecture: "", municipality: "", listingRole: "owner", priceText: "", ownerContributionText: "", category: "",
   propertyType: "戸建て", floorPlan: "", structure: "", builtYear: "", buildingArea: "", landArea: "", condition: "", occupancy: "空き家",
   parking: "", utilities: "", access: "", repairs: "", notes: "", rights: "", disclosure: "", handover: "相談", availability: "open",
   zoning: "", taxAmount: "", selectionPriority: "any", preferredUse: "", specialNoteTags: [], images: [],
@@ -44,6 +52,8 @@ export const EMPTY_DRAFT: ListingDraft = {
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
   appeal: "", importSource: "", realEstateId: "",
+  listingGroup: "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
+  availableFrom: "", contractTerm: "", rentUnit: "月", walkMinutesText: "", features: [],
 };
 
 const str = (value: unknown, fallback = "") => typeof value === "string" ? value : typeof value === "number" ? String(value) : fallback;
@@ -67,18 +77,34 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   draft.posterType = s.posterType === "general" || s.posterType === "company" ? s.posterType : "";
   draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" || s.entryMethod === "url" || s.entryMethod === "csv" ? s.entryMethod : "";
   draft.specialNoteTags = normalizeSpecialNoteTags(s.specialNoteTags);
-  draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 6) : [];
+  draft.listingGroup = ["sale", "rent", "share", "short-term", "space"].includes(str(s.listingGroup)) ? s.listingGroup as ListingDraft["listingGroup"] : "";
+  draft.features = Array.isArray(s.features) ? s.features.filter((x): x is string => typeof x === "string" && FEATURES.some((f) => f.id === x)) : [];
+  draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
   draft.consent = s.consent === true;
   return draft as ListingDraft;
 }
 
 export const priceOf = (draft: ListingDraft) => parsePriceText(draft.priceText);
-/** 売却価格が0円のときだけ引取り費用を入力できる。0円以外なら引取り費用はないものとして扱う。 */
-export const canEnterContribution = (draft: ListingDraft) => priceOf(draft) === 0;
+/** 賃貸・シェアハウス・短期賃貸・貸地/駐車場/倉庫の掲載か。 */
+export const isRentDraft = (draft: Pick<ListingDraft, "listingGroup">) => Boolean(draft.listingGroup) && draft.listingGroup !== "sale";
+/**
+ * 賃貸の金額の入力を円に直す。「3万円」「30000」に加えて「1か月」「1ヶ月分」（家賃の何か月分）も読む。
+ * 空欄は0円。読めなければ null。
+ */
+export function rentMoneyOf(text: string, rent: number | null): number | null {
+  const value = String(text || "").normalize("NFKC").trim();
+  if (!value || /^(なし|無し|無|0|ゼロ|不要)$/.test(value)) return 0;
+  const months = value.match(/^(\d+(?:\.\d+)?)\s*(か月|ヶ月|ケ月|カ月|ヵ月|ヶ月分|か月分|ヵ月分)$/);
+  if (months) return rent === null ? null : Math.round(Number(months[1]) * rent);
+  return parsePriceText(value);
+}
+/** 売却価格が0円のときだけ引取り費用を入力できる。0円以外なら引取り費用はないものとして扱う（賃貸では入力しない）。 */
+export const canEnterContribution = (draft: ListingDraft) => !isRentDraft(draft) && priceOf(draft) === 0;
 export const contributionOf = (draft: ListingDraft) => canEnterContribution(draft) && draft.ownerContributionText.trim() ? parsePriceText(draft.ownerContributionText) : 0;
 export const dealSuggestionOf = (draft: ListingDraft) => suggestDealCategory(priceOf(draft), contributionOf(draft));
-/** 掲載者が選んだ区分、未選択なら補助判定の区分。 */
-export const categoryOf = (draft: ListingDraft): Category | "" => draft.category || dealSuggestionOf(draft)?.category || "";
+/** 掲載者が選んだ区分、未選択なら補助判定の区分。賃貸系は選んだ種類がそのまま区分になる。 */
+export const categoryOf = (draft: ListingDraft): Category | "" => isRentDraft(draft) ? draft.listingGroup as Category
+  : (draft.category && SALE_ONLY.includes(draft.category) ? draft.category : "") || dealSuggestionOf(draft)?.category || "";
 
 /** タイトル未入力なら「笠間市の戸建て」のように自動で付ける。 */
 export const titleOf = (draft: ListingDraft) => draft.title.trim() || `${draft.municipality.trim() || draft.prefecture}の${draft.propertyType || "物件"}`;
@@ -107,9 +133,16 @@ export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 
 /** 仮掲載として送れるかを確認し、問題があれば最初の1件のメッセージを返す。 */
 export function validateDraftForSubmit(draft: ListingDraft): string {
+  if (!draft.prefecture.trim()) return "物件の都道府県を選んでください。";
   if (!draft.municipality.trim()) return "物件の市区町村を入力してください。";
   if (!draft.propertyType) return "物件種別を選んでください。";
-  if (priceOf(draft) === null) return "希望価格を「100万円」「0円」のように入力してください。";
+  if (priceOf(draft) === null) return isRentDraft(draft) ? "家賃・賃料を「3万円」のように入力してください。" : "希望価格を「100万円」「0円」のように入力してください。";
+  if (isRentDraft(draft)) {
+    const rent = priceOf(draft);
+    for (const [key, label] of [["managementFeeText", "共益費・管理費"], ["depositText", "敷金"], ["keyMoneyText", "礼金"], ["otherInitialCostText", "その他の初期費用"]] as const) {
+      if (rentMoneyOf(draft[key], rent) === null) return `${label}は「3万円」「1か月」のように入力してください。`;
+    }
+  }
   if (canEnterContribution(draft) && draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
   if (draft.contactEmail.trim() && !isEmail(draft.contactEmail.trim())) return "メールアドレスの形式を確認してください。";
   if (!categoryOf(draft)) return "取引条件の区分を選んでください。";
@@ -118,20 +151,28 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
 
 /** サーバーへ送る形（数値の価格・確定した区分・自動タイトル）に変換する。 */
 export function toSubmission(draft: ListingDraft): Record<string, unknown> {
-  const { posterType, priceText, ownerContributionText, consent, appeal, ...rest } = draft;
-  void appeal;
+  const { posterType, priceText, ownerContributionText, consent, appeal, listingGroup, managementFeeText, depositText, keyMoneyText, otherInitialCostText, walkMinutesText, ...rest } = draft;
+  void appeal; void listingGroup;
   const category = categoryOf(draft) || "bargain";
   const price = ZERO_PRICE_CATEGORIES.includes(category) ? 0 : priceOf(draft) ?? 0;
+  const rent = isRentDraft(draft);
+  const money = (text: string) => rent ? rentMoneyOf(text, price) ?? 0 : 0;
+  const walk = Number(String(walkMinutesText || "").normalize("NFKC").match(/\d{1,3}/)?.[0] || 0);
   return {
     ...rest,
+    managementFee: money(managementFeeText), deposit: money(depositText), keyMoney: money(keyMoneyText), otherInitialCost: money(otherInitialCostText),
+    walkMinutes: walk,
+    features: draft.features.filter((id) => FEATURES.some((f) => f.id === id && f.for.includes(category))),
     title: titleOf(draft),
     category,
     price,
-    ownerContribution: contributionOf(draft) ?? 0,
+    ownerContribution: rent ? 0 : contributionOf(draft) ?? 0,
     entryMethod: draft.entryMethod || "form",
     images: draft.images.map((x) => x.trim()).filter(Boolean).slice(0, 20),
   };
 }
+
+const moneyRow = (d: ListingDraft, text: string) => { const v = rentMoneyOf(text, priceOf(d)); return v === null ? text : v === 0 ? "なし" : formatYen(v); };
 
 const LISTING_ROLE_LABELS: Record<string, string> = { owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "不動産会社・法人" };
 export const listingRoleLabel = (role: string) => LISTING_ROLE_LABELS[role] || role;
@@ -141,7 +182,16 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "物件タイトル", value: (d) => titleOf(d) + (d.title.trim() ? "" : "（自動）") },
   { label: "所在地", value: (d) => `${d.prefecture}${d.municipality}` },
   { label: "物件種別", value: (d) => d.propertyType },
-  { label: "希望価格", value: (d) => { const p = priceOf(d); return p === null ? d.priceText || "未入力" : formatYen(p); } },
+  { label: "載せるもの", value: (d) => isRentDraft(d) ? kindOf(d.listingGroup)?.label || "" : "売る・譲る" },
+  { label: "希望価格", value: (d) => { if (isRentDraft(d)) return ""; const p = priceOf(d); return p === null ? d.priceText || "未入力" : formatYen(p); } },
+  { label: "家賃・賃料", value: (d) => { if (!isRentDraft(d)) return ""; const p = priceOf(d); return p === null ? d.priceText || "未入力" : `${formatYen(p)}/${d.rentUnit || "月"}`; } },
+  { label: "共益費・管理費", value: (d) => isRentDraft(d) ? moneyRow(d, d.managementFeeText) : "" },
+  { label: "敷金", value: (d) => isRentDraft(d) ? moneyRow(d, d.depositText) : "" },
+  { label: "礼金", value: (d) => isRentDraft(d) ? moneyRow(d, d.keyMoneyText) : "" },
+  { label: "その他の初期費用", value: (d) => isRentDraft(d) ? moneyRow(d, d.otherInitialCostText) + (d.initialCostNote ? `（${d.initialCostNote}）` : "") : "" },
+  { label: "入居可能時期", value: (d) => isRentDraft(d) ? d.availableFrom : "" },
+  { label: "契約期間", value: (d) => isRentDraft(d) ? d.contractTerm : "" },
+  { label: "こだわり条件", value: (d) => d.features.map(featureLabel).filter(Boolean).join("・") },
   { label: "引取り費用など（所有者負担）", value: (d) => { if (!canEnterContribution(d)) return ""; const c = contributionOf(d); return c ? formatYen(c) : "なし"; } },
   { label: "掲載者の立場", value: (d) => listingRoleLabel(d.listingRole) },
   { label: "物件説明", value: (d) => d.description },

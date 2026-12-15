@@ -3,6 +3,7 @@
 import { missingForPublic } from "./validation.mjs";
 
 const BARGAIN_LIMIT_YEN = 3_000_000;
+const RENT = new Set(["rent", "share", "short-term", "space"]);
 /** 不適切な表現の例（運用しながら追加する）。 */
 const NG_WORDS = ["必ず儲か", "絶対に儲", "投資確実", "元本保証", "反社", "暴力団", "現金のみ手渡し", "前金のみ", "振込先変更", "LINEで連絡", "ラインで連絡"];
 const CONTACT_PATTERNS = [/0\d{1,4}-?\d{1,4}-?\d{3,4}/, /[\w.+-]+@[\w-]+\.[\w.]+/, /https?:\/\/|www\./i, /(LINE|ライン)\s*(ID|ＩＤ|アイディー)/i];
@@ -20,14 +21,22 @@ export function reviewChecks(property, others = []) {
   if (!property.images?.length) add("info", "写真がありません（写真なしでも掲載できます）。");
 
   // 価格と売買条件の整合性
+  const text = textOf(property);
   const price = Number(property.price) || 0;
   if (property.category === "free" && price > 0) add("error", "区分が無償譲渡なのに価格が0円ではありません。");
   if (property.category === "owner-pays" && !(Number(property.ownerContribution) > 0)) add("warn", "区分が有償譲渡（引取り費用あり）ですが、引取り費用が入力されていません。");
   if (property.category === "bargain" && price > BARGAIN_LIMIT_YEN) add("warn", "区分が格安売却ですが、価格が目安（300万円）を超えています。");
   if (property.category === "paid-transfer" && price <= BARGAIN_LIMIT_YEN) add("info", "区分が通常売却ですが、価格が300万円以下です（格安売却の可能性）。");
+  // 賃貸の条件
+  if (RENT.has(property.category)) {
+    const deposit = Number(property.deposit) || 0, keyMoney = Number(property.keyMoney) || 0, other = Number(property.otherInitialCost) || 0;
+    if (price === 0) add("info", "家賃・賃料が0円です（無料で貸す物件か確認してください）。");
+    if (price > 0 && deposit + keyMoney > price * 12) add("warn", "敷金・礼金が家賃の12か月分を超えています。");
+    if (/初期費用(0|０|ゼロ)円|敷金礼金(0|０|なし)|敷礼(0|０|なし)/.test(text) && deposit + keyMoney + other > 0) add("warn", "本文では初期費用・敷金礼金が0円とありますが、金額の項目に入力があります（おとり広告の可能性）。");
+    if (property.listingRole === "business") add("info", "業者の賃貸広告です。不動産の表示に関する公正競争規約（おとり広告の禁止・初期費用の表示）に沿っているか確認してください。");
+  }
 
   // 不適切な表現・連絡先の書き込み（やり取りはトークで行うため）
-  const text = textOf(property);
   for (const word of NG_WORDS) if (text.includes(word)) add("error", `不適切な可能性のある表現：「${word}」`);
   if (CONTACT_PATTERNS.some((pattern) => pattern.test(text))) add("warn", "本文に電話番号・メールアドレス・URLのような文字があります（連絡先はトークで扱う方針）。");
 

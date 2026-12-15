@@ -1,0 +1,31 @@
+{
+  "categories": [
+    { "id": "rent", "label": "賃貸", "hint": "戸建て・アパート・マンションを貸す", "group": "rent", "priceLabel": "家賃", "unit": "月", "types": ["アパート", "マンション", "戸建て", "その他"] },
+    { "id": "share", "label": "シェアハウス", "hint": "個室・相部屋を貸す", "group": "rent", "priceLabel": "家賃", "unit": "月", "types": ["シェアハウス", "ゲストハウス", "その他"] },
+    { "id": "short-term", "label": "短期賃貸", "hint": "マンスリー・ウィークリー", "group": "rent", "priceLabel": "賃料", "unit": "月", "types": ["マンスリー", "ウィークリー", "その他"] },
+    { "id": "space", "label": "土地・駐車場・倉庫", "hint": "貸地・月極駐車場・倉庫・畑など", "group": "rent", "priceLabel": "賃料", "unit": "月", "types": ["駐車場", "土地", "倉庫", "畑・農地", "資材置き場", "その他"] },
+    { "id": "free", "label": "無償譲渡", "hint": "0円で譲渡", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
+    { "id": "owner-pays", "label": "有償譲渡", "hint": "0円で譲渡し、所有者が引取り・撤去費用などを負担", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
+    { "id": "bargain", "label": "格安売却", "hint": "格安で売却（目安300万円以下）", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
+    { "id": "paid-transfer", "label": "通常売却", "hint": "通常の価格で売却", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] }
+  ],
+  "features": [
+    { "id": "pet-ok", "label": "ペット相談可", "for": ["rent", "share", "short-term"] },
+    { "id": "diy-ok", "label": "DIY可", "for": ["rent", "free", "owner-pays", "bargain", "paid-transfer"] },
+    { "id": "no-guarantor", "label": "保証人不要", "for": ["rent", "share", "short-term"] },
+    { "id": "immediate", "label": "即入居可", "for": ["rent", "share", "short-term", "space"] },
+    { "id": "furnished", "label": "家具・家電付き", "for": ["rent", "share", "short-term"] },
+    { "id": "free-rent", "label": "フリーレントあり", "for": ["rent"] },
+    { "id": "wifi", "label": "ネット無料", "for": ["rent", "share", "short-term"] },
+    { "id": "foreigner-ok", "label": "外国籍の方も相談可", "for": ["rent", "share", "short-term"] },
+    { "id": "senior-ok", "label": "高齢の方も相談可", "for": ["rent", "share"] },
+    { "id": "welfare-ok", "label": "生活保護の方も相談可", "for": ["rent", "share"] },
+    { "id": "roomshare-ok", "label": "ルームシェア可", "for": ["rent"] },
+    { "id": "instrument-ok", "label": "楽器相談可", "for": ["rent"] },
+    { "id": "women-only", "label": "女性専用", "for": ["share"] },
+    { "id": "office-ok", "label": "事務所・店舗利用可", "for": ["rent", "space"] },
+    { "id": "large-vehicle", "label": "大型車可", "for": ["space"] },
+    { "id": "anytime-access", "label": "24時間出入り可", "for": ["space"] },
+    { "id": "farming-ok", "label": "家庭菜園・畑OK", "for": ["rent", "space", "free", "owner-pays", "bargain", "paid-transfer"] }
+  ]
+}

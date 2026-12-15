@@ -1,3 +1,4 @@
+import listingKinds from "../src/domain/listingKinds.json" with { type: "json" };
 // サーバー全体の設定値。環境変数はここでだけ読みます。
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,10 @@ export const distDirectory = path.join(root, "dist");
 export const adminPassword = process.env.ADMIN_PASSWORD?.trim() || (production ? "" : "demo-admin");
 export const demoAdminEnabled = !production && !process.env.ADMIN_PASSWORD;
 
-export const allowedCategories = new Set(["free", "owner-pays", "bargain", "paid-transfer"]);
+// 売買の4区分に、賃貸・シェアハウス・短期賃貸・貸地/駐車場/倉庫を加えたもの（src/domain/listingKinds.json と共通）
+export const allowedCategories = new Set(listingKinds.categories.map((kind) => kind.id));
+export const rentCategories = new Set(listingKinds.categories.filter((kind) => kind.group === "rent").map((kind) => kind.id));
+export const featureIds = listingKinds.features.map((feature) => feature.id);
 /** 売買価格が必ず0円になる区分。 */
 export const zeroPriceCategories = new Set(["free", "owner-pays"]);
 export const allowedListingRoles = new Set(["owner", "authorized-agent", "business"]);
