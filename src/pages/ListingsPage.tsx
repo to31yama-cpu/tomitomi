@@ -145,12 +145,12 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
           <label>表示件数 <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}><option value={24}>24件</option><option value={48}>48件</option><option value={96}>96件</option></select></label>
           <button className="text-link" onClick={shareSearch}>検索URLをコピー</button>
         </div></div>
-        <MunicipalityMapEntry prefecture={f.prefecture} municipality={f.municipality} options={municipalityOptions} onSelect={(m) => put("municipality", m)}/>
         {filtered.length ? <>{view === "board"
           ? <ul className="board-list">{pageRows.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>
           : <div className="card-grid">{pageRows.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</div>}
           {totalPages > 1 && <nav className="pagination" aria-label="物件一覧のページ"><span>{currentPage} / {totalPages}ページ</span><button className="button button-outline" disabled={currentPage <= 1} onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}>← 前へ</button><button className="button button-outline" disabled={currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}>次へ →</button></nav>}</>
           : <div className="empty-state"><b>条件に合う投稿はまだありません。</b><p>条件をいくつか外すか、新着を保存した条件でお知らせを待ってください。</p><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をリセット</button></div>}
+        <MunicipalityMapEntry prefecture={f.prefecture} municipality={f.municipality} options={municipalityOptions} onSelect={(m) => put("municipality", m)}/>
         {filtered.length > 0 && <div className="results-legal">表示している金額は投稿者の申告です。初期費用は敷金・礼金・その他の合計で、保証会社・火災保険・仲介手数料などが別にかかることがあります。契約前に必ず確認してください。</div>}
       </div>
     </div>

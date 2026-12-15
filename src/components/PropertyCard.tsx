@@ -1,6 +1,7 @@
-import { isRent, listPrice } from "../domain/rent";
+import { isRent, walkMinutesOf } from "../domain/rent";
 import { useState } from "react";
 import { RentSummary } from "./RentSummary";
+import { Price } from "./Price";
 import { money } from "../domain/format";
 import type { Property } from "../domain/types";
 import { AvailabilityBadge, CategoryTag, Link, PropertyStats } from "./ui";
@@ -13,12 +14,12 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   const [popping, setPopping] = useState(false);
   return <article className="property-card"><div className="cover-button" onClick={() => go("/properties/" + property.id)} role="button" tabIndex={0} aria-label={property.title} onKeyDown={(event) => { if (event.key === "Enter") go("/properties/" + property.id); }}><Cover property={property}/>{(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}</div>
     <div className="property-body">
-      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}>{favorite ? "♥" : "♡"}</button></div></div>
-      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
+      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}><HeartIcon filled={favorite}/></button></div></div>
+      <p className="price"><Price property={property} withInitial/></p>{property.ownerContribution > 0 && <p className="owner-contribution">持ち主が {money(property.ownerContribution)} を負担</p>}<Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p>
       <div className="fact-row"><span>{property.propertyType}</span>{property.floorPlan && <span>{property.floorPlan}</span>}{property.landArea && <span>土地 {property.landArea}㎡</span>}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}{property.buildingArea && isRent(property.category) && <span>{property.buildingArea}㎡</span>}</div>
       <RentSummary property={property}/>
       <SpecialNoteBadges tags={normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes)} limit={3} compact/>
-      <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る　→</Link></div>
+      <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "不動産会社の投稿" : "個人の投稿"}</span><PropertyStats views={property.views} likes={property.likes} className="card-stats"/></div>
     </div>
   </article>;
 }
@@ -30,7 +31,8 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
   const image = (property.images || [])[0];
   const posted = property.publishedAt || property.createdAt;
   const date = posted ? new Date(posted) : null;
-  const facts = [property.propertyType, property.floorPlan, property.buildingArea && isRent(property.category) ? `${property.buildingArea}㎡` : "", !isRent(property.category) && property.landArea ? `土地${property.landArea}㎡` : ""].filter(Boolean);
+  const walk = walkMinutesOf(property);
+  const facts = [property.propertyType, property.floorPlan, property.buildingArea && isRent(property.category) ? `${property.buildingArea}㎡` : "", !isRent(property.category) && property.landArea ? `土地${property.landArea}㎡` : "", walk !== null ? `駅から徒歩${walk}分` : ""].filter(Boolean);
   const to = "/properties/" + property.id;
   return <li className={"board-row" + (property.summaryOnly || property.status === "sold" || property.status === "expired" ? " is-closed" : "")}>
     <a href={to} className="board-thumb" onClick={(event) => { event.preventDefault(); go(to); }} tabIndex={-1} aria-hidden="true">
@@ -39,15 +41,15 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       {(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}
     </a>
     <div className="board-main">
-      <div className="board-tags"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/>{property.listingRole === "business" && <span className="poster-badge">事業者</span>}</div>
+      <p className="board-price"><Price property={property} withInitial/>{property.ownerContribution > 0 && <small>持ち主が {money(property.ownerContribution)} を負担</small>}</p>
       <Link go={go} to={to} className="board-title">{property.title}</Link>
-      <p className="board-price"><b>{listPrice(property)}</b>{property.ownerContribution > 0 && <small>＋所有者負担 {money(property.ownerContribution)}</small>}</p>
-      <p className="board-meta">{property.prefecture}{property.municipality}{facts.length > 0 && <> ・ {facts.join(" / ")}</>}</p>
-      <RentSummary property={property} limit={2}/>
+      <p className="board-meta">{property.prefecture}{property.municipality}</p>
+      {facts.length > 0 && <p className="board-facts">{facts.join("　")}</p>}
+      <div className="board-tags"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/>{property.listingRole === "business" && <span className="poster-badge">不動産会社</span>}<RentSummary property={property} limit={2}/></div>
     </div>
     <div className="board-side">
-      <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "いいねを外す" : "いいね"}>{favorite ? "♥" : "♡"}</button>
-      {date && !Number.isNaN(date.getTime()) && <time dateTime={posted}>{date.getMonth() + 1}/{date.getDate()}</time>}
+      <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}><HeartIcon filled={favorite}/></button>
+      {date && !Number.isNaN(date.getTime()) && <time dateTime={posted}>{date.getMonth() + 1}月{date.getDate()}日</time>}
     </div>
   </li>;
 }
@@ -82,3 +84,8 @@ export function Cover({ property, large = false }: { property: Property; large?:
   </div>;
 }
 
+
+/** お気に入りのハート（線のアイコン）。 */
+export function HeartIcon({ filled = false }: { filled?: boolean }) {
+  return <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>;
+}

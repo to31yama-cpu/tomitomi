@@ -131,3 +131,98 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ai); width: 18
 .footer-links a { color: var(--sub); font-size: var(--fs-14); }
 .footer-links a:hover { color: var(--ai); }
 .footer-bottom { color: var(--nibi); font-size: var(--fs-12); border-top: 1px solid var(--kei); }
+
+/* ---- 金額の部品 ---- */
+.price-display { display: inline-flex; align-items: baseline; flex-wrap: wrap; column-gap: 2px; color: var(--sumi); }
+.price-num { font-family: var(--num); font-weight: 600; font-size: 28px; line-height: 1; letter-spacing: .01em; padding: 0 2px; background: linear-gradient(transparent 60%, var(--yamabuki) 60%, var(--yamabuki) 90%, transparent 90%); }
+.price-unit { font-weight: 700; font-size: 15px; }
+.price-per { color: var(--nibi); font-size: 13px; }
+.price-initial { margin-left: 12px; color: var(--sub); font-size: 13px; }
+.price-display.is-sm .price-num { font-size: 22px; }
+.price-display.is-sm .price-unit { font-size: 13px; }
+.price-display.is-lg .price-num { font-size: 48px; }
+.price-display.is-lg .price-unit { font-size: 20px; }
+.price-display.is-lg .price-per { font-size: 15px; }
+
+/* ---- 物件一覧の1行：写真・金額・タイトル・所在地・間取り・札 ---- */
+.board-list { border: 0; border-top: 2px solid var(--sumi); border-radius: 0; background: none; }
+.board-row { grid-template-columns: 216px minmax(0, 1fr) auto; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--kei); background: none; }
+.board-row:hover { background: none; }
+.board-row:hover .board-title { color: var(--ai); text-decoration: underline; text-underline-offset: 3px; }
+.board-thumb { height: 162px; border-radius: var(--r-photo); background: var(--surface-2); color: var(--nibi); font-size: var(--fs-12); }
+.board-thumb small { right: 6px; bottom: 6px; border-radius: 3px; background: rgba(32, 38, 43, .72); font-size: 12px; padding: 0 6px; }
+.board-main { display: flex; flex-direction: column; gap: 4px; }
+.board-price { margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.board-price small { color: var(--sub); font-size: 13px; margin: 0; }
+.board-price .price-num { font-size: 28px; }
+.board-tags .rent-badge:not(.is-zero), .board-tags .feature-chip.is-more { display: none; }
+.board-title { font-size: 18px; line-height: 1.5; color: var(--sumi); white-space: normal; overflow: visible; }
+.board-title:hover { color: var(--ai); text-decoration: underline; }
+.board-meta { margin: 0; color: var(--nibi); font-size: var(--fs-14); white-space: normal; }
+.board-facts { margin: 0; color: var(--sumi); font-size: 15px; }
+.board-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
+.board-tags .rent-summary { display: contents; }
+.board-side .favorite { width: 44px; height: 44px; border: 1px solid var(--field-border); border-radius: var(--r-control); background: var(--surface); color: var(--ai); display: grid; place-items: center; font-size: 0; }
+.board-side .favorite.is-favorite { background: var(--ai-soft); border-color: var(--ai); }
+.board-side time { color: var(--nibi); font-size: var(--fs-12); }
+@media (max-width: 760px) {
+  .board-row { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 14px 0; }
+  .board-thumb { height: 90px; }
+  .board-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; margin-top: -4px; }
+  .board-side .favorite { width: 40px; height: 40px; }
+  .board-title { font-size: 15px; display: block; -webkit-line-clamp: unset; }
+  .board-facts { font-size: 13px; }
+  .price-num, .board-price .price-num { font-size: 24px; }
+  .price-initial { margin-left: 0; width: 100%; }
+}
+
+/* ---- カード（カード表示・トップ） ---- */
+.property-card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.property-card:hover { transform: none; box-shadow: none; }
+.property-card .cover { border-radius: var(--r-photo); }
+.property-body { padding: 12px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.property-body .price { margin: 0; }
+.property-title { font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--sumi); }
+.property-title:hover { color: var(--ai); text-decoration: underline; }
+.property-card .location { margin: 0; color: var(--nibi); font-size: var(--fs-14); }
+.property-card .fact-row { gap: 0; font-size: var(--fs-14); color: var(--sumi); }
+.property-card .fact-row span { padding: 0; background: none; border: 0; }
+.property-card .fact-row span + span::before { content: "／"; color: var(--kei); margin: 0 6px; }
+.card-top { order: 9; gap: 6px; }
+.card-top-actions .favorite { width: 40px; height: 40px; border: 1px solid var(--field-border); border-radius: var(--r-control); background: var(--surface); color: var(--ai); display: grid; place-items: center; }
+.card-top-actions .favorite.is-favorite { background: var(--ai-soft); border-color: var(--ai); }
+.card-footer { order: 10; border-top: 1px solid var(--kei); padding-top: 8px; color: var(--nibi); font-size: var(--fs-12); }
+.card-grid { gap: 40px 28px; }
+
+/* ---- 物件一覧のページ ---- */
+.listings-page .page-heading { align-items: flex-end; }
+.listings-page .page-heading .kicker { display: none; }
+.group-tabs { gap: 28px; margin: 16px 0 16px; border-bottom: 1px solid var(--kei); overflow-x: auto; }
+.group-tabs button { min-height: 48px; padding: 0 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--sub); font-size: var(--fs-16); font-weight: 400; }
+.group-tabs button small { background: none; color: var(--nibi); font-family: var(--num); font-size: 14px; padding: 0; min-width: 0; }
+.group-tabs button.is-active { border-bottom-color: var(--ai); background: none; color: var(--ai); font-weight: 700; }
+.group-tabs button.is-active small { background: none; color: var(--ai); }
+.filter-panel { border: 0; border-radius: 0; background: none; padding: 0; box-shadow: none; }
+.filter-panel .field { margin-bottom: 16px; }
+.filter-heading { border-bottom: 2px solid var(--sumi); padding-bottom: 10px; margin-bottom: 18px; }
+.filter-heading b { font-size: var(--fs-16); }
+.filter-heading button { color: var(--ai); font-size: var(--fs-14); text-decoration: underline; background: none; border: 0; }
+.filter-features legend, .filter-more summary { color: var(--sumi); font-size: var(--fs-14); font-weight: 700; }
+.filter-features, .filter-more { border-top: 1px solid var(--kei); padding-top: 16px; }
+.filter-legal, .results-legal { color: var(--nibi); font-size: var(--fs-12); background: none; border: 0; padding: 0; }
+.results-top { border-bottom: 0; padding-bottom: 12px; }
+.results-top > b { font-family: var(--num); font-size: 24px; font-weight: 600; }
+.results-controls label { color: var(--nibi); font-size: var(--fs-14); }
+.results-controls select { min-height: 40px; }
+.view-switch { border-color: var(--field-border); border-radius: var(--r-control); }
+.view-switch button { min-height: 38px; font-size: var(--fs-14); }
+.view-switch button.is-active { background: var(--ai); color: #fff; }
+.filter-toggle { border-color: var(--ai); color: var(--ai); border-radius: var(--r-control); box-shadow: none; }
+.board-title { font-weight: 700; }
+@media (max-width: 760px) {
+  .page-heading, .listings-page .page-heading { align-items: flex-start; text-align: left; }
+  .listings-page .results-controls { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .listings-page .results-controls label { flex-direction: row; align-items: center; gap: 8px; }
+  .listings-page .results-top { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .board-tags .tag[class*="tag-"]:first-child { display: none; }
+}
