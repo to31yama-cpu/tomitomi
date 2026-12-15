@@ -4,7 +4,7 @@ import type { Filters, Property } from "../domain/types";
 import { activeFilterCount, applyFilters, BUILDING_STATES, emptyFilters, filtersFromSearch, SORT_OPTIONS, tagList } from "../domain/filters";
 import { FEATURES, GROUP_TABS, KINDS, shortYen } from "../domain/rent";
 import { Breadcrumbs, Field, Link, SampleNote } from "../components/ui";
-import { PropertyCard, PropertyRow } from "../components/PropertyCard";
+import { ExploreTile, PropertyRow } from "../components/PropertyCard";
 import { SpecialNoteTagPicker } from "../components/SpecialNoteTags";
 import { municipalitiesFor } from "../domain/municipalities";
 import { MunicipalityMapEntry } from "../components/MunicipalityMapEntry";
@@ -37,9 +37,9 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   const [f, setF] = useState<Filters>(initial);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(24);
-  const [view, setView] = useState<"board" | "cards">(() => { try { return localStorage.getItem("akimatch:view") === "cards" ? "cards" : "board"; } catch { return "board"; } });
+  const [view, setView] = useState<"board" | "grid">(() => { try { return localStorage.getItem("akimatch:view") === "board" ? "board" : "grid"; } catch { return "grid"; } });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const changeView = (value: "board" | "cards") => { setView(value); try { localStorage.setItem("akimatch:view", value); } catch { /* 保存できなくても表示は切り替える */ } };
+  const changeView = (value: "board" | "grid") => { setView(value); try { localStorage.setItem("akimatch:view", value); } catch { /* 保存できなくても表示は切り替える */ } };
   useEffect(() => setF(initial), [initial]);
   useEffect(() => setPage(1), [f, pageSize]);
   const put = (key: keyof Filters, value: string) => setF((old) => ({ ...old, [key]: value }));
@@ -78,8 +78,10 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
     catch { toast("検索URLをコピーできませんでした。ブラウザーの共有機能をご利用ください。"); }
   };
   return <div className="wrap page-wrap listings-page">
-    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "探す" }]} />
-    <div className="page-heading"><div><div className="kicker">全国・安い物件の掲示板</div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "安い家・部屋・土地"}を探す</h1><p>家賃・初期費用・駅からの距離・こだわり条件で、細かく絞り込めます。</p></div><Link go={go} to="/submit" className="button button-dark">無料で投稿する　→</Link></div>
+    <h1 className="visually-hidden">{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "物件"}を探す</h1>
+    <div className="explore-search" role="search">
+      <label className="explore-search-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM16 16l4 4"/></svg><input type="search" value={f.keyword} onChange={(e) => put("keyword", e.target.value)} placeholder="駅名・市区町村・ペット相談可 など" aria-label="キーワードで探す"/></label>
+    </div>
     <nav className="group-tabs" aria-label="種類">{GROUP_TABS.map((tab) => <button key={tab.id} type="button" className={f.group === tab.id ? "is-active" : ""} aria-pressed={f.group === tab.id} onClick={() => pickGroup(tab.id)}>{tab.label}<small>{groupCounts[tab.id] ?? 0}</small></button>)}</nav>
     <div className="quick-chips" aria-label="よく使う条件">
       {f.group !== "sale" && f.group !== "space" && <>
@@ -96,7 +98,6 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
       <button type="button" className={f.maxWalk === "10" ? "is-selected" : ""} onClick={() => put("maxWalk", f.maxWalk === "10" ? "" : "10")}>駅徒歩10分以内</button>
       <button type="button" className={f.hasPhoto ? "is-selected" : ""} onClick={() => put("hasPhoto", f.hasPhoto ? "" : "1")}>写真あり</button>
     </div>
-    <SampleNote/>
     <div className="listing-layout">
       <button type="button" className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>⚲ 絞り込み{count > 0 ? `（${count}）` : ""}<span>{filtersOpen ? "閉じる ▲" : "開く ▼"}</span></button>
       <aside className={"filter-panel" + (filtersOpen ? " is-open" : "")}>
@@ -139,15 +140,15 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
         <div className="results-top"><b>{filtered.length}件</b><div className="results-controls">
           <label>並び順 <select value={f.sort} onChange={(e) => put("sort", e.target.value)} aria-label="並び順">{SORT_OPTIONS.filter((o) => rentish || !["initial-asc", "movein-asc"].includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
           <span className="view-switch" role="group" aria-label="表示">
-            <button type="button" className={view === "board" ? "is-active" : ""} aria-pressed={view === "board"} onClick={() => changeView("board")}>☰ リスト</button>
-            <button type="button" className={view === "cards" ? "is-active" : ""} aria-pressed={view === "cards"} onClick={() => changeView("cards")}>▦ カード</button>
+            <button type="button" className={view === "grid" ? "is-active" : ""} aria-pressed={view === "grid"} onClick={() => changeView("grid")} aria-label="写真で並べる"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>写真</button>
+            <button type="button" className={view === "board" ? "is-active" : ""} aria-pressed={view === "board"} onClick={() => changeView("board")} aria-label="リストで並べる"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>リスト</button>
           </span>
           <label>表示件数 <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}><option value={24}>24件</option><option value={48}>48件</option><option value={96}>96件</option></select></label>
           <button className="text-link" onClick={shareSearch}>検索URLをコピー</button>
         </div></div>
         {filtered.length ? <>{view === "board"
           ? <ul className="board-list">{pageRows.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>
-          : <div className="card-grid">{pageRows.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</div>}
+          : <ul className="explore-grid">{pageRows.map((p) => <ExploreTile key={p.id} property={p} go={go}/>)}</ul>}
           {totalPages > 1 && <nav className="pagination" aria-label="物件一覧のページ"><span>{currentPage} / {totalPages}ページ</span><button className="button button-outline" disabled={currentPage <= 1} onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}>← 前へ</button><button className="button button-outline" disabled={currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}>次へ →</button></nav>}</>
           : <div className="empty-state"><b>条件に合う投稿はまだありません。</b><p>条件をいくつか外すか、新着を保存した条件でお知らせを待ってください。</p><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をリセット</button></div>}
         <MunicipalityMapEntry prefecture={f.prefecture} municipality={f.municipality} options={municipalityOptions} onSelect={(m) => put("municipality", m)}/>

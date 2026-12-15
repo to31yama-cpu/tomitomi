@@ -2,6 +2,7 @@ import { isRent, walkMinutesOf } from "../domain/rent";
 import { useState } from "react";
 import { RentSummary } from "./RentSummary";
 import { Price } from "./Price";
+import { PriceTag } from "./FeedPost";
 import { money } from "../domain/format";
 import type { Property } from "../domain/types";
 import { AvailabilityBadge, CategoryTag, Link, PropertyStats } from "./ui";
@@ -88,4 +89,19 @@ export function Cover({ property, large = false }: { property: Property; large?:
 /** お気に入りのハート（線のアイコン）。 */
 export function HeartIcon({ filled = false }: { filled?: boolean }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>;
+}
+
+/** 探す画面の写真グリッドの1マス（写真と値札だけ。触れるとタイトルと場所）。 */
+export function ExploreTile({ property, go }: { property: Property; go: (to: string) => void }) {
+  const image = (property.images || [])[0];
+  const to = "/properties/" + property.id;
+  return <li className={"explore-tile" + (property.status === "sold" || property.status === "expired" ? " is-closed" : "")}>
+    <a href={to} onClick={(event) => { event.preventDefault(); go(to); }} aria-label={`${property.title}（${property.prefecture}${property.municipality}）`}>
+      {image ? <img src={image} alt="" loading="lazy" decoding="async"/> : <span className="explore-empty"/>}
+      <span className="explore-price"><PriceTag property={property}/></span>
+      {(property.images || []).length > 1 && <span className="explore-multi" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M7 4h12v12H7zM4 7v13h13"/></svg></span>}
+      <span className="explore-hover"><b>{property.title}</b><small>{property.prefecture}{property.municipality}</small></span>
+      {(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}
+    </a>
+  </li>;
 }
