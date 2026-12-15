@@ -412,3 +412,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ai); width: 18
 .submit-choice b em { border-radius: 3px; background: var(--yamabuki); color: var(--sumi); }
 .submit-choice > span:last-child { font-size: var(--fs-14); color: var(--sub); }
 .choice-chips.is-small button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+/* 注意書き：左の太線・ピンクの箱はやめ、薄い面と罫線で */
+.guide-warning { border-left: 0; border: 1px solid var(--kei); border-radius: var(--r-control); background: var(--surface-2); }
+.legal-note { border: 1px solid var(--kei); border-radius: var(--r-control); background: var(--surface-2); color: var(--sub); font-size: var(--fs-12); }
+.reported-message blockquote { border-left: 0; border-radius: var(--r-control); background: var(--surface-2); }
+.talk-row.is-unread::before { background: var(--ai); }
+.guide-steps > div b, .guide-steps span { font-family: var(--num); }
