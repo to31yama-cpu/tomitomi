@@ -2,10 +2,10 @@
 /* Home feed: two rows of small condition chips */
 .feed-post-conditions { display: grid; gap: 5px; margin-top: 7px; }
 .feed-condition-row { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; align-items: center; }
-.feed-condition-chip { padding: 3px 7px; border-radius: 999px; background: #f1f0e9; color: #5f6d62; font-size: 9px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
-.feed-condition-chip.is-soft { background: #faf3ea; color: #8a7358; }
+.feed-condition-chip { padding: 3px 7px; border-radius: 999px; background: #d9dee2; color: #3e464c; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.feed-condition-chip.is-soft { background: #fbeee9; color: #5e676e; }
 .feed-condition-row-notes .note-badges { gap: 4px; }
-.feed-condition-row-notes .note-badge, .feed-condition-row-notes .note-badge-lead { padding: 3px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.feed-condition-row-notes .note-badge, .feed-condition-row-notes .note-badge-lead { padding: 3px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 
 /* Home feed: two-column property cards */
 .feed-layout { grid-template-columns: minmax(0, 880px) minmax(220px, 265px); }
@@ -25,12 +25,12 @@
 }
 @media (max-width: 760px) {
   .feed-posts { gap: 10px; }
-  .feed-post { border-radius: 12px; }
+  .feed-post { border-radius: 8px; }
   .feed-post .feed-photo .cover { height: 150px; }
   .feed-post-header { padding: 8px 9px; }
-  .feed-post-avatar { width: 24px; height: 24px; flex-basis: 24px; font-size: 10px; }
-  .feed-post-header b { font-size: 9px; }
-  .feed-post-header small { font-size: 8px; }
+  .feed-post-avatar { width: 24px; height: 24px; flex-basis: 24px; font-size: 12px; }
+  .feed-post-header b { font-size: 12px; }
+  .feed-post-header small { font-size: 12px; }
   .feed-post-menu { display: none; }
   .feed-post-content { padding: 8px 9px 11px; }
   .feed-post-actions { gap: 8px; margin-bottom: 6px; }
@@ -38,9 +38,9 @@
   .feed-post-actions .feed-like { font-size: 20px; }
   .feed-post-actions .feed-comment { font-size: 14px; }
   .feed-post-price { font-size: 12px; }
-  .feed-post-price small { font-size: 8px; }
+  .feed-post-price small { font-size: 12px; }
   .feed-post-content h2 { font-size: 12px; }
   .feed-post-description { display: none; }
-  .feed-condition-chip, .feed-condition-row-notes .note-badge, .feed-condition-row-notes .note-badge-lead { font-size: 8px; padding: 2px 5px; }
-  .feed-open-detail { font-size: 9px; }
+  .feed-condition-chip, .feed-condition-row-notes .note-badge, .feed-condition-row-notes .note-badge-lead { font-size: 12px; padding: 2px 5px; }
+  .feed-open-detail { font-size: 12px; }
 }

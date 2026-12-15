@@ -1,27 +1,53 @@
-/* ベース：色・フォントの変数、リセット */
+/* ベース：デザインの決まりごと（色・文字・形）。色や大きさは、ここの変数だけを使ってください。
+   お手本は不動産チラシと間取り図。写真と金額が主役、罫線と余白で整理する。 */
 
 :root {
-  font-family: "DM Sans", "Noto Sans JP", sans-serif;
-  color: #27382f;
-  background: #f8f7f2;
+  /* 色（6色＋状態の2色） */
+  --ai: #234a73;        /* 藍：ボタン・リンク・選択中。押せるものはこの色だけ */
+  --ai-dark: #16324f;
+  --ai-soft: #eaf0f6;
+  --sumi: #20262b;      /* 墨：本文・金額 */
+  --nibi: #5e676e;      /* 鈍色：補足・所在地 */
+  --sub: #3e464c;       /* 本文の中で一段弱い文字 */
+  --yamabuki: #f5b800;  /* 山吹：金額の下線と「0円・無償譲渡」の印だけ */
+  --kei: #d9dee2;       /* 罫：区切り線・枠 */
+  --field-border: #9aa3aa; /* 入力欄・選択肢の枠 */
+  --kami: #f7f8f6;      /* 紙：背景（面は白） */
+  --surface: #ffffff;
+  --surface-2: #f1f3f2; /* 表の見出し・薄い面 */
+  --ok: #2f7d57;  --ok-soft: #e8f3ec;     /* 募集中 */
+  --warn: #a8412a; --warn-soft: #fbeee9;  /* 注意・必須 */
+
+  /* 文字：和文はUDゴシック、金額と数字は細身の数字 */
+  --sans: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --num: "Barlow Semi Condensed", "BIZ UDPGothic", sans-serif;
+  --fs-12: 12px; --fs-14: 14px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-40: 40px;
+
+  /* 形：角丸は操作部品6px・写真4px・面8px。ピル形は絞り込みの選択肢だけ。影は使わない */
+  --r-control: 6px; --r-photo: 4px; --r-panel: 8px;
+  --tap: 44px;
+
+  /* 以前の変数名（既存のCSSが参照）を新しい色に向ける */
+  --cream: var(--kami); --paper: var(--surface); --ink: var(--sumi); --muted: var(--nibi);
+  --green: var(--ai); --green-dark: var(--ai-dark); --green-soft: var(--ai-soft);
+  --clay: var(--ai); --sand: var(--surface-2); --line: var(--kei);
+  --serif: var(--sans);
+
+  font-family: var(--sans);
+  color: var(--sumi);
+  background: var(--kami);
+  font-size: 16px;
+  line-height: 1.7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --cream: #f8f7f2;
-  --paper: #fffefa;
-  --ink: #27382f;
-  --muted: #788278;
-  --green: #315b4c;
-  --green-dark: #213f34;
-  --green-soft: #e6eee7;
-  --clay: #bd7054;
-  --sand: #e9e2d4;
-  --line: #deddd3;
-  --serif: "Shippori Mincho", "Noto Serif JP", serif;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; background: var(--cream); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+body { margin: 0; min-width: 320px; background: var(--kami); }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--yamabuki); outline-offset: 2px; }
+.num { font-family: var(--num); font-weight: 600; letter-spacing: .01em; }

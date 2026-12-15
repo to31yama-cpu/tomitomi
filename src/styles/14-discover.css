@@ -1,26 +1,26 @@
 /* 「出会う」画面のカルーセル操作域・絞り込み・条件チップ */
 /* Discover: full-height carousel hit areas + filters */
-.deck-cover .cover-arrow { top: 0; bottom: 0; width: 72px; height: auto; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: #fff; }
-.deck-cover .cover-arrow span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.92); color: #33473a; box-shadow: 0 3px 12px rgba(0,0,0,.22); transition: transform .15s ease, background .15s ease; }
+.deck-cover .cover-arrow { top: 0; bottom: 0; width: 72px; height: auto; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: #ffffff; }
+.deck-cover .cover-arrow span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.92); color: #20262b; box-shadow: none; transition: transform .15s ease, background .15s ease; }
 .deck-cover .cover-arrow:hover { background: linear-gradient(to right, rgba(0,0,0,.18), transparent); transform: none; }
 .deck-cover .cover-arrow-next:hover { background: linear-gradient(to left, rgba(0,0,0,.18), transparent); }
-.deck-cover .cover-arrow:hover span { background: #fff; transform: scale(1.1); }
+.deck-cover .cover-arrow:hover span { background: #ffffff; transform: scale(1.1); }
 .deck-cover .cover-arrow:active span { transform: scale(.92); }
 .deck-cover .cover-arrow-prev { left: 0; }
 .deck-cover .cover-arrow-next { right: 0; }
-.discover-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid #efdfd1; border-radius: 16px; background: #fffdf9; }
+.discover-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid #d9dee2; border-radius: 8px; background: #ffffff; }
 .discover-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.discover-chip { padding: 7px 13px; border: 1px solid #e3d5c4; border-radius: 999px; background: #fff; color: #5f6d62; font-size: 12px; font-weight: 700; cursor: pointer; transition: all .15s ease; }
-.discover-chip:hover { border-color: #c9a87c; }
-.discover-chip.is-active { border-color: #315b4c; background: #315b4c; color: #fff; }
-.discover-filters select { padding: 7px 9px; border: 1px solid #e3d5c4; border-radius: 999px; background: #fff; color: #41544a; font-size: 12px; font-weight: 600; cursor: pointer; }
+.discover-chip { padding: 7px 13px; border: 1px solid #d9dee2; border-radius: 999px; background: #ffffff; color: #3e464c; font-size: 12px; font-weight: 700; cursor: pointer; transition: all .15s ease; }
+.discover-chip:hover { border-color: #9aa3aa; }
+.discover-chip.is-active { border-color: #234a73; background: #234a73; color: #ffffff; }
+.discover-filters select { padding: 7px 9px; border: 1px solid #d9dee2; border-radius: 999px; background: #ffffff; color: #20262b; font-size: 12px; font-weight: 700; cursor: pointer; }
 .discover-filter-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
 
 /* Discover card condition chips (same as home) */
 .deck-conditions { margin-top: 10px; }
-.deck-condition-chip { font-size: 10px; }
-.deck-conditions .feed-condition-chip { font-size: 10px; padding: 4px 8px; }
-.deck-conditions .note-badge, .deck-conditions .note-badge-lead { font-size: 10px; padding: 4px 8px; }
+.deck-condition-chip { font-size: 12px; }
+.deck-conditions .feed-condition-chip { font-size: 12px; padding: 4px 8px; }
+.deck-conditions .note-badge, .deck-conditions .note-badge-lead { font-size: 12px; padding: 4px 8px; }
 /* スマホ：カードをすぐ触れる位置に。説明パネルは隠し、絞り込みは横スクロールの1〜2行に */
 @media (max-width: 760px) {
   .discover-page .breadcrumb { display: none; }

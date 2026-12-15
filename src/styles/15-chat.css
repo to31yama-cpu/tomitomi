@@ -1,20 +1,20 @@
 /* トーク（マッチした掲載者と申請者のやり取り） */
-.chat-panel { margin-top: 14px; padding: 16px; border: 1px solid #efdfd1; border-radius: 16px; background: #fffdf9; font-size: 12px; line-height: 1.7; }
+.chat-panel { margin-top: 14px; padding: 16px; border: 1px solid #d9dee2; border-radius: 8px; background: #ffffff; font-size: 12px; line-height: 1.7; }
 .chat-head { display: flex; flex-direction: column; gap: 2px; }
 .chat-head b { font-size: 13px; }
-.chat-head small { color: var(--muted); font-size: 10px; }
-.chat-note { margin: 8px 0 10px; color: var(--muted); font-size: 10px; line-height: 1.7; }
-.chat-messages { display: flex; flex-direction: column; gap: 8px; max-height: 340px; min-height: 120px; overflow-y: auto; padding: 10px; margin: 0 0 10px; list-style: none; border-radius: 12px; background: #f8f1e8; }
+.chat-head small { color: var(--muted); font-size: 12px; }
+.chat-note { margin: 8px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.chat-messages { display: flex; flex-direction: column; gap: 8px; max-height: 340px; min-height: 120px; overflow-y: auto; padding: 10px; margin: 0 0 10px; list-style: none; border-radius: 8px; background: #f7f8f6; }
 .chat-message { max-width: 82%; }
-.chat-message p { margin: 0; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-message time { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+.chat-message p { margin: 0; padding: 8px 12px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-message time { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .chat-message.is-theirs { align-self: flex-start; }
-.chat-message.is-theirs p { background: #fff; border: 1px solid #efdfd1; border-bottom-left-radius: 4px; }
+.chat-message.is-theirs p { background: #ffffff; border: 1px solid #d9dee2; border-bottom-left-radius: 4px; }
 .chat-message.is-mine { align-self: flex-end; text-align: right; }
-.chat-message.is-mine p { background: #e87556; color: #fff; border-bottom-right-radius: 4px; text-align: left; }
-.chat-empty { margin: auto; color: var(--muted); font-size: 11px; text-align: center; }
+.chat-message.is-mine p { background: #9aa3aa; color: #ffffff; border-bottom-right-radius: 4px; text-align: left; }
+.chat-empty { margin: auto; color: var(--muted); font-size: 12px; text-align: center; }
 .chat-form { display: flex; align-items: flex-end; gap: 8px; }
-.chat-form textarea { flex: 1; min-height: 44px; max-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; resize: vertical; }
+.chat-form textarea { flex: 1; min-height: 44px; max-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff; resize: vertical; }
 .chat-form .button { flex-shrink: 0; }
-.chat-count { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+.chat-count { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .chat-toggle { margin-top: 10px; }

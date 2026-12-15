@@ -1,0 +1,91 @@
+/* デザイン全面改善（2026-12）：共通の部品。01-tokens.css の変数だけを使う。
+   ここが最後に読み込まれるので、以前のファイルの見た目をこの決まりごとで上書きする。 */
+
+/* ---- 文字と見出し ---- */
+body { font-family: var(--sans); color: var(--sumi); }
+h1, h2, h3 { font-family: var(--sans); color: var(--sumi); letter-spacing: 0; }
+.page-heading h1, .page-intro h1 { font: 700 clamp(26px, 3vw, 36px) / 1.4 var(--sans); letter-spacing: 0; }
+.page-intro p, .page-heading p { color: var(--nibi); font-size: var(--fs-16); }
+.kicker { color: var(--nibi); font-size: var(--fs-14); letter-spacing: 0; text-transform: none; font-weight: 400; }
+.wrap { width: min(1200px, calc(100% - 48px)); }
+p { line-height: 1.8; }
+.muted { color: var(--nibi); }
+
+/* ---- お知らせの帯：目立たせすぎない ---- */
+.sample-banner { background: var(--surface-2); color: var(--sub); border-bottom: 1px solid var(--kei); font-size: var(--fs-12); letter-spacing: 0; padding: 6px 12px; }
+.sample-note, .demo-warning { border: 1px solid var(--kei); border-radius: var(--r-control); background: var(--surface-2); color: var(--sub); font-size: var(--fs-14); }
+.sample-note span { color: var(--nibi); }
+.demo-warning b { color: var(--sumi); }
+.error-box { border: 1px solid var(--warn); border-radius: var(--r-control); background: var(--warn-soft); color: var(--warn); font-size: var(--fs-14); padding: 12px 14px; }
+.success-box { border-radius: var(--r-control); }
+
+/* ---- ボタン：押せるものは藍。角丸6px、高さ48px ---- */
+.button { min-height: 48px; padding: 0 22px; border-radius: var(--r-control); font: 700 var(--fs-16) / 1.3 var(--sans); letter-spacing: 0; box-shadow: none; transition: background-color .15s; }
+.button:hover { transform: none; box-shadow: none; }
+.button-dark { background: var(--ai); border-color: var(--ai); color: #fff; }
+.button-dark:hover { background: var(--ai-dark); border-color: var(--ai-dark); }
+.button-outline { background: var(--surface); border-color: var(--ai); color: var(--ai); }
+.button-outline:hover { background: var(--ai-soft); }
+.button-small { min-height: 40px; padding: 0 14px; font-size: var(--fs-14); }
+.button-saved { border-radius: var(--r-control); border-color: var(--ai); color: var(--ai); background: var(--ai-soft); }
+.button:disabled { opacity: .45; }
+.text-link { color: var(--ai); font-size: var(--fs-14); font-weight: 400; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.text-link:hover { color: var(--ai-dark); }
+.text-link.chat-close { color: var(--warn); }
+
+/* ---- 入力欄：高さ48px・文字16px（スマホで拡大されない） ---- */
+.field-label { color: var(--sumi); font-size: var(--fs-14); font-weight: 700; }
+.field-label b { color: var(--warn); font-size: var(--fs-12); font-weight: 400; background: none; padding: 0; }
+.field small, .field .hint { color: var(--nibi); font-size: var(--fs-12); }
+.field input, .field select, .field textarea, .filter-panel input, .filter-panel select, .results-top select,
+.my-toolbar input, .my-toolbar select, .feed-search input, .quick-search select {
+  min-height: 48px; padding: 0 14px; border: 1px solid var(--field-border); border-radius: var(--r-control);
+  background-color: var(--surface); color: var(--sumi); font: 400 var(--fs-16) / 1.4 var(--sans);
+}
+.field textarea { padding: 12px 14px; line-height: 1.7; }
+.field input:focus, .field select:focus, .field textarea:focus, .filter-panel input:focus, .filter-panel select:focus { border-color: var(--ai); outline: 2px solid var(--ai-soft); outline-offset: 0; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ai); width: 18px; height: 18px; }
+.filter-check { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: var(--fs-14); color: var(--sumi); }
+
+/* ---- 面：白・罫線1px・角丸8px・影なし ---- */
+.form-card { background: var(--surface); border: 1px solid var(--kei); border-radius: var(--r-panel); padding: 28px; box-shadow: none; }
+.form-section-head { border-bottom: 1px solid var(--kei); }
+.form-section-head h2 { font-size: var(--fs-20); }
+.form-section-head p { color: var(--nibi); font-size: var(--fs-14); }
+.empty-state { align-items: flex-start; text-align: left; border: 1px solid var(--kei); border-radius: var(--r-panel); background: var(--surface); color: var(--sub); }
+.empty-state b { color: var(--sumi); font-size: var(--fs-16); }
+
+/* ---- タグ・状態：色は使わず、枠線の小さな札。0円だけ山吹 ---- */
+.tag, .tag-sample, .poster-badge { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid var(--field-border); border-radius: 3px; background: var(--surface); color: var(--sub); font-size: var(--fs-12); font-weight: 400; letter-spacing: 0; line-height: 1.7; }
+.tag-free { background: var(--yamabuki); border-color: var(--yamabuki); color: var(--sumi); }
+.tag-owner-pays, .tag-bargain, .tag-paid-transfer, .tag-rent, .tag-share, .tag-short-term, .tag-space { background: var(--surface); color: var(--sub); border-color: var(--field-border); }
+.availability-badge { padding: 1px 7px; border: 1px solid currentColor; border-radius: 3px; background: none; font-size: var(--fs-12); font-weight: 400; }
+.availability-open { display: none; }
+.availability-paused { color: var(--warn); background: none; }
+.availability-closed { color: var(--nibi); background: none; }
+.status { padding: 1px 7px; border: 1px solid currentColor; border-radius: 3px; background: none !important; font-size: var(--fs-12); font-weight: 400; }
+.status-public { color: var(--ok); }
+.status-pending, .status-provisional, .status-closed, .status-rejected, .status-withdrawn, .status-hidden { color: var(--nibi); }
+.status-revision, .status-expired { color: var(--warn); }
+.status-sold { color: var(--ai); }
+
+/* ---- 絞り込みの選択肢：ここだけピル形 ---- */
+.choice-chips button, .quick-chips button, .group-picker button, .feature-picker .choice-chips button { font-family: var(--sans); }
+.choice-chips button { min-height: 40px; padding: 0 14px; border: 1px solid var(--field-border); border-radius: 20px; background: var(--surface); color: var(--sumi); font-size: var(--fs-14); }
+.choice-chips button.is-selected, .choice-chips button[aria-pressed="true"], .choice-chips button[aria-checked="true"] { border-color: var(--ai); background: var(--ai); color: #fff; }
+.quick-chips button { min-height: 36px; border: 1px solid var(--field-border); border-style: solid; border-radius: 18px; color: var(--sumi); font-size: var(--fs-14); }
+.quick-chips button.is-selected { border-color: var(--ai); background: var(--ai); color: #fff; font-weight: 400; }
+.feature-chip { padding: 1px 7px; border: 1px solid var(--field-border); border-radius: 3px; background: var(--surface); color: var(--sub); font-size: var(--fs-12); }
+.rent-badge { padding: 1px 7px; border-radius: 3px; background: var(--surface-2); color: var(--sub); font-size: var(--fs-12); font-weight: 400; }
+.rent-badge.is-zero { background: var(--surface-2); color: var(--sumi); font-weight: 700; }
+.rent-badge.is-sub { background: none; padding-inline: 0; color: var(--nibi); }
+
+/* ---- 金額：細身の数字に山吹の下線。ここだけを強く ---- */
+.price-mark { font-family: var(--num); font-weight: 600; color: var(--sumi); background: linear-gradient(transparent 62%, var(--yamabuki) 62%, var(--yamabuki) 92%, transparent 92%); padding: 0 1px; }
+.board-price b, .feed-price, .card-price, .detail-price strong { font-family: var(--num); font-weight: 600; color: var(--sumi); letter-spacing: .01em; }
+.board-price b { font-size: 26px; background: linear-gradient(transparent 62%, var(--yamabuki) 62%, var(--yamabuki) 92%, transparent 92%); }
+
+/* ---- 区切りの帯・ページ送り ---- */
+.pagination { gap: 12px; color: var(--nibi); font-size: var(--fs-14); }
+.breadcrumb, .breadcrumbs { color: var(--nibi); font-size: var(--fs-12); }
+.breadcrumb a, .breadcrumbs a, .breadcrumbs button { color: var(--ai); }
