@@ -288,3 +288,89 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ai); width: 18
 }
 /* 見出しの上の英語の小見出し（MY PAGE など）は出さない */
 .kicker { display: none; }
+
+/* ---- トップ ---- */
+.home { padding-bottom: 0; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; padding: 56px 0 64px; }
+.home-hero-text { display: flex; flex-direction: column; gap: 20px; padding-top: 8px; }
+.home-hero h1 { margin: 0; font: 700 clamp(30px, 3.6vw, 46px) / 1.35 var(--sans); }
+.home-lead { margin: 0; max-width: 30em; color: var(--sub); font-size: 17px; }
+.home-search { display: flex; flex-direction: column; gap: 16px; padding: 4px 24px 24px; background: var(--surface); border: 1px solid var(--kei); border-radius: var(--r-panel); }
+.home-search-tabs { display: flex; gap: 22px; overflow-x: auto; border-bottom: 1px solid var(--kei); }
+.home-search-tabs button { flex: none; min-height: 48px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--sub); font: 400 15px var(--sans); }
+.home-search-tabs button.is-active { border-bottom-color: var(--ai); color: var(--ai); font-weight: 700; }
+.home-search-fields { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 12px; }
+.home-search-fields .field { margin: 0; }
+.home-search-fields .field-label { font-weight: 400; color: var(--nibi); font-size: 13px; }
+.home-search-fields select, .home-search-fields input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-control); background: var(--surface); font: 400 16px var(--sans); color: var(--sumi); }
+.home-search-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home-search-foot p { margin: 0; color: var(--nibi); font-size: var(--fs-14); }
+.home-search-foot a { color: var(--ai); text-decoration: underline; text-underline-offset: 3px; }
+.home-search-foot .button { min-height: 52px; padding: 0 28px; }
+.home-featured { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.home-featured-photo { display: block; aspect-ratio: 4 / 3; border-radius: var(--r-photo); overflow: hidden; background: var(--surface-2); }
+.home-featured-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.home-featured figcaption { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.home-featured figcaption > span { display: flex; flex-direction: column; }
+.home-featured small { color: var(--nibi); font-size: var(--fs-14); }
+.home-featured figcaption a { color: var(--sumi); font-weight: 700; font-size: 17px; }
+.home-featured figcaption a:hover { color: var(--ai); text-decoration: underline; }
+.home-band { background: var(--surface); border-top: 1px solid var(--kei); border-bottom: 1px solid var(--kei); padding: 56px 0 64px; }
+.home-section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 28px; }
+.home-section-head h2, .home-shortcuts h2, .home-owners h2 { margin: 0; font: 700 var(--fs-28) / 1.45 var(--sans); }
+.home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-shortcuts { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 32px; padding: 64px 0; }
+.home-shortcut-col h3 { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--kei); color: var(--nibi); font-size: var(--fs-14); font-weight: 400; }
+.home-shortcut-col ul { margin: 0; padding: 0; list-style: none; }
+.home-shortcut-col li a { display: block; padding: 7px 0; color: var(--ai); font-size: var(--fs-16); }
+.home-shortcut-col li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.home-owners { background: var(--ai); color: #fff; padding: 64px 0; }
+.home-owners-inner { display: grid; grid-template-columns: 5fr 6fr; gap: 64px; align-items: start; }
+.home-owners h2 { color: #fff; }
+.home-owners p { color: #d5dee8; margin: 16px 0 24px; }
+.home-owners-button { background: #fff; color: var(--ai); border-color: #fff; }
+.home-owners-button:hover { background: var(--ai-soft); }
+.home-owners ol { margin: 0; padding: 0; list-style: none; }
+.home-owners li { display: grid; grid-template-columns: 52px 1fr; padding: 18px 0; border-top: 1px solid #4b6c91; }
+.home-owners li:last-child { border-bottom: 1px solid #4b6c91; }
+.home-owners li > .num { color: var(--yamabuki); font-size: 28px; line-height: 1.2; }
+.home-owners li span { color: #d5dee8; font-size: 15px; }
+.home-owners li span b { display: block; color: #fff; font-size: var(--fs-16); }
+@media (max-width: 1000px) { .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .home-search-fields { grid-template-columns: 1fr 1fr; } .home-search-keyword { grid-column: 1 / -1; } }
+@media (max-width: 760px) {
+  .home-hero { grid-template-columns: 1fr; gap: 28px; padding: 28px 0 36px; }
+  .home-hero h1 { font-size: 28px; }
+  .home-lead { font-size: 15px; }
+  .home-search { padding: 0 16px 16px; }
+  .home-search-foot { flex-direction: column; align-items: stretch; }
+  .home-search-foot .button { width: 100%; }
+  .home-band { padding: 32px 0 40px; }
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
+  .home-grid .property-title { font-size: 14px; }
+  .home-grid .price-num { font-size: 22px; }
+  .home-grid .price-initial, .home-grid .card-top, .home-grid .card-footer, .home-grid .rent-summary, .home-grid .fact-row { display: none; }
+  .home-shortcuts { grid-template-columns: 1fr; gap: 20px; padding: 36px 0; }
+  .home-section-head h2, .home-shortcuts h2, .home-owners h2 { font-size: 22px; }
+  .home-owners { padding: 36px 0 48px; }
+  .home-owners-inner { grid-template-columns: 1fr; gap: 28px; }
+  .home-featured { display: none; }
+}
+.price-display { white-space: nowrap; }
+.home-search-foot .button { white-space: nowrap; }
+/* カードの写真：矢印・枚数・ドットは、カードに触れたときだけ出す */
+.property-card .cover-arrow, .property-card .cover-dots, .property-card .cover-count { opacity: 0; transition: opacity .15s; }
+.property-card:hover .cover-arrow, .property-card:hover .cover-dots, .property-card:hover .cover-count, .property-card:focus-within .cover-arrow { opacity: 1; }
+.cover-sample { border-radius: 3px; background: rgba(32, 38, 43, .72); color: #fff; font-size: var(--fs-12); font-weight: 400; letter-spacing: 0; }
+.cover-arrow { border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--sumi); box-shadow: none; }
+.cover-count { border-radius: 3px; background: rgba(32, 38, 43, .72); font-size: var(--fs-12); }
+/* トップのカードは要点だけ（金額・タイトル・所在地・間取り） */
+.home-grid .card-top .tag, .home-grid .card-top .availability-badge, .home-grid .rent-summary, .home-grid .card-footer, .home-grid .price-initial { display: none; }
+.home-grid .card-top { order: -1; position: absolute; top: 8px; right: 8px; }
+.home-grid .property-card { position: relative; }
+.home-grid .card-top-actions .favorite { background: rgba(255, 255, 255, .92); }
+/* 写真がない物件：家の絵ではなく、間取り図の線を薄く */
+.cover { background: var(--surface-2); }
+.cover-moss, .cover-clay, .cover-blue { background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90'%3E%3Cg fill='none' stroke='%23c3cad0' stroke-width='2'%3E%3Cpath d='M10 80V10h100v70H70M50 80H10'/%3E%3Cpath d='M10 45h40V10M70 10v35h40'/%3E%3C/g%3E%3C/svg%3E") center 42% / 120px 90px no-repeat; }
+.cover-art { display: none; }
+.cover-caption { color: var(--sub); text-shadow: none; }
+.home-grid .cover, .card-grid .cover { height: auto; aspect-ratio: 4 / 3; }
