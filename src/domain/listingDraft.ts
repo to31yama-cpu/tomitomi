@@ -5,7 +5,7 @@ import { FEATURES, featureLabel, kindOf } from "./rent";
 import requirements from "./listingRequirements.json";
 import { formatYen, parsePriceText, suggestDealCategory } from "./price";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
-import type { Category } from "./types";
+import type { Category, Property } from "./types";
 
 export type PosterType = "general" | "company";
 export type EntryMethod = "form" | "chat" | "quick" | "url" | "csv";
@@ -214,3 +214,30 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "写真", value: (d) => d.images.length ? `${d.images.length}枚` : "なし（あとから追加できます）" },
   { label: "お名前・会社名", value: (d) => d.contactName }, { label: "電話番号", value: (d) => d.contactPhone }, { label: "メールアドレス", value: (d) => d.contactEmail },
 ];
+
+/**
+ * 掲載済みの物件から、新しい投稿の下書きを作る（同じ建物の別の部屋などを続けて載せるとき用）。
+ * 写真・部屋ごとに違う番号（不動産ID）・非公開の詳しい住所は引き継がない。タイトルには「（コピー）」を付け、
+ * そのままでは二重投稿として止まるので、部屋番号などを書き換えてから送ってもらう。
+ */
+export function draftFromProperty(p: Property, posterType: PosterType): ListingDraft {
+  const yen = (value?: number) => value && value > 0 ? formatYen(value) : "なし";
+  const rent = ["rent", "share", "short-term", "space"].includes(p.category);
+  const text = (value: unknown) => typeof value === "string" ? value : "";
+  return normalizeDraft({
+    ...EMPTY_DRAFT,
+    posterType, entryMethod: "form", listingRole: p.listingRole || (posterType === "company" ? "business" : "owner"),
+    title: `${p.title}（コピー）`.slice(0, 80), prefecture: p.prefecture, municipality: p.municipality,
+    listingGroup: rent ? p.category as ListingDraft["listingGroup"] : "sale", category: rent ? "" : p.category,
+    priceText: formatYen(p.price || 0), ownerContributionText: !rent && p.ownerContribution > 0 ? formatYen(p.ownerContribution) : "",
+    propertyType: p.propertyType, floorPlan: p.floorPlan, structure: p.structure, builtYear: p.builtYear, buildingArea: p.buildingArea, landArea: p.landArea,
+    condition: p.condition, occupancy: p.occupancy, parking: p.parking, utilities: p.utilities, access: p.access, repairs: p.repairs, notes: p.notes,
+    rights: p.rights, disclosure: p.disclosure, handover: p.handover, zoning: p.zoning, taxAmount: p.taxAmount,
+    selectionPriority: p.selectionPriority, preferredUse: p.preferredUse, specialNoteTags: p.specialNoteTags || [], images: [],
+    description: text(p.description), buildingState: text(p.buildingState), gas: text(p.gas), boundary: text(p.boundary), leftovers: text(p.leftovers),
+    registry: text(p.registry), roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
+    managementFeeText: rent ? yen(p.managementFee) : "", depositText: rent ? yen(p.deposit) : "", keyMoneyText: rent ? yen(p.keyMoney) : "", otherInitialCostText: rent ? yen(p.otherInitialCost) : "",
+    initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", rentUnit: p.rentUnit || "月",
+    walkMinutesText: p.walkMinutes ? String(p.walkMinutes) : "", features: p.features || [],
+  });
+}

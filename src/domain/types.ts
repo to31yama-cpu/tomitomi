@@ -48,6 +48,10 @@ export type Property = {
   features?: string[];
   /** マイページ用：運営者からの修正依頼などのメモ */
   reviewNote?: string; reviewAction?: string;
+  /** マイページ用：この物件のトーク数・未読数・最後のやりとり */
+  talkCount?: number; talkUnread?: number; lastTalkAt?: string;
+  /** 不動産ID（掲載者と運営者だけに見える） */
+  realEstateId?: string;
 };
 
 export type Inquiry = { id: string; propertyId: string; propertyTitle: string; name: string; email: string; phone: string; message: string; status: "new" | "in-progress" | "closed"; createdAt: string; kind: "property" | "wish-application" | "general" };

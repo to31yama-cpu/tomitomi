@@ -33,11 +33,37 @@ function changedFields(before, after) {
   return Object.keys(after).filter((key) => !["reviewHistory", "liveEdit", "listingStage", "updatedAt"].includes(key) && JSON.stringify(before[key] ?? "") !== JSON.stringify(after[key] ?? "")).map((key) => FIELD_LABELS[key] || "その他の項目");
 }
 
+const BULK_ACTIONS = ["renew", "pause", "resume", "negotiating", "not-negotiating", "sold", "closed"];
+/** まとめて操作できない理由（できるなら空文字）。 */
+function bulkBlocked(action, property, status) {
+  if (["sold", "closed", "rejected", "withdrawn"].includes(property.status)) return "成約済み・掲載終了の物件です";
+  if (action === "renew") return ["public", "expired"].includes(status) ? "" : "掲載中・休止中の物件だけ更新できます";
+  if (action === "pause" || action === "resume" || action === "negotiating" || action === "not-negotiating") return status === "public" ? "" : "掲載中の物件だけ変更できます";
+  return "";
+}
+
 export const mineRoutes = [
   { method: "GET", path: "/api/me/properties", handler: ({ request, response }) => {
     const user = requireUser(request, response);
     if (!user) return;
-    const properties = currentStore().properties.filter((entry) => entry.ownerUserId === user.id).map(ownerView);
+    const store = currentStore();
+    // 物件ごとのトーク数・未読数（たくさん掲載している人が、反応のある物件をすぐ見つけられるように）
+    const talkStats = new Map();
+    const ownTalks = (store.talks || []).filter((talk) => talk.ownerUserId === user.id);
+    const talkIds = new Set(ownTalks.map((talk) => talk.id));
+    const messagesByTalk = new Map();
+    for (const message of store.chatMessages || []) if (talkIds.has(message.talkId)) (messagesByTalk.get(message.talkId) || messagesByTalk.set(message.talkId, []).get(message.talkId)).push(message);
+    for (const talk of ownTalks) {
+      const readAt = talk.lastRead?.owner || "";
+      const unread = (messagesByTalk.get(talk.id) || []).filter((message) => message.sender === "requester" && message.createdAt > readAt).length;
+      const stat = talkStats.get(talk.propertyId) || { talkCount: 0, talkUnread: 0, lastTalkAt: "" };
+      stat.talkCount += 1; stat.talkUnread += unread;
+      const last = (messagesByTalk.get(talk.id) || []).at(-1)?.createdAt || talk.createdAt || "";
+      if (last > stat.lastTalkAt) stat.lastTalkAt = last;
+      talkStats.set(talk.propertyId, stat);
+    }
+    const properties = store.properties.filter((entry) => entry.ownerUserId === user.id)
+      .map((entry) => ({ ...ownerView(entry), ...(talkStats.get(entry.id) || { talkCount: 0, talkUnread: 0, lastTalkAt: "" }) }));
     return sendJson(response, 200, { properties });
   } },
 
@@ -115,6 +141,44 @@ export const mineRoutes = [
       return property;
     });
     return sendJson(response, 200, { property: ownerView(updated) });
+  } },
+
+  // まとめて操作（たくさん掲載している人向け）：掲載の更新・受付の一時停止/再開・交渉中・成約済み・掲載終了。
+  // 1件ずつ条件を確かめ、できないものは理由つきで返す（全部まとめて失敗にはしない）。
+  { method: "POST", path: "/api/me/properties/bulk", handler: async ({ request, response }) => {
+    const user = requireUser(request, response);
+    if (!user) return;
+    const body = await readJson(request);
+    const action = BULK_ACTIONS.includes(body.action) ? body.action : "";
+    if (!action) return sendJson(response, 400, { error: "操作を選んでください。" });
+    const ids = Array.isArray(body.ids) ? [...new Set(body.ids.filter((id) => typeof id === "string" && id.length <= 100))] : [];
+    if (!ids.length) return sendJson(response, 400, { error: "物件を選んでください。" });
+    if (ids.length > 200) return sendJson(response, 400, { error: "一度に操作できるのは200件までです。" });
+    const now = new Date().toISOString();
+    const skipped = [];
+    const updated = await changeStore((next) => {
+      const done = [];
+      for (const id of ids) {
+        const property = next.properties.find((entry) => entry.id === id && entry.ownerUserId === user.id);
+        if (!property) { skipped.push({ id, reason: "見つかりません" }); continue; }
+        const status = effectiveStatus(property);
+        const reason = bulkBlocked(action, property, status);
+        if (reason) { skipped.push({ id, title: property.title, reason }); continue; }
+        if (action === "renew") { property.status = "public"; property.expiresAt = new Date(Date.now() + listingPeriodMs).toISOString(); property.reminders = {}; }
+        if (action === "pause") property.availability = "paused";
+        if (action === "resume") property.availability = "open";
+        if (action === "negotiating") property.negotiating = true;
+        if (action === "not-negotiating") property.negotiating = false;
+        if (action === "sold" || action === "closed") {
+          property.status = action; property[action === "sold" ? "soldAt" : "closedAt"] = now; property.liveEdit = null;
+          for (const talk of next.talks) if (talk.propertyId === id && talk.status === "open") { talk.status = "closed"; talk.closedAt = now; }
+        }
+        property.reviewHistory = [...(property.reviewHistory || []), { at: now, action: action === "renew" ? "renewed" : action, by: "owner", note: "まとめて操作" }];
+        done.push(property);
+      }
+      return done;
+    });
+    return sendJson(response, 200, { properties: updated.map(ownerView), skipped });
   } },
 
   // 以前の方式（編集コード）で掲載した物件を、自分のアカウントに引き継ぐ

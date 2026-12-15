@@ -21,10 +21,11 @@ function allowSubmission(request, response) {
 const ACTIVE = new Set(["pending", "public", "revision", "expired", "hidden"]);
 const squash = (text) => String(text || "").normalize("NFKC").replace(/[\s【】\[\]（）()!！☆★♪🉐]/g, "").toLowerCase();
 export function ownDuplicate(properties, record) {
-  return properties.find((other) => other.ownerUserId === record.ownerUserId && ACTIVE.has(other.status) && other.municipality === record.municipality && (
-    squash(other.title) === squash(record.title) ||
-    (other.category === record.category && Number(other.price) === Number(record.price) && other.propertyType === record.propertyType
-      && (record.floorPlan ? other.floorPlan === record.floorPlan : true) && (record.buildingArea || record.landArea ? other.buildingArea === record.buildingArea && other.landArea === record.landArea : true))));
+  // 止めるのは「同じ投稿者・同じ市区町村・同じタイトル」か「同じ不動産ID」のときだけ。
+  // 条件がそろっているだけの物件（同じ建物の101号室と201号室など）は止めず、審査で「似た物件」として知らせる。
+  return properties.find((other) => other.ownerUserId === record.ownerUserId && ACTIVE.has(other.status) && (
+    (other.municipality === record.municipality && squash(other.title) === squash(record.title))
+    || (record.realEstateId && other.realEstateId === record.realEstateId)));
 }
 /** 1アカウントの1日の新規掲載の上限（業者の大量投稿を抑える）。 */
 const DAILY_LIMIT = 30;

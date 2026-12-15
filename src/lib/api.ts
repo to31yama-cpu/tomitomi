@@ -185,6 +185,9 @@ export const listMyProperties = async (): Promise<Property[]> => (await request<
 export const updateMyProperty = async (id: string, property: Partial<Property>): Promise<Property> => (await request<{ property: Property }>(`/api/me/properties/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ property }) })).property;
 export const renewMyProperty = async (id: string): Promise<Property> => (await request<{ property: Property }>(`/api/me/properties/${encodeURIComponent(id)}/renew`, { method: "POST", body: "{}" })).property;
 export const setMyPropertyStatus = async (id: string, action: "sold" | "closed" | "negotiating" | "not-negotiating"): Promise<Property> => (await request<{ property: Property }>(`/api/me/properties/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify({ action }) })).property;
+export type BulkAction = "renew" | "pause" | "resume" | "negotiating" | "not-negotiating" | "sold" | "closed";
+export const bulkMyProperties = async (ids: string[], action: BulkAction): Promise<{ properties: Property[]; skipped: { id: string; title?: string; reason: string }[] }> =>
+  request("/api/me/properties/bulk", { method: "POST", body: JSON.stringify({ ids, action }) });
 export const claimProperty = async (id: string, editCode: string): Promise<Property> => (await request<{ property: Property }>("/api/me/properties/claim", { method: "POST", body: JSON.stringify({ id, editCode }) })).property;
 
 // ---- 運営者 ----

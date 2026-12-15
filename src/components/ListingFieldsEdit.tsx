@@ -75,7 +75,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
       {rent ? <>
         <Field label="載せるもの"><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{RENT_CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>
-        <Field label={`${KINDS.find((k) => k.id === form.category)?.priceLabel ?? "家賃"}（1${form.rentUnit}あたり）`} required><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value })}/></Field>
+        <Field label={`${KINDS.find((k) => k.id === form.category)?.priceLabel ?? "家賃"}（1${form.rentUnit === "月" ? "か月" : form.rentUnit}あたり）`} required><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value })}/></Field>
         {form.category === "short-term" && <Field label="賃料の単位"><select value={form.rentUnit} onChange={(e) => setForm({ ...form, rentUnit: e.target.value })}><option>月</option><option>週</option><option>日</option></select></Field>}
         <Field label="共益費・管理費"><input value={form.managementFeeText} placeholder="なし / 3千円" onChange={(e) => setForm({ ...form, managementFeeText: e.target.value })}/></Field>
         <Field label="敷金"><input value={form.depositText} placeholder="なし / 1か月 / 3万円" onChange={(e) => setForm({ ...form, depositText: e.target.value })}/></Field>

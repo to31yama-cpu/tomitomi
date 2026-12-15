@@ -3,20 +3,18 @@ import { listPrice } from "../../domain/rent";
 import { useEffect, useState } from "react";
 import type { Auth } from "../../app/useAuth";
 import { Badges, LoginRequired } from "../../components/LoginRequired";
-import { Breadcrumbs, Field, PageIntro, PropertyStats, StatusBadge } from "../../components/ui";
-import { CAT } from "../../domain/constants";
+import { Breadcrumbs, Field, PageIntro, StatusBadge } from "../../components/ui";
 import type { Property } from "../../domain/types";
 import {
-  changePassword, claimProperty, deleteAccount, devVerifyIdentity, listMyProperties, renewMyProperty, resendVerification,
-  setMyPropertyStatus, submitCompany, submitIdentity, updateProfile,
+  changePassword, deleteAccount, devVerifyIdentity, resendVerification,
+  submitCompany, submitIdentity, updateProfile,
 } from "../../lib/api";
 import { Messenger } from "../TalksPage";
+import { MyListings } from "./MyListings";
 
 type Tab = "listings" | "talks" | "favorites" | "account";
 const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["favorites", "お気に入り"], ["account", "アカウント"]];
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
-const dateText = (iso?: string) => iso ? new Date(iso).toLocaleDateString("ja-JP") : "";
-const daysLeft = (iso?: string) => iso ? Math.ceil((Date.parse(iso) - Date.now()) / 86400000) : null;
 
 export function MyPage({ go, search, auth, properties, favorites, toast }: { go: (to: string) => void; search: string; auth: Auth; properties: Property[]; favorites: string[]; toast: (message: string) => void }) {
   const requested = new URLSearchParams(search).get("tab") as Tab | null;
@@ -31,61 +29,11 @@ export function MyPage({ go, search, auth, properties, favorites, toast }: { go:
     </PageIntro>
     {!user.emailVerified && <div className="demo-warning"><b>メールアドレスの確認が済んでいません</b><span>届いたメールのリンクを開くと、物件の掲載ができるようになります。<button className="text-link" onClick={() => go("/mypage?tab=account")}>確認メールを再送する</button></span></div>}
     <div className="method-tabs mypage-tabs" role="tablist">{TABS.map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={tab === value ? "is-current" : ""} onClick={() => go(`/mypage?tab=${value}`)}>{label}{value === "talks" && auth.unread > 0 ? `（${auth.unread}）` : value === "favorites" ? `（${favorites.length}）` : ""}</button>)}</div>
-    {tab === "listings" && <MyListings go={go} toast={toast}/>}
+    {tab === "listings" && <MyListings go={go} toast={toast} posterType={user.accountType === "company" ? "company" : "general"}/>}
     {tab === "talks" && <Messenger go={go} auth={auth} search={search} basePath="/mypage"/>}
     {tab === "favorites" && <MyFavorites go={go} properties={properties} favorites={favorites}/>}
     {tab === "account" && <AccountSettings go={go} auth={auth} toast={toast}/>}
   </div>;
-}
-
-function MyListings({ go, toast }: { go: (to: string) => void; toast: (message: string) => void }) {
-  const [items, setItems] = useState<Property[] | null>(null);
-  const [error, setError] = useState("");
-  const [claim, setClaim] = useState({ id: "", code: "" });
-  const load = () => listMyProperties().then(setItems).catch((reason) => { setItems([]); setError(errorText(reason, "読み込めませんでした。")); });
-  useEffect(() => { void load(); }, []);
-  const act = async (task: () => Promise<Property>, message: string) => {
-    setError("");
-    try { const updated = await task(); setItems((all) => (all || []).map((item) => item.id === updated.id ? updated : item)); toast(message); }
-    catch (reason) { setError(errorText(reason, "操作できませんでした。")); }
-  };
-  const submitClaim = async (event: React.FormEvent) => {
-    event.preventDefault();
-    try { const claimed = await claimProperty(claim.id.trim(), claim.code.trim()); setItems((all) => [claimed, ...(all || [])]); setClaim({ id: "", code: "" }); toast("物件をアカウントに引き継ぎました。"); }
-    catch (reason) { setError(errorText(reason, "引き継げませんでした。")); }
-  };
-  return <section>
-    <div className="mypage-head"><h2>掲載した物件</h2><button className="button button-dark button-small" onClick={() => go("/submit")}>＋ 物件を掲載する</button></div>
-    {error && <div className="error-box" role="alert">{error}</div>}
-    {items === null ? <p className="muted">読み込んでいます…</p> : items.length === 0 ? <div className="empty-state compact-empty"><p>まだ掲載した物件はありません。掲載は無料です。</p></div>
-      : <ul className="talk-list">{items.map((item) => {
-        const left = daysLeft(item.expiresAt);
-        const listed = item.status === "public" || item.status === "expired";
-        return <li key={item.id} className="contact-request-item my-listing">
-          <div className="contact-request-head"><b>{item.title}</b><StatusBadge status={item.status}/></div>
-          <p>{item.prefecture} {item.municipality}　·　{CAT[item.category]}　·　{listPrice(item)}　<PropertyStats views={item.views} likes={item.likes}/></p>
-          {item.status === "public" && left !== null && <p className={left <= 7 ? "expiry is-soon" : "expiry"}>掲載期限：{dateText(item.expiresAt)}（あと{left}日）</p>}
-          {item.status === "expired" && <p className="expiry is-soon">掲載期限が過ぎたため休止中です。更新すると再び掲載されます（無料）。</p>}
-          {item.reviewNote && ["revision", "rejected", "hidden"].includes(item.status) && <div className="review-note"><b>運営者からのメモ</b><p>{item.reviewNote}</p></div>}
-          <div className="talk-actions">
-            {!["sold", "closed", "rejected"].includes(item.status) && <button className="button button-outline button-small" onClick={() => go(`/mypage/properties/${encodeURIComponent(item.id)}`)}>{item.status === "revision" ? "修正する" : "編集"}</button>}
-            {listed && <button className="button button-outline button-small" onClick={() => void act(() => renewMyProperty(item.id), "掲載を更新しました（90日間）。")}>掲載を更新（90日）</button>}
-            {item.status === "public" && <button className="text-link" onClick={() => void act(() => setMyPropertyStatus(item.id, item.negotiating ? "not-negotiating" : "negotiating"), item.negotiating ? "交渉中を解除しました。" : "交渉中にしました（表示は変わりません）。")}>{item.negotiating ? "交渉中を解除" : "交渉中にする"}</button>}
-            {listed && <button className="text-link" onClick={() => { if (window.confirm("成約済みにしますか？ 一覧には「成約済み」として残り、詳細ページとトークは閉じます。")) void act(() => setMyPropertyStatus(item.id, "sold"), "成約済みにしました。"); }}>成約済みにする</button>}
-            {!["sold", "closed", "rejected"].includes(item.status) && <button className="text-link chat-close" onClick={() => { if (window.confirm("掲載を終了しますか？ 元に戻せません。")) void act(() => setMyPropertyStatus(item.id, "closed"), "掲載を終了しました。"); }}>掲載を終了</button>}
-            {item.status === "public" && <button className="text-link" onClick={() => go(`/properties/${encodeURIComponent(item.id)}`)}>公開ページを見る</button>}
-          </div>
-        </li>;
-      })}</ul>}
-    <form className="form-card" onSubmit={submitClaim}>
-      <div className="form-section-head"><h2>以前の方式で掲載した物件を引き継ぐ</h2><p>会員登録の前に掲載した物件は、物件IDと編集コードでこのアカウントに引き継げます。</p></div>
-      <div className="form-grid">
-        <Field label="物件ID"><input value={claim.id} onChange={(e) => setClaim({ ...claim, id: e.target.value })} autoComplete="off"/></Field>
-        <Field label="編集コード"><input value={claim.code} onChange={(e) => setClaim({ ...claim, code: e.target.value })} autoComplete="off"/></Field>
-      </div>
-      <div className="wizard-nav"><button className="button button-outline">引き継ぐ</button></div>
-    </form>
-  </section>;
 }
 
 function MyFavorites({ go, properties, favorites }: { go: (to: string) => void; properties: Property[]; favorites: string[] }) {

@@ -44,6 +44,10 @@ export function reviewChecks(property, others = []) {
   const duplicate = others.find((other) => other.id !== property.id && !["closed", "rejected", "withdrawn"].includes(other.status) && other.municipality === property.municipality
     && (other.title.trim() === property.title.trim() || (property.images?.length && property.images.some((image) => other.images?.includes(image)))));
   if (duplicate) add("warn", `重複掲載の可能性：「${duplicate.title}」（${duplicate.municipality}）`);
+  const similar = !duplicate && property.ownerUserId && others.find((other) => other.id !== property.id && other.ownerUserId === property.ownerUserId && ["pending", "public"].includes(other.status)
+    && other.municipality === property.municipality && other.category === property.category && Number(other.price) === Number(property.price) && other.propertyType === property.propertyType
+    && (other.floorPlan || "") === (property.floorPlan || "") && (other.buildingArea || "") === (property.buildingArea || ""));
+  if (similar) add("info", `同じ投稿者の、条件がそろった物件があります：「${similar.title}」。別の部屋なら問題ありません（タイトルや説明で部屋の違いが分かるか確認）。`);
   const sameId = property.realEstateId && others.find((other) => other.id !== property.id && other.realEstateId === property.realEstateId && !["closed", "rejected", "withdrawn"].includes(other.status));
   if (sameId) add("warn", `同じ不動産IDの物件がすでにあります：「${sameId.title}」`);
 

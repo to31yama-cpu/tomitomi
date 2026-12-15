@@ -1,0 +1,54 @@
+/* マイページ「掲載した物件」：たくさん掲載している人向けの管理画面 */
+.my-listings .mypage-head .button-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.my-summary { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 4px 0 8px; }
+.my-summary-item { display: grid; gap: 1px; padding: 9px 4px; border: 1px solid #e6ddd1; border-radius: 12px; background: #fff; color: var(--ink); text-align: center; cursor: pointer; }
+.my-summary-item b { font-size: 19px; line-height: 1.2; }
+.my-summary-item small { color: #7b7468; font-size: 10px; }
+.my-summary-item.is-alert { border-color: #e3b19f; background: #fdf1ec; }
+.my-summary-item.is-alert b { color: #b2492c; }
+.my-summary-item.is-active { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: #eef5ef; }
+.my-totals { margin: 0 0 10px; }
+.my-toolbar { display: grid; grid-template-columns: 1fr auto auto auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.my-toolbar input, .my-toolbar select { min-height: 38px; font-size: 12px; }
+.my-bulk { position: sticky; top: 64px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; padding: 8px 12px; border: 1px solid #ece4d9; border-radius: 12px; background: #fbf8f3; }
+.my-bulk.is-active { border-color: var(--green); background: #eef5ef; box-shadow: 0 6px 18px rgba(48,84,62,.12); }
+.my-bulk .filter-check { margin: 0; }
+.my-bulk b { font-size: 12px; }
+.my-bulk-buttons { display: contents; }
+.my-bulk-select { display: none; gap: 6px; }
+.my-bulk-select select { min-height: 34px; font-size: 12px; }
+.my-bulk .button.is-danger { border-color: #e0b3a5; color: #a8452b; }
+.my-rows { margin: 0 0 14px; padding: 0; list-style: none; border: 1px solid #eee2d7; border-radius: 14px; background: #fff; overflow: hidden; }
+.my-row { display: grid; grid-template-columns: 20px 84px 1fr; gap: 10px; align-items: start; padding: 12px; border-bottom: 1px solid #f0e9df; }
+.my-row:last-child { border-bottom: 0; }
+.my-row > input[type="checkbox"] { margin-top: 28px; width: 17px; height: 17px; }
+.my-row.is-selected { background: #f4f9f4; }
+.my-row.is-done { opacity: .65; }
+.my-thumb { display: grid; place-items: center; height: 64px; border-radius: 9px; overflow: hidden; background: #efe9e0; color: #9c9384; font-size: 9px; }
+.my-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.my-main { min-width: 0; }
+.my-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 3px; }
+.my-flag { padding: 1px 7px; border-radius: 999px; background: #fbe4da; color: #a8452b; font-size: 10px; font-weight: 700; }
+.my-title { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-title:hover { color: var(--clay); text-decoration: underline; }
+.my-meta { margin: 2px 0; color: #69736b; font-size: 11px; }
+.my-meta b { color: #a6452a; }
+.my-unread { margin-left: 6px; color: #b2492c !important; font-weight: 700; }
+.my-row .talk-actions { margin-top: 6px; align-items: center; }
+.my-more { position: relative; font-size: 11px; }
+.my-more summary { padding: 6px 10px; border: 1px solid #e0d6c9; border-radius: 999px; color: #5b5548; cursor: pointer; list-style: none; }
+.my-more summary::-webkit-details-marker { display: none; }
+.my-more > div { position: absolute; right: 0; z-index: 5; display: grid; gap: 8px; min-width: 210px; margin-top: 4px; padding: 12px; border: 1px solid #e6ddd1; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(60,45,30,.14); text-align: left; }
+@media (max-width: 760px) {
+  .my-summary { grid-template-columns: repeat(3, 1fr); }
+  .my-toolbar { grid-template-columns: 1fr 1fr; }
+  .my-toolbar input { grid-column: 1 / -1; }
+  .my-bulk { top: 58px; }
+  .my-bulk-buttons { display: none; }
+  .my-bulk-select { display: flex; flex: 1 1 100%; }
+  .my-bulk-select select { flex: 1; }
+  .my-row { grid-template-columns: 20px 64px 1fr; gap: 8px; }
+  .my-thumb { height: 52px; }
+  .my-title { white-space: normal; }
+  .my-more > div { left: auto; right: -40px; }
+}

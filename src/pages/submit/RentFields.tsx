@@ -39,7 +39,7 @@ export function RentFields({ draft, update }: DraftProps) {
     </Field>;
   };
   return <>
-    <Field label={`${kindOf(draft.listingGroup)?.priceLabel || "家賃"}（1${unit}あたり）`} required hint="自由に入力できます。例：2万5千円、35000">
+    <Field label={`${kindOf(draft.listingGroup)?.priceLabel || "家賃"}（1${unit === "月" ? "か月" : unit}あたり）`} required hint="自由に入力できます。例：2万5千円、35000">
       <div className="rent-price-row">
         <input value={draft.priceText} placeholder="例：3万円" onChange={(e) => update({ priceText: e.target.value })} aria-label="家賃・賃料"/>
         {draft.listingGroup === "short-term" && <select value={unit} onChange={(e) => update({ rentUnit: e.target.value })} aria-label="賃料の単位"><option value="月">/月</option><option value="週">/週</option><option value="日">/日</option></select>}
