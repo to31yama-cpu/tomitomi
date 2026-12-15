@@ -42,3 +42,9 @@
   .social-home-title h1 { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .cover > img { animation: none; } }
+
+/* 物件詳細の写真一覧（以前はスタイルがなく、写真が全サイズで縦に並んでいた） */
+.gallery-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; }
+.gallery-thumbs button { padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #f3e9dc; aspect-ratio: 4 / 3; cursor: zoom-in; }
+.gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-thumbs button:hover img { opacity: .85; }
