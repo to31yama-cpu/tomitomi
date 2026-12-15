@@ -8,6 +8,7 @@ import { Cover, PropertyCard } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
 import { CostEstimate } from "../components/CostEstimate";
 import { Badges } from "../components/LoginRequired";
+import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
 import type { Auth } from "../app/useAuth";
 import type { SavedTalk } from "../lib/storage";
 import { detailCards, mapLink } from "../domain/detailFields";
@@ -29,8 +30,10 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const images = property.images.length ? property.images : [];
   useEffect(() => { if (lightbox < 0) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(-1); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [lightbox]);
 
-  const owner = property.ownerProfile || null;
-  const ownerListings = owner ? properties.filter((p) => p.ownerProfile?.id === owner.id && p.status === "public") : [];
+  const owner = ownerOf(property);
+  const ownerBadges = ownerBadgesOf(property);
+  const ownerListings = owner ? properties.filter((p) => ownerOf(p)?.id === owner.id && p.status === "public") : [];
+  const openOwner = (event?: React.MouseEvent) => { event?.preventDefault(); if (owner) go(`/users/${owner.id}`); };
   const ownerOthers = ownerListings.filter((p) => p.id !== property.id);
   const shownOthers = new Set(ownerOthers.slice(0, 4).map((p) => p.id));
   const similar = properties.filter((p) => p.id !== property.id && !shownOthers.has(p.id) && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
@@ -62,7 +65,13 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={property.ownerBadges}/></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/>{!owner && <Badges badges={property.ownerBadges}/>}
+        {owner && <a className="poster-strip" href={`/users/${owner.id}`} onClick={openOwner}>
+          <span className={"profile-avatar is-tiny" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
+          <span className="poster-strip-name"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b></span>
+          <Badges badges={ownerBadges}/>
+          <span className="poster-strip-go">プロフィール・ほかの物件 {ownerListings.length}件 ›</span>
+        </a>}</div>
       <div className="detail-head-actions">
         <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
       </div>
@@ -141,9 +150,9 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
       <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
           <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
-          {owner && <a className="owner-card" href={`/users/${owner.id}`} onClick={(event) => { event.preventDefault(); go(`/users/${owner.id}`); }}>
+          {owner && <a className="owner-card" href={`/users/${owner.id}`} onClick={openOwner}>
             <span className={"profile-avatar is-small" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
-            <span className="owner-card-body"><small>掲載者</small><b>{owner.name}</b><Badges badges={property.ownerBadges}/><span className="owner-card-link">プロフィールと掲載中の物件（{ownerListings.length}件）を見る</span></span>
+            <span className="owner-card-body"><small>掲載者</small><b>{owner.name}</b><Badges badges={ownerBadges}/><span className="owner-card-link">プロフィールと掲載中の物件（{ownerListings.length}件）を見る</span></span>
           </a>}
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>

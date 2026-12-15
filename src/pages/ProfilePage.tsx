@@ -6,19 +6,20 @@ import { Breadcrumbs } from "../components/ui";
 import { CAT } from "../domain/constants";
 import type { Property, PublicProfile } from "../domain/types";
 import { getPublicProfile } from "../lib/api";
+import { isSampleProfileId, sampleProfile } from "../domain/sampleProfiles";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 30;
 const BIO_PREVIEW = 140;
-type Tab = "active" | "closed";
+type Tab = "all" | "active" | "closed";
 type Sort = "new" | "cheap" | "expensive";
 
 const postedAt = (p: Property) => p.publishedAt || p.createdAt || "";
 const sinceText = (ym: string) => { const [y, m] = ym.split("-"); return y && m ? `${y}年${Number(m)}月` : ""; };
 
-export function ProfilePage({ id, go, favorites, toggleFavorite }: { id: string; go: (to: string) => void; favorites: string[]; toggleFavorite: (id: string) => void }) {
+export function ProfilePage({ id, go, properties, favorites, toggleFavorite }: { id: string; go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void }) {
   const [data, setData] = useState<PublicProfile | null>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("active");
+  const [tab, setTab] = useState<Tab>("all");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState<Sort>("new");
   const [page, setPage] = useState(1);
@@ -27,14 +28,16 @@ export function ProfilePage({ id, go, favorites, toggleFavorite }: { id: string;
   useEffect(() => {
     let alive = true;
     setData(null); setError("");
+    // サンプル物件の架空掲載者は、手元のデータで表示する（API のない環境でも見られる）
+    if (isSampleProfileId(id)) { setData(sampleProfile(id, properties)); return; }
     getPublicProfile(id).then((result) => { if (alive) setData(result); }).catch((reason) => { if (alive) setError(reason instanceof Error ? reason.message : "読み込めませんでした。"); });
     return () => { alive = false; };
-  }, [id]);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (data) document.title = `${data.profile.name}さんのプロフィール | アキマッチ`; }, [data]);
 
   const groups = useMemo(() => {
     const listings = data?.listings || [];
-    return { active: listings.filter((p) => p.status === "public" && !p.summaryOnly), closed: listings.filter((p) => p.status !== "public" || p.summaryOnly) };
+    return { all: listings, active: listings.filter((p) => p.status === "public" && !p.summaryOnly), closed: listings.filter((p) => p.status !== "public" || p.summaryOnly) };
   }, [data]);
   const current = groups[tab];
   const categories = useMemo(() => {
@@ -90,6 +93,7 @@ export function ProfilePage({ id, go, favorites, toggleFavorite }: { id: string;
     </section>
 
     <div className="method-tabs profile-tabs" role="tablist">
+      <button role="tab" aria-selected={tab === "all"} className={tab === "all" ? "is-current" : ""} onClick={() => switchTab("all")}>すべての物件（{groups.all.length}）</button>
       <button role="tab" aria-selected={tab === "active"} className={tab === "active" ? "is-current" : ""} onClick={() => switchTab("active")}>掲載中の物件（{groups.active.length}）</button>
       <button role="tab" aria-selected={tab === "closed"} className={tab === "closed" ? "is-current" : ""} onClick={() => switchTab("closed")}>成約・休止（{groups.closed.length}）</button>
     </div>
@@ -101,7 +105,7 @@ export function ProfilePage({ id, go, favorites, toggleFavorite }: { id: string;
       <label className="profile-sort">並び順<select value={sort} onChange={(e) => { setSort(e.target.value as Sort); setPage(1); }}><option value="new">新しい順</option><option value="cheap">安い順</option><option value="expensive">高い順</option></select></label>
     </div>}
     {rows.length === 0
-      ? <div className="empty-state compact-empty"><p>{tab === "active" ? "いま掲載中の物件はありません。" : "成約済み・休止中の物件はありません。"}</p></div>
+      ? <div className="empty-state compact-empty"><p>{tab === "closed" ? "成約済み・休止中の物件はありません。" : "いま掲載中の物件はありません。"}</p></div>
       : <>
         <p className="muted small">全{rows.length}件中 {(currentPage - 1) * PAGE_SIZE + 1}〜{Math.min(currentPage * PAGE_SIZE, rows.length)}件</p>
         <ul className="board-list">{pageRows.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>

@@ -99,3 +99,15 @@
   .profile-stats li { flex: 1; min-width: 0; }
 }
 .owner-card .verify-badges { margin: 2px 0 0; padding: 0; justify-content: flex-start; }
+
+/* 物件ページの見出し下：掲載者へのリンク（ここからプロフィールへ） */
+.poster-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; padding: 10px 14px; max-width: 640px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.poster-strip:hover { border-color: var(--green); background: var(--green-soft); }
+.profile-avatar.is-tiny { width: 38px; height: 38px; font-size: 16px; }
+.profile-avatar.is-tiny.is-business { border-radius: 9px; }
+.poster-strip-name { display: grid; line-height: 1.3; }
+.poster-strip-name small { font-size: 11px; color: var(--muted); }
+.poster-strip-name b { font-size: 15px; }
+.poster-strip .verify-badges { margin: 0; }
+.poster-strip-go { margin-left: auto; color: var(--green); font-size: 13px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 720px) { .poster-strip { display: grid; grid-template-columns: auto 1fr; } .poster-strip .verify-badges, .poster-strip-go { grid-column: 1 / -1; margin-left: 0; } .poster-strip-go { padding-top: 6px; border-top: 1px dashed var(--line); } }
