@@ -208,3 +208,58 @@ body { background: #fff; }
   .listings-page .view-switch button svg { width: 18px; height: 18px; }
 }
 .listings-page .filter-toggle { border-color: #d5dade; color: var(--sumi); }
+
+/* ---- 投稿の詳細：PCは写真が左・情報が右、スマホは写真→投稿者→金額→本文→トーク ---- */
+.post-page { padding-top: 24px; }
+.post-layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; border: 1px solid var(--kei); border-radius: 8px; overflow: hidden; align-items: stretch; }
+.post-media { background: var(--surface-2); min-width: 0; }
+.post-media .cover-large { height: 620px; border-radius: 0; }
+.post-media .gallery-thumbs { padding: 4px; margin: 0; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+.post-media .gallery-hint { padding: 0 8px 8px; }
+.post-side { position: static; border: 0; border-left: 1px solid var(--kei); border-radius: 0; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 14px; overflow: visible; background: #fff; }
+.post-side > .poster-line { padding: 14px 0; border-bottom: 1px solid var(--kei); }
+.post-share { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--sumi); }
+.post-price { padding: 14px 16px; border-radius: 10px; background: var(--sumi); color: #fff; }
+.post-price p { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.post-price p > span:first-child { color: #c9ced3; font-size: 13px; }
+.post-price .price-tag { padding: 0; background: none; font-size: 18px; }
+.post-price .price-tag .num { font-size: 44px; }
+.post-price .price-tag small { font-size: 13px; }
+.post-price dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #3e464c; }
+.post-price dt { color: #c9ced3; font-size: 12px; }
+.post-price dd { margin: 0; font-size: 15px; font-weight: 700; }
+.post-price dd.is-total .num { color: var(--yamabuki); font-size: 22px; }
+.post-caption h1 { margin: 6px 0 4px; font: 700 20px / 1.5 var(--sans); }
+.post-caption .detail-place { font-size: 14px; color: var(--nibi); }
+.post-text { margin: 8px 0 0; font-size: 15px; line-height: 1.8; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.post-caption .feed-tags { font-size: 14px; }
+.post-actions { display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid var(--kei); font-size: 14px; }
+.post-actions .feed-action { margin-left: -8px; }
+.post-actions .feed-time { margin: 0 0 0 auto !important; }
+.post-side .talk-start h2, .post-side h2 { font-size: 16px; }
+.post-side .privacy-note { margin-top: 0; }
+.post-details { max-width: 760px; margin-top: 8px; }
+.post-details .detail-card { margin-top: 36px; }
+.post-page .detail-mobile-cta { display: none; }
+@media (max-width: 1100px) { .post-layout { grid-template-columns: minmax(0, 1fr) 360px; } .post-media .cover-large { height: 480px; } }
+@media (max-width: 760px) {
+  .post-page { padding-top: 0; }
+  .post-page.wrap { width: 100%; }
+  .post-layout { display: flex; flex-direction: column; border: 0; border-radius: 0; }
+  .post-media .cover-large { width: 100%; margin: 0; height: auto; aspect-ratio: 4 / 5; max-height: 70vh; }
+  .post-side { order: 2; border-left: 0; padding: 0 12px 16px; }
+  .post-side > .poster-line { order: -1; }
+  .post-media { order: 1; }
+  .post-page .detail-mobile-cta { order: 3; display: grid; }
+  .post-details { padding: 0 16px; }
+  .post-price .price-tag .num { font-size: 38px; }
+}
+.post-poster-mobile { display: none; }
+.post-poster-pc .poster-line { padding: 14px 0; border-bottom: 1px solid var(--kei); }
+@media (max-width: 760px) {
+  .post-poster-mobile { display: block; background: #fff; }
+  .post-poster-mobile .poster-line { padding: 8px 12px; }
+  .post-poster-pc { display: none; }
+  .post-side { padding-top: 12px; }
+  .post-media { background: #fff; }
+}
