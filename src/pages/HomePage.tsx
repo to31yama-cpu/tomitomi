@@ -1,115 +1,59 @@
-import { GROUP_TABS, shortYen } from "../domain/rent";
-import { useState, type FormEvent } from "react";
-import { PREFECTURES } from "../domain/constants";
+// トップ：写真が主役のフィード。上に「新着のある地域」、種類のタブ、投稿が並ぶ。
+import { useMemo, useState } from "react";
+import { GROUP_TABS } from "../domain/rent";
 import type { Property } from "../domain/types";
 import { Link } from "../components/ui";
-import { PropertyCard } from "../components/PropertyCard";
-import { Price } from "../components/Price";
+import { FeedPost } from "../components/FeedPost";
 
-/** 「条件から探す」：よく使われる条件を、意味の分かる言葉のリンクで並べる。 */
-const SHORTCUTS: { title: string; links: { label: string; query: Record<string, string> }[] }[] = [
-  { title: "お金で", links: [
-    { label: "家賃2万円以下", query: { group: "rent", maxPrice: "20000" } },
-    { label: "敷金・礼金なし", query: { noDepositKey: "1" } },
-    { label: "初期費用5万円以下", query: { maxInitial: "50000" } },
-    { label: "0円で譲られる空き家", query: { group: "sale", maxPrice: "0" } },
-  ] },
-  { title: "暮らし方で", links: [
-    { label: "ペット相談可", query: { features: "pet-ok" } },
-    { label: "保証人不要", query: { features: "no-guarantor" } },
-    { label: "生活保護の方も相談可", query: { features: "welfare-ok" } },
-    { label: "DIY・リフォーム可", query: { features: "diy-ok" } },
-  ] },
-  { title: "種類で", links: [
-    { label: "シェアハウス", query: { group: "share" } },
-    { label: "マンスリー・短期", query: { group: "short-term" } },
-    { label: "駐車場・倉庫・土地", query: { group: "space" } },
-    { label: "古民家・空き家を買う", query: { group: "sale" } },
-  ] },
+const TABS = [{ id: "", label: "おすすめ" }, ...GROUP_TABS.filter((t) => t.id).map((t) => ({ id: t.id, label: t.id === "sale" ? "売買・0円" : t.id === "space" ? "駐車場・倉庫" : t.id === "short-term" ? "短期" : t.id === "share" ? "シェア" : t.label }))];
+/** よく使われる条件（ハッシュタグの形で並べる）。 */
+const POPULAR: { label: string; note: string; query: Record<string, string> }[] = [
+  { label: "敷金礼金0", note: "初期費用をおさえたい人に", query: { noDepositKey: "1" } },
+  { label: "ペット相談可", note: "犬や猫と暮らせる部屋", query: { features: "pet-ok" } },
+  { label: "0円物件", note: "無償で譲られる空き家", query: { group: "sale", maxPrice: "0" } },
+  { label: "保証人不要", note: "保証人を頼めない人に", query: { features: "no-guarantor" } },
+  { label: "駅徒歩10分以内", note: "車がなくても暮らせる", query: { maxWalk: "10" } },
 ];
-const PRICE_CHOICES: Record<string, number[]> = {
-  "": [20000, 30000, 50000, 100000, 1000000, 3000000],
-  rent: [20000, 30000, 40000, 50000, 70000],
-  share: [20000, 30000, 40000, 50000],
-  "short-term": [30000, 50000, 80000, 100000],
-  space: [3000, 5000, 10000, 20000],
-  sale: [0, 300000, 1000000, 3000000, 5000000],
-};
-const SEARCH_TABS = GROUP_TABS.filter((tab) => tab.id);
+const PAGE = 10;
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 export function HomePage({ go, properties, favorites, toggleFavorite }: {
   go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
 }) {
-  const [keyword, setKeyword] = useState("");
-  const [group, setGroup] = useState("rent"); const [prefecture, setPrefecture] = useState(""); const [maxPrice, setMaxPrice] = useState("");
-  const posts = [...properties].filter((property) => property.status === "public" && property.availability !== "closed")
-    .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt));
-  const featured = posts.find((p) => (p.images || []).length > 0);
-  /** トップの検索（種類・都道府県・金額・キーワード）。 */
-  const search = (event?: FormEvent) => {
-    event?.preventDefault();
-    const query = new URLSearchParams();
-    if (group) query.set("group", group);
-    if (prefecture) query.set("prefecture", prefecture);
-    if (keyword.trim()) query.set("keyword", keyword.trim());
-    if (maxPrice) query.set("maxPrice", maxPrice);
-    go("/listings" + (query.toString() ? "?" + query.toString() : ""));
-  };
-  const priceWord = group === "sale" ? "価格の上限" : "家賃の上限";
-  const to = (query: Record<string, string>) => "/listings?" + new URLSearchParams(query).toString();
+  const [tab, setTab] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const posts = useMemo(() => [...properties].filter((p) => p.status === "public" && p.availability !== "closed")
+    .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt)), [properties]);
+  const cats = GROUP_TABS.find((t) => t.id === tab)?.categories ?? [];
+  const visible = tab ? posts.filter((p) => cats.includes(p.category)) : posts;
+  // 「新着のある地域」：都道府県ごとに、いちばん新しい投稿の写真で並べる（1週間以内の投稿があれば輪を藍に）
+  const areas = useMemo(() => {
+    const map = new Map<string, { pref: string; image: string; fresh: boolean; count: number }>();
+    for (const p of posts) {
+      const a = map.get(p.prefecture) || { pref: p.prefecture, image: "", fresh: false, count: 0 };
+      a.count += 1; if (!a.image && p.images?.[0]) a.image = p.images[0];
+      if (Date.now() - Date.parse(p.publishedAt || p.createdAt) < WEEK) a.fresh = true;
+      map.set(p.prefecture, a);
+    }
+    return [...map.values()].sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.count - a.count).slice(0, 12);
+  }, [posts]);
 
-  return <div className="home">
-    <section className="home-hero wrap">
-      <div className="home-hero-text">
-        <h1>全国の、安い家と<br/>部屋と土地。</h1>
-        <p className="home-lead">家賃1万円台の部屋から、0円で譲られる空き家まで。個人も不動産会社も、無料で載せられます。</p>
-        <form className="home-search" onSubmit={search} role="search" aria-label="物件を探す">
-          <div className="home-search-tabs" role="tablist" aria-label="探すもの">{SEARCH_TABS.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={group === tab.id} className={group === tab.id ? "is-active" : ""} onClick={() => { setGroup(tab.id); setMaxPrice(""); }}>{tab.id === "sale" ? "売買・0円物件" : tab.label}</button>)}</div>
-          <div className="home-search-fields">
-            <label className="field"><span className="field-label">エリア</span><select value={prefecture} onChange={(e) => setPrefecture(e.target.value)}><option value="">全国</option>{PREFECTURES.map((name) => <option key={name}>{name}</option>)}</select></label>
-            <label className="field"><span className="field-label">{priceWord}</span><select value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)}><option value="">上限なし</option>{(PRICE_CHOICES[group] ?? PRICE_CHOICES[""]).map((yen) => <option key={yen} value={yen}>{yen === 0 ? "0円のみ" : shortYen(yen) + "まで"}</option>)}</select></label>
-            <label className="field home-search-keyword"><span className="field-label">駅名・市区町村など</span><input aria-label="物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="例：水戸市　ペット"/></label>
-          </div>
-          <div className="home-search-foot">
-            <p>よく使われる条件：<Link go={go} to={to({ noDepositKey: "1" })}>敷金・礼金なし</Link>、<Link go={go} to={to({ features: "pet-ok" })}>ペット相談可</Link>、<Link go={go} to={to({ group: "sale", maxPrice: "0" })}>0円の空き家</Link></p>
-            <button type="submit" className="button button-dark">この条件で探す</button>
-          </div>
-        </form>
-      </div>
-      {featured && <figure className="home-featured">
-        <a href={"/properties/" + featured.id} onClick={(event) => { event.preventDefault(); go("/properties/" + featured.id); }} className="home-featured-photo"><img src={featured.images[0]} alt={featured.title}/></a>
-        <figcaption>
-          <span><small>新着　{featured.prefecture}{featured.municipality}</small><Link go={go} to={"/properties/" + featured.id}>{featured.title}</Link></span>
-          <Price property={featured}/>
-        </figcaption>
-      </figure>}
-    </section>
-
-    {posts.length > 0 && <section className="home-band" aria-labelledby="home-new">
-      <div className="wrap">
-        <div className="home-section-head"><h2 id="home-new">新着の物件</h2><Link go={go} to="/listings?sort=newest" className="text-link">新着をすべて見る</Link></div>
-        <div className="card-grid home-grid">{posts.slice(0, 8).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</div>
-      </div>
-    </section>}
-
-    <section className="home-shortcuts wrap" aria-labelledby="home-shortcuts">
-      <h2 id="home-shortcuts">条件から探す</h2>
-      {SHORTCUTS.map((group) => <div key={group.title} className="home-shortcut-col"><h3>{group.title}</h3><ul>{group.links.map((link) => <li key={link.label}><Link go={go} to={to(link.query)}>{link.label}</Link></li>)}</ul></div>)}
-    </section>
-
-    <section className="home-owners" aria-labelledby="home-owners">
-      <div className="wrap home-owners-inner">
-        <div>
-          <h2 id="home-owners">使っていない家や部屋を、<br/>必要な人に届けませんか。</h2>
-          <p>掲載は無料です。連絡はサイト内のトークで行うので、電話番号やメールアドレスを公開する必要はありません。</p>
-          <Link go={go} to="/submit" className="button home-owners-button">物件を載せる</Link>
-        </div>
-        <ol>
-          <li><b className="num">1</b><span><b>文章で書くだけ</b>「家賃3万、敷金なし、ペット可」と書けば、項目は自動で入ります。</span></li>
-          <li><b className="num">2</b><span><b>運営者が内容を確認</b>おとり広告や二重投稿がないかを見てから公開します。</span></li>
-          <li><b className="num">3</b><span><b>トークでやりとり</b>問い合わせはマイページに届き、見学や条件をトークで相談できます。</span></li>
-        </ol>
-      </div>
-    </section>
+  return <div className="feed-page">
+    <div className="feed-column">
+      <nav className="stories" aria-label="新着のある地域">
+        <Link go={go} to="/submit" className="story"><span className="story-ring is-own"><span className="story-plus" aria-hidden="true">＋</span></span><small>載せる</small></Link>
+        {areas.map((a) => <Link key={a.pref} go={go} to={"/listings?" + new URLSearchParams({ prefecture: a.pref }).toString()} className="story"><span className={"story-ring" + (a.fresh ? " is-fresh" : "")}>{a.image ? <img src={a.image} alt=""/> : <span className="story-empty"/>}</span><small>{a.pref}</small></Link>)}
+      </nav>
+      <nav className="feed-tabs" aria-label="種類">{TABS.map((t) => <button key={t.id} type="button" className={tab === t.id ? "is-active" : ""} aria-pressed={tab === t.id} onClick={() => { setTab(t.id); setShown(PAGE); }}>{t.label}</button>)}</nav>
+      <h1 className="visually-hidden">新着の物件</h1>
+      {visible.length === 0 ? <div className="feed-empty"><p>この種類の投稿はまだありません。</p><Link go={go} to="/submit" className="button button-dark">最初の投稿をする</Link></div>
+        : <div className="feed-list">{visible.slice(0, shown).map((p) => <FeedPost key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</div>}
+      {visible.length > shown && <button type="button" className="button button-outline feed-more" onClick={() => setShown((n) => n + PAGE)}>もっと見る</button>}
+    </div>
+    <aside className="feed-rail" aria-label="よく使われる条件">
+      <p className="feed-rail-head">よく使われる条件</p>
+      <ul>{POPULAR.map((item) => <li key={item.label}><span><Link go={go} to={"/listings?" + new URLSearchParams(item.query).toString()}>#{item.label}</Link><small>{item.note}</small></span></li>)}</ul>
+      <div className="feed-rail-owner"><b>使っていない家や部屋はありますか？</b><p>文章で書くだけで載せられます。掲載は無料、連絡はサイト内のトークで。</p><Link go={go} to="/submit" className="button button-dark button-small">物件を載せる</Link></div>
+    </aside>
   </div>;
 }
