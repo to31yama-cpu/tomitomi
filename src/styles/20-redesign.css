@@ -226,3 +226,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ai); width: 18
   .listings-page .results-top { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
   .board-tags .tag[class*="tag-"]:first-child { display: none; }
 }
+
+/* ---- 物件詳細：写真の一覧（小さな写真を横に並べる。以前はスタイルがなく、全サイズで縦に並んでいた） ---- */
+.gallery-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; }
+.gallery-thumbs button { padding: 0; border: 0; border-radius: var(--r-photo); overflow: hidden; background: var(--surface-2); aspect-ratio: 4 / 3; cursor: zoom-in; }
+.gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-thumbs button:hover img { opacity: .85; }
