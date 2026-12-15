@@ -29,7 +29,11 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const images = property.images.length ? property.images : [];
   useEffect(() => { if (lightbox < 0) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(-1); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [lightbox]);
 
-  const similar = properties.filter((p) => p.id !== property.id && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
+  const owner = property.ownerProfile || null;
+  const ownerListings = owner ? properties.filter((p) => p.ownerProfile?.id === owner.id && p.status === "public") : [];
+  const ownerOthers = ownerListings.filter((p) => p.id !== property.id);
+  const shownOthers = new Set(ownerOthers.slice(0, 4).map((p) => p.id));
+  const similar = properties.filter((p) => p.id !== property.id && !shownOthers.has(p.id) && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
   const submitReport = async (event: React.FormEvent) => {
     event.preventDefault();
     const result = await onReport({ propertyId: property.id, ...report });
@@ -128,11 +132,19 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <button className="button button-outline" onClick={print}>印刷する</button>
           <button className="button button-outline" onClick={share}>共有する</button>
         </div>
+        {owner && ownerOthers.length > 0 && <section className="detail-card similar-section owner-others">
+          <div className="owner-others-head"><h2>この掲載者のほかの物件</h2><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
+          <div className="card-grid similar-grid">{ownerOthers.slice(0, 4).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div>
+        </section>}
         {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><div className="card-grid similar-grid">{similar.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div></section>}
       </div>
       <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
           <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
+          {owner && <a className="owner-card" href={`/users/${owner.id}`} onClick={(event) => { event.preventDefault(); go(`/users/${owner.id}`); }}>
+            <span className={"profile-avatar is-small" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
+            <span className="owner-card-body"><small>掲載者</small><b>{owner.name}</b><Badges badges={property.ownerBadges}/><span className="owner-card-link">プロフィールと掲載中の物件（{ownerListings.length}件）を見る</span></span>
+          </a>}
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>
       </aside>

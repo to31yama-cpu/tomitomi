@@ -11,6 +11,7 @@ import {
 } from "../../lib/api";
 import { Messenger } from "../TalksPage";
 import { MyListings } from "./MyListings";
+import { PREFECTURES } from "../../domain/constants";
 
 type Tab = "listings" | "talks" | "favorites" | "account";
 const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["favorites", "お気に入り"], ["account", "アカウント"]];
@@ -49,6 +50,7 @@ function MyFavorites({ go, properties, favorites }: { go: (to: string) => void; 
 function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: Auth; toast: (message: string) => void }) {
   const user = auth.user!;
   const [name, setName] = useState(user.name);
+  const [profile, setProfile] = useState({ nickname: user.profile?.nickname || "", bio: user.profile?.bio || "", area: user.profile?.area || "", hidden: Boolean(user.profile?.hidden) });
   const [identity, setIdentity] = useState({ legalName: "", documentType: "driver-license" });
   const [company, setCompany] = useState({ name: user.company?.name || "", address: user.company?.address || "", representative: user.company?.representative || "", licenseNumber: user.company?.licenseNumber || "" });
   const [password, setPassword] = useState({ current: "", next: "" });
@@ -67,6 +69,19 @@ function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: 
       <Field label="表示名"><input maxLength={40} value={name} onChange={(e) => setName(e.target.value)}/></Field>
       <p className="tiny">メールアドレス：{user.email}　{user.emailVerified ? "（確認済み）" : <>（未確認）<button className="text-link" onClick={() => void run(() => resendVerification(), "確認メールを送りました。")}>確認メールを再送</button></>}</p>
       <div className="wizard-nav"><button className="button button-dark" onClick={() => void run(() => updateProfile({ name }), "プロフィールを保存しました。")}>保存</button></div>
+    </div>
+
+    <div className="form-card" id="public-profile">
+      <div className="form-section-head"><h2>公開プロフィール</h2><p>物件ページの「掲載者」から見られるページです。ここに書いた内容と、確認済みの印（本人確認など）・掲載中の物件が表示されます。メールアドレスや本名は表示されません。</p></div>
+      <Field label="ニックネーム" hint={`空欄のときは${user.company?.status === "verified" ? "確認済みの会社名" : user.accountType === "company" ? "「不動産会社の掲載者」" : "「個人の掲載者」"}と表示します。20文字まで。`}><input maxLength={20} value={profile.nickname} onChange={(e) => setProfile({ ...profile, nickname: e.target.value })} placeholder="例：みどり不動産 / 山の家のオーナー"/></Field>
+      <Field label="活動地域"><select value={profile.area} onChange={(e) => setProfile({ ...profile, area: e.target.value })}><option value="">表示しない</option>{PREFECTURES.map((pref) => <option key={pref}>{pref}</option>)}</select></Field>
+      <Field label="自己紹介" hint={`${profile.bio.length} / 500文字。電話番号・メールアドレス・URLは書けません（連絡はトークで行います）。`}><textarea rows={5} maxLength={500} value={profile.bio} onChange={(e) => setProfile({ ...profile, bio: e.target.value })} placeholder="例：祖父から相続した家を中心に掲載しています。内見は土日に対応できます。"/></Field>
+      <label className="filter-check"><input type="checkbox" checked={!profile.hidden} onChange={(e) => setProfile({ ...profile, hidden: !e.target.checked })}/>プロフィールを公開する</label>
+      <small className="muted">非公開にすると、物件ページに掲載者のリンクが出なくなります（物件そのものは掲載されたままです）。</small>
+      <div className="wizard-nav">
+        {user.profileId && !user.profile?.hidden && <button className="button button-outline" onClick={() => go(`/users/${user.profileId}`)}>公開ページを見る</button>}
+        <button className="button button-dark" onClick={() => void run(() => updateProfile({ profile }), "公開プロフィールを保存しました。")}>保存</button>
+      </div>
     </div>
 
     <div className="form-card">

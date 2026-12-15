@@ -1,4 +1,4 @@
-import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, Property, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
+import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, ProfileSettings, Property, PublicProfile, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
 export type AdminProperty = Property & { checks?: ReviewCheck[]; owner?: { id: string; email: string; name: string; badges: string[] } | null; reviewHistory?: { at: string; action: string; by: string; note: string }[] };
@@ -173,7 +173,7 @@ export const requestPasswordReset = (email: string) => request("/api/auth/passwo
 export const confirmPasswordReset = (token: string, password: string) => request("/api/auth/password-reset/confirm", { method: "POST", body: JSON.stringify({ token, password }) });
 export const mergeFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites/merge", { method: "POST", body: JSON.stringify({ ids }) });
 export const saveFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites", { method: "PUT", body: JSON.stringify({ ids }) });
-export const updateProfile = (value: { name?: string; accountType?: "general" | "company"; notifyEmail?: boolean; shareReadStatus?: boolean }): Promise<{ user: Member }> => request("/api/me", { method: "PATCH", body: JSON.stringify(value) });
+export const updateProfile = (value: { name?: string; accountType?: "general" | "company"; notifyEmail?: boolean; shareReadStatus?: boolean; profile?: Partial<ProfileSettings> }): Promise<{ user: Member }> => request("/api/me", { method: "PATCH", body: JSON.stringify(value) });
 export const changePassword = (current: string, password: string) => request("/api/me/password", { method: "POST", body: JSON.stringify({ current, password }) });
 export const submitIdentity = (legalName: string, documentType: string): Promise<{ user: Member }> => request("/api/me/identity", { method: "POST", body: JSON.stringify({ legalName, documentType }) });
 export const devVerifyIdentity = (): Promise<{ user: Member }> => request("/api/me/identity/dev-verify", { method: "POST", body: "{}" });
@@ -209,3 +209,6 @@ export const importImages = (urls: string[]): Promise<{ saved: { source: string;
 /** 一括登録（1回50件まで）。各物件は審査待ちになる */
 export const submitBulk = (properties: Record<string, unknown>[]): Promise<{ results: { index: number; ok: boolean; id?: string; title?: string; error?: string }[] }> =>
   request("/api/properties/bulk", { method: "POST", body: JSON.stringify({ properties }) });
+
+/** 掲載者の公開プロフィール（だれでも見られる）。 */
+export const getPublicProfile = (id: string): Promise<PublicProfile> => request(`/api/profiles/${encodeURIComponent(id)}`);

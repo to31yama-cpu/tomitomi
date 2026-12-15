@@ -118,6 +118,8 @@ export function userView(user) {
     shareReadStatus: user.shareReadStatus !== false,
     favorites: Array.isArray(user.favorites) ? user.favorites : [],
     createdAt: user.createdAt,
+    profileId: user.profileId || "",
+    profile: { nickname: user.profile?.nickname || "", bio: user.profile?.bio || "", area: user.profile?.area || "", hidden: Boolean(user.profile?.hidden) },
   };
 }
 

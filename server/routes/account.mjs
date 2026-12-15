@@ -4,7 +4,8 @@ import { appBaseUrl, googleConfig, mailConfig, production } from "../config.mjs"
 import { clientIp, readJson, sendJson } from "../http.mjs";
 import { sendMail } from "../mailer.mjs";
 import { allowRequest } from "../security.mjs";
-import { changeStore, currentStore } from "../store.mjs";
+import { changeStore, currentStore, newProfileId } from "../store.mjs";
+import { profileInput } from "../profiles.mjs";
 import { cleanText, isEmail } from "../validation.mjs";
 import {
   consumeEmailToken, currentUser, endAllSessions, endSession, hashPassword, issueEmailToken, normalizeEmail, passwordProblem,
@@ -51,7 +52,7 @@ export const accountRoutes = [
     const passwordFields = await hashPassword(body.password);
     const user = await changeStore((next) => {
       if (next.users.some((entry) => entry.email === email && !entry.deletedAt)) return null;
-      const created = { id: randomUUID(), email, emailVerified: false, name: cleanText(body.name, 40), accountType, ...passwordFields, favorites: cleanIds(body.favorites), identity: { status: "none" }, company: null, createdAt: new Date().toISOString() };
+      const created = { id: randomUUID(), email, emailVerified: false, name: cleanText(body.name, 40), accountType, ...passwordFields, favorites: cleanIds(body.favorites), identity: { status: "none" }, company: null, profileId: newProfileId(), createdAt: new Date().toISOString() };
       next.users.push(created);
       return created;
     });
@@ -150,7 +151,7 @@ export const accountRoutes = [
         let found = store.users.find((entry) => entry.googleSub === info.sub && !entry.deletedAt) || store.users.find((entry) => entry.email === email && !entry.deletedAt);
         if (found?.suspendedAt) return null;
         if (!found) {
-          found = { id: randomUUID(), email, emailVerified: true, emailVerifiedAt: new Date().toISOString(), name: cleanText(info.name, 40), accountType: "general", favorites: [], identity: { status: "none" }, company: null, createdAt: new Date().toISOString() };
+          found = { id: randomUUID(), email, emailVerified: true, emailVerifiedAt: new Date().toISOString(), name: cleanText(info.name, 40), accountType: "general", favorites: [], identity: { status: "none" }, company: null, profileId: newProfileId(), createdAt: new Date().toISOString() };
           store.users.push(found);
         }
         found.googleSub = info.sub;
@@ -188,7 +189,14 @@ export const accountRoutes = [
     const user = requireUser(request, response);
     if (!user) return;
     const body = await readJson(request);
+    let profile = null;
+    if (body.profile && typeof body.profile === "object") {
+      const checked = profileInput(body.profile, user.profile || {});
+      if (checked.error) return sendJson(response, 400, { error: checked.error });
+      profile = checked.profile;
+    }
     const updated = await updateUser(user.id, (entry) => {
+      if (profile) entry.profile = profile;
       if (typeof body.name === "string") entry.name = cleanText(body.name, 40);
       if (body.accountType === "general" || body.accountType === "company") entry.accountType = body.accountType;
       if (typeof body.notifyEmail === "boolean") entry.notifyEmail = body.notifyEmail;

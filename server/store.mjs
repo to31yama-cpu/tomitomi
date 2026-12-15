@@ -41,6 +41,14 @@ async function loadStore() {
 let store = await loadStore();
 let changeQueue = Promise.resolve();
 
+/** 公開プロフィールのID（会員の内部IDとは別の、推測できない値）。 */
+export const newProfileId = () => randomBytes(9).toString("base64url");
+// 以前からの会員にも、公開プロフィールのIDを付けて保存しておく（リンクが再起動で変わらないように）
+if (store.users.some((user) => !user.profileId)) {
+  for (const user of store.users) if (!user.profileId) user.profileId = newProfileId();
+  await persistSnapshot(store);
+}
+
 /** 現在のデータ（読み取り専用として扱うこと。変更は changeStore で）。 */
 export const currentStore = () => store;
 

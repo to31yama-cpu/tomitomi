@@ -10,6 +10,7 @@ import { stripImageMetadata } from "../imageMetadata.mjs";
 import { changeStore, currentStore } from "../store.mjs";
 import { effectiveStatus, LISTED_STATUSES, publicProperty } from "../validation.mjs";
 import { badgesOf } from "../auth.mjs";
+import { ownerLink } from "../profiles.mjs";
 
 export const publicRoutes = [
   { method: "GET", path: "/api/health", handler: ({ response }) =>
@@ -18,10 +19,11 @@ export const publicRoutes = [
   { method: "GET", path: "/api/properties", handler: ({ response }) => {
     // 掲載中に加えて、掲載休止中・成約済みも一覧に出す（詳細は見られない形で）
     const store = currentStore();
-    const badgesFor = (property) => badgesOf(property.ownerUserId ? store.users.find((user) => user.id === property.ownerUserId) : null);
+    const ownerOf = (property) => property.ownerUserId ? store.users.find((user) => user.id === property.ownerUserId) : null;
+    const badgesFor = (property) => badgesOf(ownerOf(property));
     // 成約済みは成約から90日だけ一覧に出す（未決定事項13の推奨案）
     const soldVisible = (property) => property.status !== "sold" || !property.soldAt || Date.now() - Date.parse(property.soldAt) < 90 * 24 * 60 * 60 * 1000;
-    const properties = store.properties.filter((property) => LISTED_STATUSES.has(effectiveStatus(property)) && soldVisible(property)).map((property) => publicProperty(property, badgesFor(property)));
+    const properties = store.properties.filter((property) => LISTED_STATUSES.has(effectiveStatus(property)) && soldVisible(property)).map((property) => ({ ...publicProperty(property, badgesFor(property)), ownerProfile: ownerLink(ownerOf(property)) }));
     return sendJson(response, 200, { properties });
   } },
 

@@ -9,10 +9,12 @@ import { ownerRoutes } from "./routes/owner.mjs";
 import { publicRoutes } from "./routes/public.mjs";
 import { submissionRoutes } from "./routes/submissions.mjs";
 import { importRoutes } from "./routes/importer.mjs";
+import { profileRoutes } from "./routes/profiles.mjs";
 
 /** 上から順に照合します。 */
 const routes = [
   ...publicRoutes,
+  ...profileRoutes,
   ...adminSessionRoutes,
   ...adminRoutes,
   ...submissionRoutes,

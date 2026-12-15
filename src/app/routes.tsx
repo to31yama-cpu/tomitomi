@@ -21,6 +21,7 @@ import { LegalPage } from "../pages/LegalPage";
 import { SimplePage } from "../pages/SimplePage";
 import { ManagePage } from "../pages/ManagePage";
 import { TalksPage } from "../pages/TalksPage";
+import { ProfilePage } from "../pages/ProfilePage";
 
 export type RouteContext = { path: string; search: string; go: (to: string) => void; toast: (message: string) => void; m: Marketplace; detail?: Property; auth: Auth };
 
@@ -42,6 +43,7 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
   if (path.startsWith("/properties/")) return detail
     ? <DetailPage auth={auth} property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
+  if (/^\/users\/[A-Za-z0-9_-]+$/.test(path)) return <ProfilePage key={path} id={path.slice("/users/".length)} go={go} favorites={favorites} toggleFavorite={toggleFavorite}/>;
   if (path === "/submit" && auth.ready && !auth.user) return gate("物件の掲載（無料）");
   if (path === "/submit" && auth.user && !auth.user.emailVerified) return gate("物件の掲載", "email");
   if (path === "/submit") return <SubmitPage go={go} search={search} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;

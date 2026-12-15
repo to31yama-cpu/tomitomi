@@ -33,6 +33,8 @@ export type Property = {
   detailAddress?: string;
   /** 掲載者の認証バッジ（メール確認済み・本人確認済み・宅建業者確認済み） */
   ownerBadges?: string[];
+  /** 掲載者の公開プロフィール（非公開・未設定なら null） */
+  ownerProfile?: OwnerLink | null;
   /** 掲載休止中・成約済みで、一覧用の最小限の情報だけのとき true */
   summaryOnly?: boolean;
   publishedAt?: string; expiresAt?: string; negotiating?: boolean;
@@ -94,6 +96,18 @@ export type Member = {
   notifyEmail: boolean;
   /** 既読を相手に表示するか（オフにすると相手の既読も見えなくなる） */
   shareReadStatus: boolean;
+  /** 公開プロフィールのID（/users/:id） */
+  profileId: string;
+  profile: ProfileSettings;
+};
+export type ProfileSettings = { nickname: string; bio: string; area: string; hidden: boolean };
+/** 物件に添える掲載者へのリンク。 */
+export type OwnerLink = { id: string; name: string; business: boolean };
+/** 公開プロフィールページの中身。 */
+export type PublicProfile = {
+  profile: { id: string; name: string; business: boolean; companyName: string; licenseNumber: string; badges: string[]; since: string; area: string; bio: string };
+  stats: { active: number; sold: number; reply: { total: number; within24h: number } | null };
+  listings: Property[];
 };
 export type AuthState = { user: Member | null; googleEnabled: boolean; mailConfigured: boolean; devTools: boolean };
 export type Attachment = { id: string; name: string; type: string; size: number };
