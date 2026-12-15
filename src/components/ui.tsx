@@ -2,8 +2,8 @@ import type { MouseEvent, ReactNode } from "react";
 import { CAT, LEGAL, SAMPLE_TEXT, STATUS_LABELS } from "../domain/constants";
 import type { Availability, Category, Status } from "../domain/types";
 
-export function Link({ to, go, children, className = "" }: { to: string; go: (to: string) => void; children: ReactNode; className?: string }) {
-  return <a href={to} className={className} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); go(to); } }}>{children}</a>;
+export function Link({ to, go, children, className = "", ...aria }: { to: string; go: (to: string) => void; children: ReactNode; className?: string; "aria-label"?: string; "aria-current"?: "page" | undefined }) {
+  return <a href={to} className={className} {...aria} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); go(to); } }}>{children}</a>;
 }
 
 

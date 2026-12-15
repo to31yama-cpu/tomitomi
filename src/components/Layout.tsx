@@ -8,63 +8,53 @@ function CountBadge({ count, label }: { count: number; label: string }) {
 }
 
 export function Layout({ go, children, favoritesCount, unread, loggedIn }: { go: (to: string) => void; children: ReactNode; favoritesCount: number; unread: number; loggedIn: boolean }) {
-  const [open, setOpen] = useState(false);
-  const mobileNavRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const utilityMenuRef = useRef<HTMLDetailsElement>(null);
-  const mobileGo = (to: string) => { setOpen(false); go(to); };
-  const desktopGo = (to: string) => { if (utilityMenuRef.current) utilityMenuRef.current.open = false; go(to); };
-
+  const moreRef = useRef<HTMLDetailsElement>(null);
+  const [, setTick] = useState(0);
+  const navGo = (to: string) => { if (moreRef.current) moreRef.current.open = false; go(to); setTick((n) => n + 1); };
+  // 「その他」メニューは、外を押すか Esc で閉じる
   useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setOpen(false); menuButtonRef.current?.focus(); }
+    const close = (event: Event) => {
+      const menu = moreRef.current; if (!menu?.open) return;
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !(event.target instanceof Node && menu.contains(event.target))) menu.open = false;
     };
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Node && !mobileNavRef.current?.contains(target) && !menuButtonRef.current?.contains(target)) setOpen(false);
-    };
-    const closeOnNavigation = () => setOpen(false);
-    const closeOnResize = () => { if (window.matchMedia("(min-width: 761px)").matches) setOpen(false); };
-    document.addEventListener("keydown", closeOnEscape);
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    window.addEventListener("popstate", closeOnNavigation);
-    window.addEventListener("resize", closeOnResize);
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      window.removeEventListener("popstate", closeOnNavigation);
-      window.removeEventListener("resize", closeOnResize);
-    };
-  }, [open]);
+    document.addEventListener("keydown", close); document.addEventListener("pointerdown", close);
+    return () => { document.removeEventListener("keydown", close); document.removeEventListener("pointerdown", close); };
+  }, []);
+  const path = typeof window === "undefined" ? "/" : window.location.pathname;
+  const here = (prefix: string) => prefix === "/" ? path === "/" : path.startsWith(prefix);
+  const me = loggedIn ? "/mypage" : "/login";
+  const items: { to: string; icon: string; label: string; count?: number; countLabel?: string; active: boolean }[] = [
+    { to: "/", icon: "home", label: "ホーム", active: here("/") },
+    { to: "/listings", icon: "search", label: "探す", active: here("/listings") },
+    { to: "/submit", icon: "plus", label: "載せる", active: here("/submit") },
+    { to: "/talks", icon: "talk", label: "トーク", count: unread, countLabel: "未読", active: here("/talks") },
+    { to: "/favorites", icon: "heart", label: "お気に入り", count: favoritesCount, countLabel: "お気に入り", active: here("/favorites") },
+    { to: me, icon: "person", label: loggedIn ? "マイページ" : "ログイン", active: here("/mypage") || here("/login") },
+  ];
   return <div className="site">
-    <div className="sample-banner">掲載例は架空サンプル</div>
     <a className="skip-link" href="#main-content">本文へ移動</a>
-    <header className="header"><div className="header-inner">
-      <Link go={desktopGo} to="/" className="brand"><BrandMark/><span><strong>アキマッチ</strong><small>安い家・部屋・土地の掲示板</small></span></Link>
-      <nav className="nav desktop-nav" aria-label="メインメニュー">
-        <div className="nav-primary"><Link go={desktopGo} to="/listings">物件を探す</Link><Link go={desktopGo} to="/discover">写真で見る</Link><Link go={desktopGo} to="/owners">載せたい方へ</Link></div>
-        <div className="nav-utility">
-          <Link go={desktopGo} to="/favorites">お気に入り<CountBadge count={favoritesCount} label="お気に入り"/></Link>
-          <Link go={desktopGo} to="/talks">トーク<CountBadge count={unread} label="未読"/></Link>
-          <Link go={desktopGo} to={loggedIn ? "/mypage" : "/login"}>{loggedIn ? "マイページ" : "ログイン"}</Link>
-          <details className="nav-menu" ref={utilityMenuRef}><summary aria-label="その他のメニュー">その他</summary><div className="nav-menu-panel"><Link go={desktopGo} to="/articles">読みもの</Link><Link go={desktopGo} to="/faq">よくある質問</Link><Link go={desktopGo} to="/contact">お問い合わせ</Link></div></details>
-          <Link go={desktopGo} to="/submit" className="button button-dark button-small">無料で載せる</Link>
-        </div>
-      </nav>
-      <button ref={menuButtonRef} type="button" className="menu-button" onClick={() => setOpen((value) => !value)} aria-label={open ? "メニューを閉じる" : "メニューを開く"} aria-expanded={open} aria-controls="mobile-nav"><NavIcon name={open ? "close" : "menu"}/></button>
-    </div>
-      <nav ref={mobileNavRef} className="mobile-nav" id="mobile-nav" aria-label="メインメニュー" hidden={!open}><Link go={mobileGo} to="/listings">物件を探す</Link><Link go={mobileGo} to="/discover">写真で見る（スワイプ）</Link><Link go={mobileGo} to="/favorites">お気に入り（{favoritesCount}）</Link><Link go={mobileGo} to="/talks">トーク{unread > 0 ? `（未読${unread}）` : ""}</Link><Link go={mobileGo} to={loggedIn ? "/mypage" : "/login"}>{loggedIn ? "マイページ" : "ログイン・会員登録"}</Link><Link go={mobileGo} to="/owners">載せたい方へ</Link><Link go={mobileGo} to="/articles">読みもの</Link><Link go={mobileGo} to="/faq">よくある質問</Link><Link go={mobileGo} to="/contact">お問い合わせ</Link><Link go={mobileGo} to="/submit">無料で載せる</Link></nav>
-    </header>
-    <nav className="mobile-social-nav" aria-label="ショートカット">
-      <Link go={go} to="/listings" aria-label="物件を探す"><NavIcon name="search"/><small>探す</small></Link>
-      <Link go={go} to="/favorites" aria-label="お気に入り"><NavIcon name="heart"/><small>お気に入り</small><CountBadge count={favoritesCount} label="お気に入り"/></Link>
-      <Link go={go} to="/submit" aria-label="物件を載せる"><NavIcon name="plus"/><small>載せる</small></Link>
-      <Link go={go} to="/talks" aria-label="トーク"><NavIcon name="talk"/><small>トーク</small><CountBadge count={unread} label="未読"/></Link>
-      <Link go={go} to={loggedIn ? "/mypage" : "/login"} aria-label={loggedIn ? "マイページ" : "ログイン"}><NavIcon name="person"/><small>{loggedIn ? "マイページ" : "ログイン"}</small></Link>
+    <nav className="side-nav" aria-label="メインメニュー">
+      <Link go={navGo} to="/" className="brand"><BrandMark/><strong>アキマッチ</strong></Link>
+      {items.map((item) => <Link key={item.label} go={navGo} to={item.to} className={"side-nav-item" + (item.active ? " is-active" : "")} aria-current={item.active ? "page" : undefined}><NavIcon name={item.icon} filled={item.active && item.icon === "heart"}/><span>{item.label === "載せる" ? "物件を載せる" : item.label}</span>{item.count ? <CountBadge count={item.count} label={item.countLabel || ""}/> : null}</Link>)}
+      <Link go={navGo} to="/discover" className={"side-nav-item" + (here("/discover") ? " is-active" : "")}><NavIcon name="cards"/><span>写真で見る</span></Link>
+      <details className="nav-menu side-nav-more" ref={moreRef}><summary className="side-nav-item"><NavIcon name="menu"/><span>その他</span></summary><div className="nav-menu-panel"><Link go={navGo} to="/owners">載せたい方へ</Link><Link go={navGo} to="/buyers">探している方へ</Link><Link go={navGo} to="/articles">読みもの</Link><Link go={navGo} to="/faq">よくある質問</Link><Link go={navGo} to="/contact">お問い合わせ</Link></div></details>
+      <p className="side-nav-note">安い家・部屋・土地の掲示板。<br/>個人も不動産会社も無料で載せられます。</p>
     </nav>
-    <main id="main-content" tabIndex={-1}>{children}</main>
-    <footer className="footer"><div className="wrap footer-grid"><div><div className="brand footer-brand"><BrandMark/><span><strong>アキマッチ</strong></span></div><p className="footer-copy">{LEGAL}</p></div><div className="footer-links"><Link go={go} to="/listings">物件一覧</Link><Link go={go} to="/owners">貸したい・売りたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/contact">お問い合わせ</Link><Link go={go} to="/terms">利用規約</Link><Link go={go} to="/disclaimer">免責事項</Link><Link go={go} to="/privacy">個人情報の取扱い</Link><Link go={go} to="/admin">運営者エリア</Link></div></div><div className="wrap footer-bottom">© 2026 アキマッチ（試作版） <span>法的ページは仮文面です。本番運用前に専門家確認が必要です。</span></div></footer>
+    <header className="header"><div className="header-inner">
+      <Link go={navGo} to="/" className="brand"><BrandMark/><strong>アキマッチ</strong></Link>
+      <div className="header-icons">
+        <Link go={navGo} to="/favorites" aria-label="お気に入り" className="header-icon"><NavIcon name="heart"/><CountBadge count={favoritesCount} label="お気に入り"/></Link>
+        <Link go={navGo} to="/talks" aria-label="トーク" className="header-icon"><NavIcon name="talk"/><CountBadge count={unread} label="未読"/></Link>
+      </div>
+    </div></header>
+    <nav className="mobile-social-nav" aria-label="ショートカット">
+      {items.filter((item) => item.icon !== "heart").map((item) => <Link key={item.label} go={navGo} to={item.to} aria-label={item.label} aria-current={item.active ? "page" : undefined} className={item.active ? "is-active" : ""}><NavIcon name={item.icon}/><small>{item.label}</small>{item.count ? <CountBadge count={item.count} label={item.countLabel || ""}/> : null}</Link>)}
+    </nav>
+    <div className="site-main">
+      <div className="sample-banner">掲載例は架空のサンプルです</div>
+      <main id="main-content" tabIndex={-1}>{children}</main>
+      <footer className="footer"><div className="wrap footer-grid"><p className="footer-copy">{LEGAL}</p><div className="footer-links"><Link go={go} to="/owners">載せたい方へ</Link><Link go={go} to="/buyers">探している方へ</Link><Link go={go} to="/faq">よくある質問</Link><Link go={go} to="/contact">お問い合わせ</Link><Link go={go} to="/terms">利用規約</Link><Link go={go} to="/disclaimer">免責事項</Link><Link go={go} to="/privacy">個人情報の取扱い</Link><Link go={go} to="/admin">運営者エリア</Link></div></div><div className="wrap footer-bottom">© 2026 アキマッチ（試作版）<span>法的ページは仮文面です。本番運用前に専門家確認が必要です。</span></div></footer>
+    </div>
   </div>;
 }
 
@@ -76,13 +66,15 @@ function BrandMark() {
 const ICONS: Record<string, string> = {
   search: "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM16 16l4 4",
   heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
-  plus: "M12 5v14M5 12h14",
+  plus: "M5 4h14v16H5zM12 8v8M8 12h8",
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  cards: "M7 4h12v14H7zM4 7v13h12",
   talk: "M4 5h16v11H9l-5 4z",
   person: "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6",
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
 };
 /** メニューの線のアイコン（意味のあるところにだけ使う）。 */
-function NavIcon({ name }: { name: string }) {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]}/></svg>;
+function NavIcon({ name, filled = false }: { name: string; filled?: boolean }) {
+  return <svg width="26" height="26" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]}/></svg>;
 }

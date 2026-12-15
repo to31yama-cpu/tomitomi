@@ -1,0 +1,60 @@
+/* SNS風（2026-12 案2）：写真が主役のフィード。白地・細い罫線・余白で区切り、箱や影は使わない。
+   色は藍（押せるもの）・墨（文字・値札の地）・山吹（値札の数字）の3つが中心。 */
+:root { --kami: #ffffff; --kei: #e6e9ec; --surface-2: #f3f4f5; --line: var(--kei); }
+body { background: #fff; }
+
+/* ---- PC：左の縦メニュー ---- */
+.side-nav { position: fixed; z-index: 30; inset: 0 auto 0 0; width: 244px; display: flex; flex-direction: column; gap: 2px; padding: 28px 12px 20px; border-right: 1px solid var(--kei); background: #fff; overflow-y: auto; }
+.side-nav .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 28px; color: var(--sumi); }
+.side-nav .brand strong { font: 700 22px/1.2 var(--sans); letter-spacing: .04em; }
+.side-nav-item { position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 8px; color: var(--sumi); font-size: var(--fs-16); cursor: pointer; list-style: none; }
+.side-nav-item::-webkit-details-marker { display: none; }
+.side-nav-item:hover { background: var(--surface-2); }
+.side-nav-item.is-active { font-weight: 700; }
+.side-nav-item .nav-count { margin-left: auto; }
+.side-nav-more { position: relative; }
+.side-nav-more summary::after { display: none; }
+.side-nav-more .nav-menu-panel { position: absolute; left: 8px; right: 8px; top: auto; bottom: calc(100% + 4px); display: flex; flex-direction: column; }
+.side-nav-note { margin: auto 0 0; padding: 16px 12px 0; color: var(--nibi); font-size: var(--fs-12); line-height: 1.8; }
+.site-main { margin-left: 244px; min-height: 100vh; }
+.header, .menu-button, .mobile-nav { display: none; }
+.sample-banner { background: none; border: 0; border-bottom: 1px solid var(--kei); color: var(--nibi); text-align: center; }
+.nav-count { margin-left: 4px; background: var(--ai); }
+
+@media (max-width: 1100px) {
+  .side-nav { width: 76px; padding-inline: 10px; align-items: center; }
+  .side-nav .brand strong, .side-nav-item span, .side-nav-note { display: none; }
+  .side-nav .brand { padding: 0 0 24px; }
+  .side-nav-item { width: 52px; justify-content: center; padding: 0; }
+  .side-nav-item .nav-count { position: absolute; top: 4px; right: 2px; margin: 0; }
+  .side-nav-more .nav-menu-panel { left: 0; right: auto; width: 200px; }
+  .site-main { margin-left: 76px; }
+}
+
+/* ---- スマホ：上にロゴとお気に入り・トーク、下に5つのアイコン ---- */
+@media (max-width: 760px) {
+  .side-nav { display: none; }
+  .site-main { margin-left: 0; }
+  .header { display: block; position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid var(--kei); }
+  .header-inner { width: auto; min-height: 54px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; }
+  .header .brand { display: flex; align-items: center; gap: 8px; color: var(--sumi); }
+  .header .brand strong { font: 700 19px/1.2 var(--sans); letter-spacing: .04em; }
+  .header .brand small { display: none; }
+  .header-icons { display: flex; gap: 6px; }
+  .header-icon { position: relative; width: 44px; height: 44px; display: grid; place-items: center; color: var(--sumi); }
+  .header-icon .nav-count { position: absolute; top: 2px; right: 0; margin: 0; }
+  .mobile-social-nav { display: grid; grid-template-columns: repeat(5, 1fr); min-height: 58px; padding: 4px 0 calc(4px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--kei); }
+  .mobile-social-nav a { min-width: 0; color: var(--sumi); }
+  .mobile-social-nav a.is-active { color: var(--ai); }
+  .mobile-social-nav small { font-size: 12px; color: var(--nibi); }
+  .mobile-social-nav a.is-active small { color: var(--ai); font-weight: 700; }
+  .footer { padding-bottom: 80px; }
+}
+
+/* ---- フッター：小さく ---- */
+.footer { background: #fff; border-top: 1px solid var(--kei); padding: 28px 0 24px; }
+.footer-grid { display: flex; flex-direction: column; gap: 12px; }
+.footer-copy { font-size: var(--fs-12); color: var(--nibi); max-width: 60em; margin: 0; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.footer-links a { font-size: var(--fs-12); color: var(--nibi); }
+.footer-bottom { border-top: 0; padding-top: 4px; font-size: 12px; }
