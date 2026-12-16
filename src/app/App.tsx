@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { setUnreadCount } from "../lib/pageTitle";
 import { Layout } from "../components/Layout";
 import { propertyIdFromPath, renderRoute } from "./routes";
 import { useMarketplace } from "./useMarketplace";
@@ -16,7 +17,7 @@ function App() {
     try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification("アキマッチ", { body: "新着メッセージがあります", tag: "iematch-talk" }); } catch { /* ignore */ }
   });
   // タブのタイトルに未読数を出す
-  useEffect(() => { document.title = (auth.unread > 0 ? `(${auth.unread}) ` : "") + "アキマッチ｜家との新しい出会いを。"; }, [auth.unread]);
+  useEffect(() => { setUnreadCount(auth.unread); }, [auth.unread]);
 
   const detailId = propertyIdFromPath(path);
   const detail = detailId === undefined ? undefined : m.listed.find((p) => p.id === detailId);

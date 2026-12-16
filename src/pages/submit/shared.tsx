@@ -3,6 +3,9 @@ import { kindOf } from "../../domain/rent";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { ListingDraft } from "../../domain/listingDraft";
 import { isUnknownValue } from "../../domain/unknown";
+import { CONDITION_FIELDS, conditionChoices, type ConditionKey } from "../../domain/conditionFields";
+import { BUILDING_STATES } from "../../domain/filters";
+import { Field } from "../../components/ui";
 
 export type DraftProps = { draft: ListingDraft; update: (patch: Partial<ListingDraft>) => void };
 
@@ -61,3 +64,14 @@ export function ChoiceInput({ id, value, choices, onChange, placeholder }: { id:
   </div>;
 }
 
+
+/** 状態・権利の項目をまとめて入力する欄（仕様書 v0.4。どの項目も「わからない」を選べる）。 */
+export function ConditionFieldsGroup({ section, values, onChange, hasBuilding, title, note }: { section: "basic" | "building" | "land"; values: Partial<Record<ConditionKey, string>>; onChange: (key: ConditionKey, value: string) => void; hasBuilding: boolean; title?: string; note?: string }) {
+  const fields = CONDITION_FIELDS.filter((field) => field.section === section && (hasBuilding || !field.building));
+  if (!fields.length) return null;
+  const body = fields.map((field) => field.key === "buildingState"
+    ? <Field key={field.key} label={field.label}><select value={values.buildingState || ""} onChange={(e) => onChange("buildingState", e.target.value)}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? UNKNOWN_CHOICE : state}</option>)}</select></Field>
+    : <Field key={field.key} label={field.label}><ChoiceInput id={`cond-${field.key}`} value={values[field.key] || ""} choices={conditionChoices(field)} placeholder={field.placeholder} onChange={(value) => onChange(field.key, value)}/></Field>);
+  if (!title) return <>{body}</>;
+  return <fieldset className="condition-group span-two"><legend>{title}</legend>{note && <p className="condition-note">{note}</p>}<div className="form-grid">{body}</div></fieldset>;
+}

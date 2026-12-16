@@ -7,12 +7,19 @@ import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, 
 import { Cover, PropertyCard } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
 import { Badges } from "../components/LoginRequired";
+import { problemTagsOf } from "../domain/conditionFields";
+import { areaPath } from "../domain/areas";
+import { ConditionSection } from "../components/ConditionSection";
+import { ProblemTagGroups } from "../components/SpecialNoteTags";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
 import type { Auth } from "../app/useAuth";
 import type { SavedTalk } from "../lib/storage";
 import { detailCards, mapLink } from "../domain/detailFields";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
+
+const BASIC_KEYS = ["category", "listingRole", "location", "access", "floorPlan", "landArea", "buildingArea", "structure", "builtYear", "floors", "parking", "utilities"] as const;
+const BASIC_LABELS: Record<(typeof BASIC_KEYS)[number] | "handover", string> = { category: "物件分類", listingRole: "掲載者区分", location: "所在地", access: "交通", floorPlan: "間取り", landArea: "土地面積", buildingArea: "建物面積", structure: "構造", builtYear: "築年", floors: "階数", parking: "駐車場", utilities: "上下水道・設備", handover: "引渡し" };
 
 export function DetailPage({ property, go, properties, favorite, toggleFavorite, onReport, toast, savedTalks, setSavedTalks, auth }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
@@ -45,6 +52,8 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const print = () => window.print();
 
   const noteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
+  const problemTags = problemTagsOf(property);
+  const hasBuilding = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(property.propertyType);
   const rent = isRent(property.category);
   const walk = walkMinutesOf(property);
   const detailMap: Record<string, string> = {
@@ -59,10 +68,11 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
     termite: property.termite || "", rebuild: property.rebuild || "", inheritanceRegistration: property.inheritanceRegistration || "", registry: property.registry || "",
     specialNotes: specialNoteLabels(noteTags).map((label) => label + "（要確認）").join("・"),
     selectionPriority: SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", preferredUse: property.preferredUse,
+    floors: property.floors || "",
   };
 
   return <div className="wrap page-wrap">
-    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.municipality}の物件`, to: areaPath(property.prefecture, property.municipality) }, { label: property.title }]} />
     <div className="detail-head">
       <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={ownerBadges}/></div>
       <div className="detail-head-actions">
@@ -97,15 +107,36 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         </section>}
         {!rent && (property.features || []).length > 0 && <div className="rent-summary">{(property.features || []).map((id) => <span key={id} className="feature-chip">{featureLabel(id)}</span>)}</div>}
         {property.ownerContribution > 0 && <div className="detail-price detail-contribution"><span>所有者の費用負担目安</span><strong>{money(property.ownerContribution)}</strong><small>費用負担の可否・金額・条件は掲載者に直接ご確認ください。運営者は金銭を預かりません。</small></div>}
-        {noteTags.length > 0 && <section className="detail-card note-section">
-          <h2>特記事項（掲載者申告）</h2>
-          <SpecialNoteBadges tags={noteTags}/>
-          <p className="note-hint">{SPECIAL_NOTE_DISCLAIMER}</p>
-        </section>}
         <section className="detail-card">
           <h2>物件の基本情報</h2>
-          <div className="info-grid">{detailCards().filter((d) => !rent || !["handover", "rights", "zoning", "taxAmount", "selectionPriority"].includes(d.key)).map((d) => <Info key={d.key} label={d.label} value={detailMap[d.key] ?? ""}/>)}</div>
+          <div className="info-grid">{BASIC_KEYS.filter((key) => !rent || !["handover"].includes(key)).map((key) => <Info key={key} label={BASIC_LABELS[key]} value={detailMap[key] ?? ""}/>)}</div>
         </section>
+        {hasBuilding && <ConditionSection title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」「未入力」の項目は、トークで確認できます。"/>}
+        {!hasBuilding && property.leftovers && <ConditionSection title="物件の状態" id="condition" property={property} section="building" only={["leftovers"]}/>}
+        {problemTags.length > 0 && <section className="detail-card note-section" aria-labelledby="problem-tags-title">
+          <h2 id="problem-tags-title">問題点・特徴タグ</h2>
+          <ProblemTagGroups tags={problemTags}/>
+          <p className="note-hint">{SPECIAL_NOTE_DISCLAIMER} 回答から自動で付いたタグも含みます。</p>
+        </section>}
+        {!rent && <ConditionSection title="権利・土地情報" id="land" property={property} section="land" extra={[["用途地域", property.zoning || ""], ["権利に関する情報", property.rights || ""]]}/>}
+        {!rent && <section className="detail-card">
+          <h2>引き渡し条件</h2>
+          <div className="info-grid">
+            <Info label="引渡し" value={property.handover}/><Info label="現況" value={property.occupancy}/>
+            <Info label="条件で重視すること" value={detailMap.selectionPriority}/><Info label="希望する活用方法" value={property.preferredUse}/>
+          </div>
+        </section>}
+        {!rent && <section className="detail-card cost-info">
+          <h2>費用情報</h2>
+          <div className="info-grid">
+            <Info label="希望価格・譲渡代金" value={listPrice(property)}/>
+            {property.ownerContribution > 0 && <Info label="所有者の費用負担（引き取り費用など）" value={money(property.ownerContribution)}/>}
+            <Info label="残置物の撤去費用" value={property.removalCostNote || ""}/>
+            <Info label="その他の条件付き費用" value={property.otherCostNote || ""}/>
+            <Info label="固定資産税" value={property.taxAmount || ""}/>
+          </div>
+          <p className="muted small">金額はすべて掲載者の申告です。登記・税金・仲介手数料などは別にかかることがあります。契約前に必ず確認してください。</p>
+        </section>}
         <section className="detail-card">
           <h2>物件について</h2>
           {property.description && <p className="detail-description">{property.description}</p>}
@@ -140,6 +171,8 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
             <span className="owner-card-body"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b><Badges badges={ownerBadges}/></span>
             <span className="owner-card-go">プロフィールを見る ›</span>
           </a>
+          {property.ownershipVerified && <p className="ownership-ok">✓ 所有者・売却権限の資料を運営者が確認済み</p>}
+          <p className="muted small ownership-note">「本人確認済み」は掲載者本人であることの確認です。物件の所有者であることや、売る権限があることの確認ではありません。{property.ownershipVerified ? "" : "所有権・売却権限は、取引の前に登記事項証明書などで必ず確認してください。"}</p>
           {ownerOthers.length > 0 && <>
             <div className="owner-others-head"><h3>この掲載者のほかの物件</h3><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
             <div className="card-grid similar-grid">{ownerOthers.slice(0, 4).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div>

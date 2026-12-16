@@ -6,6 +6,7 @@ import { Breadcrumbs } from "../components/ui";
 import { CAT } from "../domain/constants";
 import type { Property, PublicProfile } from "../domain/types";
 import { getPublicProfile } from "../lib/api";
+import { setPageTitle } from "../lib/pageTitle";
 import { isSampleProfileId, sampleProfile } from "../domain/sampleProfiles";
 
 const PAGE_SIZE = 30;
@@ -33,7 +34,7 @@ export function ProfilePage({ id, go, properties, favorites, toggleFavorite }: {
     getPublicProfile(id).then((result) => { if (alive) setData(result); }).catch((reason) => { if (alive) setError(reason instanceof Error ? reason.message : "読み込めませんでした。"); });
     return () => { alive = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (data) document.title = `${data.profile.name}さんのプロフィール | アキマッチ`; }, [data]);
+  useEffect(() => data ? setPageTitle(`${data.profile.name}さんのプロフィール | アキマッチ`) : undefined, [data]);
 
   const groups = useMemo(() => {
     const listings = data?.listings || [];

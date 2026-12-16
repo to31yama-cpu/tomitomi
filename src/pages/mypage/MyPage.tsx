@@ -11,10 +11,11 @@ import {
 } from "../../lib/api";
 import { Messenger } from "../TalksPage";
 import { MyListings } from "./MyListings";
+import { MyNotifications } from "./MyNotifications";
 import { PREFECTURES } from "../../domain/constants";
 
-type Tab = "listings" | "talks" | "favorites" | "account";
-const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["favorites", "お気に入り"], ["account", "アカウント"]];
+type Tab = "listings" | "talks" | "notifications" | "favorites" | "account";
+const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["notifications", "通知"], ["favorites", "お気に入り"], ["account", "アカウント"]];
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
 
 export function MyPage({ go, search, auth, properties, favorites, toast }: { go: (to: string) => void; search: string; auth: Auth; properties: Property[]; favorites: string[]; toast: (message: string) => void }) {
@@ -32,6 +33,7 @@ export function MyPage({ go, search, auth, properties, favorites, toast }: { go:
     <div className="method-tabs mypage-tabs" role="tablist">{TABS.map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={tab === value ? "is-current" : ""} onClick={() => go(`/mypage?tab=${value}`)}>{label}{value === "talks" && auth.unread > 0 ? `（${auth.unread}）` : value === "favorites" ? `（${favorites.length}）` : ""}</button>)}</div>
     {tab === "listings" && <MyListings go={go} toast={toast} posterType={user.accountType === "company" ? "company" : "general"}/>}
     {tab === "talks" && <Messenger go={go} auth={auth} search={search} basePath="/mypage"/>}
+    {tab === "notifications" && <MyNotifications go={go}/>}
     {tab === "favorites" && <MyFavorites go={go} properties={properties} favorites={favorites}/>}
     {tab === "account" && <AccountSettings go={go} auth={auth} toast={toast}/>}
   </div>;

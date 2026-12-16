@@ -191,7 +191,7 @@ export const bulkMyProperties = async (ids: string[], action: BulkAction): Promi
 export const claimProperty = async (id: string, editCode: string): Promise<Property> => (await request<{ property: Property }>("/api/me/properties/claim", { method: "POST", body: JSON.stringify({ id, editCode }) })).property;
 
 // ---- 運営者 ----
-export const reviewProperty = async (token: string, id: string, action: "approve" | "revision" | "reject" | "stop" | "sold" | "restore" | "ack", note = ""): Promise<Property> =>
+export const reviewProperty = async (token: string, id: string, action: "approve" | "revision" | "reject" | "stop" | "sold" | "restore" | "ack" | "ownership" | "ownership-clear", note = ""): Promise<Property> =>
   (await request<{ property: Property }>(`/api/admin/properties/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ action, note }) }, token)).property;
 export const decideUser = (token: string, id: string, kind: "identity" | "company" | "suspend", body: { decision?: "verified" | "rejected"; suspended?: boolean }) =>
   request(`/api/admin/users/${encodeURIComponent(id)}/${kind}`, { method: "POST", body: JSON.stringify(body) }, token);
@@ -212,3 +212,8 @@ export const submitBulk = (properties: Record<string, unknown>[]): Promise<{ res
 
 /** 掲載者の公開プロフィール（だれでも見られる）。 */
 export const getPublicProfile = (id: string): Promise<PublicProfile> => request(`/api/profiles/${encodeURIComponent(id)}`);
+
+/** マイページの通知（サイト内通知）。 */
+export type SiteNotification = { id: string; kind: "talk" | "review" | "expiry" | "account"; at: string; title: string; text: string; link: string; important?: boolean; unread: boolean };
+export const getNotifications = (): Promise<{ notifications: SiteNotification[]; unread: number }> => request("/api/me/notifications");
+export const markNotificationsSeen = () => request<{ ok: true }>("/api/me/notifications/seen", { method: "POST", body: "{}" });

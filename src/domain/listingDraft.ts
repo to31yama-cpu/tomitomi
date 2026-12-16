@@ -1,5 +1,6 @@
 // 物件掲載フォームの共通データ。通常入力・会話形式・簡単掲載の3方式すべてがこの下書きを読み書きするので、
 // 途中で方式を切り替えても入力済みの内容が引き継がれます。
+import { answeredTags } from "./conditionFields";
 import { CAT, SALE_ONLY, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "./constants";
 import { FEATURES, featureLabel, kindOf } from "./rent";
 import requirements from "./listingRequirements.json";
@@ -27,6 +28,8 @@ export type ListingDraft = {
   /** 仕様書 v0.2 の項目（detailAddress は非公開） */
   description: string; buildingState: string; gas: string; boundary: string; leftovers: string; registry: string;
   roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
+  floors: string; floorTilt: string; exteriorWall: string; roofCondition: string; plumbing: string; repairNeed: string; roadAccess: string;
+  removalCostNote: string; otherCostNote: string; imageLabels: Record<string, string>;
   /** 会話形式で聞いた「この物件のいいところ」。紹介文の下書きに使う（サーバーには送らない） */
   appeal: string;
   /** URL・資料から取り込んだときの取り込み元（運営者だけが見る） */
@@ -51,6 +54,8 @@ export const EMPTY_DRAFT: ListingDraft = {
   contactName: "", contactEmail: "", contactPhone: "", consent: false,
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
+  floors: "", floorTilt: "", exteriorWall: "", roofCondition: "", plumbing: "", repairNeed: "", roadAccess: "",
+  removalCostNote: "", otherCostNote: "", imageLabels: {},
   appeal: "", importSource: "", realEstateId: "",
   listingGroup: "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
   availableFrom: "", contractTerm: "", rentUnit: "月", walkMinutesText: "", features: [],
@@ -80,6 +85,7 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   draft.listingGroup = ["sale", "rent", "share", "short-term", "space"].includes(str(s.listingGroup)) ? s.listingGroup as ListingDraft["listingGroup"] : "";
   draft.features = Array.isArray(s.features) ? s.features.filter((x): x is string => typeof x === "string" && FEATURES.some((f) => f.id === x)) : [];
   draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
+  draft.imageLabels = s.imageLabels && typeof s.imageLabels === "object" && !Array.isArray(s.imageLabels) ? Object.fromEntries(Object.entries(s.imageLabels as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string")) : {};
   draft.consent = s.consent === true;
   return draft as ListingDraft;
 }
@@ -169,6 +175,7 @@ export function toSubmission(draft: ListingDraft): Record<string, unknown> {
     ownerContribution: rent ? 0 : contributionOf(draft) ?? 0,
     entryMethod: draft.entryMethod || "form",
     images: draft.images.map((x) => x.trim()).filter(Boolean).slice(0, 20),
+    imageLabels: Object.fromEntries(Object.entries(draft.imageLabels || {}).filter(([url, label]) => label && draft.images.includes(url))),
   };
 }
 
@@ -207,10 +214,14 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "ガス", value: (d) => d.gas }, { label: "境界確定", value: (d) => d.boundary }, { label: "残置物", value: (d) => d.leftovers },
   { label: "登記情報", value: (d) => d.registry }, { label: "雨漏り", value: (d) => d.roofLeak }, { label: "シロアリ被害", value: (d) => d.termite },
   { label: "再建築", value: (d) => d.rebuild }, { label: "相続登記", value: (d) => d.inheritanceRegistration },
+  { label: "階数", value: (d) => d.floors }, { label: "床の傾き", value: (d) => d.floorTilt }, { label: "外壁の劣化", value: (d) => d.exteriorWall },
+  { label: "屋根の劣化", value: (d) => d.roofCondition }, { label: "水回りの状態", value: (d) => d.plumbing }, { label: "修繕の必要性", value: (d) => d.repairNeed },
+  { label: "接道状況", value: (d) => d.roadAccess }, { label: "残置物の撤去費用", value: (d) => d.removalCostNote }, { label: "その他の条件付き費用", value: (d) => d.otherCostNote },
+  { label: "写真の撮影場所", value: (d) => Object.values(d.imageLabels || {}).filter(Boolean).join("・") },
   { label: "その他の条件", value: (d) => d.notes },
   { label: "条件で重視すること", value: (d) => SELECTION_PRIORITY_LABELS[d.selectionPriority as keyof typeof SELECTION_PRIORITY_LABELS] || "特に指定なし" },
   { label: "希望する活用方法", value: (d) => d.preferredUse },
-  { label: "特記事項（掲載者申告・要確認）", value: (d) => specialNoteLabels(normalizeSpecialNoteTags(d.specialNoteTags)).join(" / ") },
+  { label: "問題点・特徴タグ（掲載者申告・要確認）", value: (d) => specialNoteLabels(normalizeSpecialNoteTags([...d.specialNoteTags, ...answeredTags(d as unknown as Record<string, unknown>)])).join(" / ") },
   { label: "写真", value: (d) => d.images.length ? `${d.images.length}枚` : "なし（あとから追加できます）" },
   { label: "お名前・会社名", value: (d) => d.contactName }, { label: "電話番号", value: (d) => d.contactPhone }, { label: "メールアドレス", value: (d) => d.contactEmail },
 ];
@@ -235,7 +246,7 @@ export function draftFromProperty(p: Property, posterType: PosterType): ListingD
     rights: p.rights, disclosure: p.disclosure, handover: p.handover, zoning: p.zoning, taxAmount: p.taxAmount,
     selectionPriority: p.selectionPriority, preferredUse: p.preferredUse, specialNoteTags: p.specialNoteTags || [], images: [],
     description: text(p.description), buildingState: text(p.buildingState), gas: text(p.gas), boundary: text(p.boundary), leftovers: text(p.leftovers),
-    registry: text(p.registry), roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
+    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
     managementFeeText: rent ? yen(p.managementFee) : "", depositText: rent ? yen(p.deposit) : "", keyMoneyText: rent ? yen(p.keyMoney) : "", otherInitialCostText: rent ? yen(p.otherInitialCost) : "",
     initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", rentUnit: p.rentUnit || "月",
     walkMinutesText: p.walkMinutes ? String(p.walkMinutes) : "", features: p.features || [],

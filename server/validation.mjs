@@ -90,6 +90,9 @@ const PROPERTY_TEXT_FIELDS = [
   // 仕様書 v0.2 の詳細情報
   ["description", 4000], ["gas", 300], ["boundary", 300], ["leftovers", 300], ["registry", 500],
   ["roofLeak", 100], ["termite", 100], ["rebuild", 100], ["inheritanceRegistration", 100], ["buildingState", 60],
+  // 仕様書 v0.4 の状態・接道・階数と、価格とは別の費用（掲載者申告）
+  ["floors", 60], ["floorTilt", 100], ["exteriorWall", 100], ["roofCondition", 100], ["plumbing", 100], ["repairNeed", 100], ["roadAccess", 200],
+  ["removalCostNote", 300], ["otherCostNote", 500],
   // 町名・番地などの詳細住所（非公開。掲載者・運営者だけが見られる）
   ["detailAddress", 200],
   // 取り込み元のURL（非公開。運営者が権利や重複を確認するため）
@@ -149,6 +152,11 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   const features = Array.isArray(source.features ?? existing.features) ? (source.features ?? existing.features) : [];
   result.features = featureIds.filter((id) => features.includes(id));
   result.images = cleanImages(source.images ?? existing.images);
+  // 写真ごとの撮影箇所（掲載されている写真のぶんだけ、短い言葉で）
+  const labels = source.imageLabels ?? existing.imageLabels;
+  result.imageLabels = labels && typeof labels === "object" && !Array.isArray(labels)
+    ? Object.fromEntries(Object.entries(labels).filter(([url, label]) => result.images.includes(url) && typeof label === "string" && label.trim()).map(([url, label]) => [url, cleanText(label, 20)]))
+    : {};
   result.availability = allowedAvailability.has(source.availability) ? source.availability : (existing.availability || "open");
   const selectionPriority = cleanText(source.selectionPriority ?? existing.selectionPriority ?? "any", 20);
   result.selectionPriority = allowedSelectionPriorities.has(selectionPriority) ? selectionPriority : "any";

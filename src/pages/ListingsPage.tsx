@@ -29,6 +29,14 @@ const AVAILABILITY_OPTIONS = [
   { value: "closed", label: "受付終了" },
 ];
 
+type AkiyaChip = { label: string; kind: "category" | "tag" | "repair"; value: string };
+/** 仕様書 v0.4「空き家特化検索」：押すだけで絞り込める条件。 */
+const AKIYA_CHIPS: AkiyaChip[] = [
+  { label: "0円物件", kind: "category", value: "free" }, { label: "有償譲渡", kind: "category", value: "owner-pays" }, { label: "格安物件", kind: "category", value: "bargain" },
+  { label: "残置物あり", kind: "tag", value: "leftover-items" }, { label: "修繕必要", kind: "repair", value: "1" }, { label: "再建築不可", kind: "tag", value: "no-rebuild" },
+  { label: "DIY向け", kind: "tag", value: "for-diy" }, { label: "相続物件", kind: "tag", value: "inheritance" }, { label: "即時引き渡し", kind: "tag", value: "immediate" },
+];
+
 export function ListingsPage({ go, search, properties, favorites, toggleFavorite, savedSearches, setSavedSearches, toast }: {
   go: (to: string) => void; search: string; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
   savedSearches: string[]; setSavedSearches: (values: string[]) => void; toast: (value: string) => void;
@@ -56,6 +64,13 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   const selectedFeatures = tagList(f.features);
   const toggleFeature = (id: string) => put("features", (selectedFeatures.includes(id) ? selectedFeatures.filter((x) => x !== id) : [...selectedFeatures, id]).join(","));
   const pickGroup = (group: string) => setF((old) => ({ ...old, group, category: "", type: "", maxInitial: group === "sale" ? "" : old.maxInitial, noDepositKey: group === "sale" ? "" : old.noDepositKey, minPrice: "", maxPrice: "", sort: group === "sale" && ["initial-asc", "movein-asc"].includes(old.sort) ? "newest" : old.sort }));
+  const chipOn = (chip: AkiyaChip) => chip.kind === "category" ? f.category === chip.value : chip.kind === "tag" ? tagList(f.tags).includes(chip.value) : f.repair === "1";
+  const toggleChip = (chip: AkiyaChip) => {
+    const on = chipOn(chip);
+    if (chip.kind === "category") setF((old) => ({ ...old, group: old.group || "sale", category: on ? "" : chip.value }));
+    else if (chip.kind === "tag") { const tags = tagList(f.tags); put("tags", (on ? tags.filter((t) => t !== chip.value) : [...tags, chip.value]).join(",")); }
+    else put("repair", on ? "" : "1");
+  };
   const priceWord = f.group === "sale" ? "価格" : f.group ? (KINDS.find((k) => k.id === f.group)?.priceLabel ?? "家賃") : "家賃・価格";
   const municipalityOptions = useMemo(() => municipalitiesFor(f.prefecture, properties.filter((p) => p.status === "public" && (!f.prefecture || p.prefecture === f.prefecture)).map((p) => p.municipality)), [properties, f.prefecture]);
   const searchQuery = () => {
@@ -123,13 +138,23 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
         <label className="filter-check"><input type="checkbox" checked={f.parking === "1"} onChange={(e) => put("parking", e.target.checked ? "1" : "")}/>駐車場あり</label>
         <Field label="投稿日"><select value={f.postedWithin} onChange={(e) => put("postedWithin", e.target.value)}><option value="">指定しない</option><option value="1">今日・昨日</option><option value="7">7日以内</option><option value="30">30日以内</option></select></Field>
         <Field label="問い合わせ受付状況"><select value={f.availability} onChange={(e) => put("availability", e.target.value)}>{AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
+        {saleish && <fieldset className="akiya-filters">
+          <legend>空き家の条件で探す</legend>
+          <div className="akiya-chips">{AKIYA_CHIPS.map((chip) => { const on = chipOn(chip); return <button type="button" key={chip.label} className={"choice-chip" + (on ? " is-on" : "")} aria-pressed={on} onClick={() => toggleChip(chip)}>{chip.label}</button>; })}</div>
+          <div className="akiya-checks">
+            <label className="filter-check"><input type="checkbox" checked={f.noLeak === "1"} onChange={(e) => put("noLeak", e.target.checked ? "1" : "")}/>雨漏りなし</label>
+            <label className="filter-check"><input type="checkbox" checked={f.noTermite === "1"} onChange={(e) => put("noTermite", e.target.checked ? "1" : "")}/>シロアリ被害なし</label>
+            <label className="filter-check"><input type="checkbox" checked={f.plumbingOk === "1"} onChange={(e) => put("plumbingOk", e.target.checked ? "1" : "")}/>水回りが使える</label>
+          </div>
+          <small className="note-hint">「わからない」と回答された物件は、状態の条件で絞り込むと表示されません。</small>
+        </fieldset>}
         {saleish && <details className="filter-more" open={Boolean(f.category || f.occupancy || f.minLand || f.maxLand || f.buildingState || f.tags)}>
           <summary>売買・譲渡の詳しい条件</summary>
           <Field label="譲渡のかたち"><select value={f.category} onChange={(e) => put("category", e.target.value)}><option value="">すべて</option>{SALE_ONLY.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>
           <Field label="現況"><select value={f.occupancy} onChange={(e) => put("occupancy", e.target.value)}><option value="">すべて</option>{OCCUPANCY_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>
           <div className="filter-range"><Field label="土地（㎡以上）"><input type="number" min="0" value={f.minLand} onChange={(e) => put("minLand", e.target.value)} placeholder="下限なし"/></Field><Field label="土地（㎡以下）"><input type="number" min="0" value={f.maxLand} onChange={(e) => put("maxLand", e.target.value)} placeholder="上限なし"/></Field></div>
           <Field label="建物の状態"><select value={f.buildingState} onChange={(e) => put("buildingState", e.target.value)}><option value="">指定しない</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? "わからない" : state}</option>)}</select></Field>
-          <SpecialNoteTagPicker legend="特記事項タグ（すべて含む物件）" value={tagList(f.tags)} onChange={(tags) => put("tags", tags.join(","))} hint={false}/>
+          <SpecialNoteTagPicker legend="問題点・特徴タグ（すべて含む物件）" value={tagList(f.tags)} onChange={(tags) => put("tags", tags.join(","))} hint={false}/>
         </details>}
         <button className="button button-outline button-full" onClick={saveSearch}>☆ この条件を保存</button>
         <button className="button button-dark button-full filter-apply" onClick={() => { setFiltersOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{filtered.length}件を見る</button>

@@ -7,7 +7,8 @@ import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price"
 import type { Availability, Category, Property } from "../domain/types";
 import { Field } from "./ui";
 import { BUILDING_STATES } from "../domain/filters";
-import { ChoiceInput, DETAIL_CHOICES } from "../pages/submit/shared";
+import { ConditionFieldsGroup } from "../pages/submit/shared";
+import type { ConditionKey } from "../domain/conditionFields";
 import { ImageUploadField , MAX_PHOTOS } from "./ImageUploadField";
 import { SpecialNoteTagPicker } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
@@ -33,7 +34,11 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     rentUnit: initial.rentUnit || "月", managementFeeText: moneyText(initial.managementFee), depositText: moneyText(initial.deposit), keyMoneyText: moneyText(initial.keyMoney), otherInitialCostText: moneyText(initial.otherInitialCost),
     initialCostNote: initial.initialCostNote || "", availableFrom: initial.availableFrom || "", contractTerm: initial.contractTerm || "", walkMinutesText: initial.walkMinutes ? String(initial.walkMinutes) : "", features: initial.features || [],
     roofLeak: initial.roofLeak || "", termite: initial.termite || "", rebuild: initial.rebuild || "", inheritanceRegistration: initial.inheritanceRegistration || "", detailAddress: initial.detailAddress || "",
+    floors: initial.floors || "", floorTilt: initial.floorTilt || "", exteriorWall: initial.exteriorWall || "", roofCondition: initial.roofCondition || "", plumbing: initial.plumbing || "", repairNeed: initial.repairNeed || "", roadAccess: initial.roadAccess || "",
+    removalCostNote: initial.removalCostNote || "", otherCostNote: initial.otherCostNote || "",
   });
+  const building = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(form.propertyType);
+  const setCondition = (key: ConditionKey, value: string) => setForm((old) => ({ ...old, [key]: value }));
   const rent = isRent(form.category);
   const contributionEnabled = !rent && parsePriceText(form.priceText) === 0;
   const suggestion = suggestDealCategory(parsePriceText(form.priceText), contributionEnabled && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0);
@@ -99,15 +104,13 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="築年"><input value={form.builtYear} onChange={(e) => setForm({ ...form, builtYear: e.target.value })}/></Field>
       <Field label="建物面積（㎡）"><input type="number" min="0" value={form.buildingArea} onChange={(e) => setForm({ ...form, buildingArea: e.target.value })}/></Field>
       <Field label="土地面積（㎡）"><input type="number" min="0" value={form.landArea} onChange={(e) => setForm({ ...form, landArea: e.target.value })}/></Field>
-      <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option></select></Field>
+      <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option><option>わからない</option></select></Field>
       <Field label="問い合わせ受付状況"><select value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
-      <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+      <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option><option>わからない</option></select></Field>
       <Field label="条件で重視すること"><select value={form.selectionPriority} onChange={(e) => setForm({ ...form, selectionPriority: e.target.value as keyof typeof SELECTION_PRIORITY_LABELS })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
       <Field label="希望する活用方法"><input maxLength={1000} value={form.preferredUse} onChange={(e) => setForm({ ...form, preferredUse: e.target.value })}/></Field>
       <Field label="用途地域"><input value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
-      <Field label="税額（目安）"><input value={form.taxAmount} onChange={(e) => setForm({ ...form, taxAmount: e.target.value })}/></Field>
       <Field label="駐車場"><input value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>
-      <Field label="設備・ライフライン"><input value={form.utilities} onChange={(e) => setForm({ ...form, utilities: e.target.value })}/></Field>
       <Field label="交通・アクセス"><input value={form.access} onChange={(e) => setForm({ ...form, access: e.target.value })}/></Field>
       <Field label="修繕の目安"><input value={form.repairs} onChange={(e) => setForm({ ...form, repairs: e.target.value })}/></Field>
       <Field label="権利に関する情報"><input value={form.rights} onChange={(e) => setForm({ ...form, rights: e.target.value })}/></Field>
@@ -115,11 +118,11 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
       <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
       <div className="span-two"><Field label="物件説明"><textarea rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
-      <Field label="建物の状態"><select value={form.buildingState} onChange={(e) => setForm({ ...form, buildingState: e.target.value })}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? "わからない" : state}</option>)}</select></Field>
       <Field label="町名・番地（非公開）" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>
-      {([["gas", "ガス"], ["boundary", "境界確定状況"], ["leftovers", "残置物の有無"], ["roofLeak", "雨漏り"], ["termite", "シロアリ被害"], ["rebuild", "再建築の可否"], ["inheritanceRegistration", "相続登記の状況"]] as const).map(([key, label]) =>
-        <Field key={key} label={label}><ChoiceInput id={`edit-${key}`} value={form[key]} choices={DETAIL_CHOICES[key]} onChange={(value) => setForm({ ...form, [key]: value })}/></Field>)}
-      <Field label="登記情報"><input maxLength={500} value={form.registry} onChange={(e) => setForm({ ...form, registry: e.target.value })}/></Field>
+      <ConditionFieldsGroup section="basic" values={form} onChange={setCondition} hasBuilding={building}/>
+      <ConditionFieldsGroup section="building" title="建物の状態" values={form} onChange={setCondition} hasBuilding={building}/>
+      {!rent && <ConditionFieldsGroup section="land" title="権利・土地" values={form} onChange={setCondition} hasBuilding={building}/>}
+      {!rent && <><Field label="残置物の撤去費用"><input maxLength={300} value={form.removalCostNote} onChange={(e) => setForm({ ...form, removalCostNote: e.target.value })}/></Field><Field label="その他の条件付き費用"><input maxLength={500} value={form.otherCostNote} onChange={(e) => setForm({ ...form, otherCostNote: e.target.value })}/></Field></>}
       <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
       <div className="span-two"><SpecialNoteTagPicker value={form.specialNoteTags} onChange={(specialNoteTags) => setForm({ ...form, specialNoteTags })}/></div>
       <div className="span-two"><Field label="その他の条件"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}/></Field></div>

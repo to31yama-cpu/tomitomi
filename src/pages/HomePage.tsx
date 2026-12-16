@@ -1,4 +1,6 @@
 import { GROUP_TABS, isRent, listPrice, shortYen } from "../domain/rent";
+import { AreaLinks } from "./AreaPage";
+import { problemTagsOf } from "../domain/conditionFields";
 import { useState, type FormEvent } from "react";
 import { PREFECTURES } from "../domain/constants";
 import { money } from "../domain/format";
@@ -83,6 +85,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
       </aside>
 
     </div>
+    <AreaLinks go={go}/>
     <LegalNotice small/>
   </div>;
 }
@@ -108,8 +111,8 @@ function FeedPost({ property, go, favorite, toggleFavorite }: { property: Proper
         </div>
         {isRent(property.category) || (property.features || []).length ? <RentSummary property={property} limit={4}/> : null}
         {!isRent(property.category) && <div className="feed-condition-row feed-condition-row-notes">
-          {normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes).length
-            ? <SpecialNoteBadges tags={normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes)} limit={4} compact/>
+          {problemTagsOf(property).length
+            ? <SpecialNoteBadges tags={problemTagsOf(property)} limit={4} compact/>
             : <><span className="feed-condition-chip is-soft">引渡し {property.handover || "相談"}</span>{property.parking && <span className="feed-condition-chip is-soft">{property.parking.includes("なし") ? "駐車場なし" : "駐車場あり"}</span>}</>}
         </div>}
       </div>

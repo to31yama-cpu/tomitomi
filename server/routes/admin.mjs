@@ -50,7 +50,7 @@ export const adminRoutes = [
   { method: "POST", path: /^\/api\/admin\/properties\/([^/]+)\/review$/, handler: async ({ request, response, params }) => {
     const id = decodeURIComponent(params[1]);
     const body = await readJson(request);
-    const action = ["approve", "revision", "reject", "stop", "sold", "restore", "ack"].includes(body.action) ? body.action : "";
+    const action = ["approve", "revision", "reject", "stop", "sold", "restore", "ack", "ownership", "ownership-clear"].includes(body.action) ? body.action : "";
     if (!action) return sendJson(response, 400, { error: "操作を選んでください。" });
     const note = cleanText(body.note, 1000);
     if ((action === "revision" || action === "reject") && !note) return sendJson(response, 400, { error: "修正依頼・却下の理由を入力してください。" });
@@ -58,6 +58,13 @@ export const adminRoutes = [
     const updated = await changeStore((next) => {
       const property = next.properties.find((entry) => entry.id === id);
       if (!property) return null;
+      // 所有者・売却権限の資料（登記事項証明書・委任状・相続関係資料・共有者の同意など）を確認した印。本人確認とは別。状態は変えない
+      if (action === "ownership" || action === "ownership-clear") {
+        property.ownershipVerified = action === "ownership";
+        property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: action === "ownership" ? "ownership-verified" : "ownership-cleared", by: "admin", note }];
+        appendAudit(next, { actor: "admin", action: `property.${action}`, target: id, detail: note });
+        return property;
+      }
       // 掲載中のまま反映された変更（事後確認）を確認済みにする。状態は変えない
       if (action === "ack") {
         property.liveEdit = null;

@@ -129,3 +129,84 @@
 .choice-chips button.is-unknown { border-style: dashed; }
 .info-item.is-unknown em { display: block; margin-top: 2px; font-style: normal; font-size: 11px; color: var(--muted); }
 .unknown-value { display: inline-block; padding: 1px 9px; border: 1px dashed #a39b8f; border-radius: 999px; color: #6f6a62; font-size: 13px; font-weight: 700; background: #faf6ef; }
+
+/* ---- 仕様書 v0.4：物件の状態・権利（未入力／わからない／回答済みを見分ける） ---- */
+.condition-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.condition-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 12px 0 0; }
+.condition-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.condition-row dt { color: var(--muted); font-size: 13px; flex: none; }
+.condition-row dd { margin: 0; display: flex; align-items: center; gap: 6px; text-align: right; min-width: 0; }
+.condition-value { font-weight: 700; overflow-wrap: anywhere; }
+.condition-row.is-good .condition-value { color: var(--green-dark); }
+.condition-row.is-warn .condition-value { color: #8a6412; }
+.condition-row.is-bad .condition-value { color: #a3401f; }
+.condition-row.is-unknown .condition-value { padding: 1px 9px; border: 1px dashed #a39b8f; border-radius: 999px; color: #6f6a62; font-size: 13px; background: #faf6ef; }
+.condition-row.is-empty .condition-value { color: #b3aca2; font-weight: 400; font-size: 13px; }
+.condition-flag { flex: none; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.condition-row.is-warn .condition-flag { background: #fbf0d4; color: #7a5810; }
+.condition-row.is-bad .condition-flag { background: #fbe3d9; color: #9a3a1b; }
+@media (max-width: 720px) { .condition-list { grid-template-columns: 1fr; } }
+
+.problem-tag-groups { display: grid; gap: 10px; margin: 10px 0; }
+.problem-tag-group { display: grid; grid-template-columns: 8.5em 1fr; gap: 8px; align-items: start; }
+.problem-tag-group > b { font-size: 13px; color: var(--muted); padding-top: 4px; }
+.problem-tag-group ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.problem-tag-group li { padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; background: #fbe9df; color: #8f3a1c; }
+.problem-tag-group.is-handover li { background: #f1ece2; color: #5b5246; }
+.problem-tag-group.is-use li { background: var(--green-soft); color: var(--green-dark); }
+@media (max-width: 560px) { .problem-tag-group { grid-template-columns: 1fr; gap: 4px; } }
+.note-badge.is-use { background: var(--green-soft); color: var(--green-dark); border-color: transparent; }
+.note-picker-group { margin-top: 8px; }
+.note-picker-group-label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+
+.condition-group { margin: 8px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; min-width: 0; }
+.condition-group legend { padding: 0 6px; font-weight: 700; }
+.condition-note { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.ownership-ok { margin: 0 0 4px; color: var(--green-dark); font-weight: 700; font-size: 13px; }
+.ownership-note { margin: 0 0 16px; }
+
+/* 空き家特化検索 */
+.akiya-filters { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; min-width: 0; }
+.akiya-filters legend { padding: 0 6px; font-weight: 700; font-size: 14px; }
+.akiya-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.akiya-checks { display: grid; gap: 2px; }
+
+/* 問い合わせテンプレート */
+.inquiry-templates { display: grid; gap: 6px; margin: 4px 0 10px; }
+.inquiry-templates small { color: var(--muted); font-size: 12px; }
+.inquiry-templates .choice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.inquiry-templates .choice-chip { font-size: 12px; min-height: 30px; padding: 4px 10px; }
+
+/* 撮影ガイド */
+.photo-guide { margin: 10px 0; padding: 12px 14px; border: 1px dashed #c9bfae; border-radius: 12px; background: #fffdf9; }
+.photo-guide-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.photo-guide-head span { font-size: 13px; color: var(--green-dark); font-weight: 700; }
+.photo-guide ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; }
+.photo-guide li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; background: var(--paper); }
+.photo-guide li small { display: none; }
+.photo-guide li.is-done { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); font-weight: 700; }
+.photo-label-select { width: 100%; margin: 6px 0 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 13px; }
+
+/* 通知 */
+.notice-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.notice-item a { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 14px 6px; border-bottom: 1px solid var(--line); color: inherit; }
+.notice-item a:hover { background: var(--cream); }
+.notice-kind { padding: 2px 8px; border-radius: 4px; background: #f1ece2; font-size: 11px; color: #5b5246; white-space: nowrap; }
+.notice-body { display: grid; gap: 2px; min-width: 0; }
+.notice-body small { color: var(--muted); overflow-wrap: anywhere; }
+.notice-item time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.notice-item.is-unread .notice-body b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #e87556; vertical-align: middle; }
+.notice-item.is-important .notice-kind { background: #fbe3d9; color: #9a3a1b; }
+
+/* 地域別ページ */
+.area-head { margin: 8px 0 20px; }
+.area-head h1 { margin: 4px 0 10px; font-size: clamp(24px, 3.4vw, 32px); }
+.area-head p { max-width: 62ch; line-height: 1.8; color: #4a453f; }
+.area-stats { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0; padding: 0; list-style: none; font-size: 14px; }
+.area-stats b { font-size: 22px; color: var(--green-dark); margin-right: 2px; }
+.area-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.area-rent { margin-top: 24px; }
+.area-links { margin: 28px 0 8px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.area-links h2 { margin: 0 0 10px; font-size: 16px; }
+.area-links ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
+.area-links a { color: var(--green-dark); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }

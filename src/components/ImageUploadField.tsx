@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isAllowedImageReference } from "../domain/images";
+import { PHOTO_GUIDE, PHOTO_LABELS } from "../domain/photoGuide";
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 /** 選べる元の写真の大きさ（スマホの写真をそのまま選べるように。送る前に縮小する） */
@@ -30,11 +31,15 @@ async function shrinkImage(file: File): Promise<File> {
   } catch { return file; }
 }
 
-export function ImageUploadField({ images, onChange, onUpload, disabled = false }: {
+export function ImageUploadField({ images, onChange, onUpload, disabled = false, labels, onLabelsChange, hasBuilding = true }: {
   images: string[];
   onChange: (images: string[]) => void;
   onUpload: (file: File) => Promise<string>;
   disabled?: boolean;
+  /** 撮影ガイド：写真ごとの撮影場所（渡したときだけ表示） */
+  labels?: Record<string, string>;
+  onLabelsChange?: (labels: Record<string, string>) => void;
+  hasBuilding?: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -74,11 +79,25 @@ export function ImageUploadField({ images, onChange, onUpload, disabled = false 
       <span className="tiny muted">JPEG・PNG・WebP、合計{MAX_PHOTOS}枚まで（大きな写真は自動で縮小）</span>
     </div>
     <p className="tiny muted">1枚目は建物の外観がおすすめです（一覧で最初に表示されます）。大きな写真は自動で縮小し、撮影場所などの情報は削除します。人の顔・車のナンバー・表札や住所表示・書類が写った写真は使わないでください。画像は掲載が公開されると閲覧者にも表示されます。</p>
+    {labels && onLabelsChange && <PhotoGuide labels={labels} images={images} hasBuilding={hasBuilding}/>}
     {error && <div className="error-box" role="alert">{error}</div>}
     {images.length > 0 && <div className="image-upload-previews">{images.map((image, index) => <div className="image-upload-preview" key={`${image}-${index}`}>
       <img src={image} alt={`掲載写真 ${index + 1}`} loading="lazy"/>
-      <button type="button" className="button button-outline" disabled={disabled || uploading} onClick={() => onChange(images.filter((_, itemIndex) => itemIndex !== index))}>写真{index + 1}を削除</button>
+      {labels && onLabelsChange && <select className="photo-label-select" aria-label={`写真${index + 1}の撮影場所`} value={labels[image] || ""} onChange={(e) => onLabelsChange({ ...labels, [image]: e.target.value })}><option value="">どこの写真？</option>{PHOTO_LABELS.map((label) => <option key={label}>{label}</option>)}</select>}
+      <button type="button" className="button button-outline" disabled={disabled || uploading} onClick={() => { onChange(images.filter((_, itemIndex) => itemIndex !== index)); if (labels && onLabelsChange) { const rest = { ...labels }; delete rest[image]; onLabelsChange(rest); } }}>写真{index + 1}を削除</button>
     </div>)}</div>}
   </div>;
 }
 
+
+/** 撮影ガイド：撮っておくと伝わりやすい場所と、撮影済み（写真に場所を付けたもの）のチェック。 */
+function PhotoGuide({ labels, images, hasBuilding }: { labels: Record<string, string>; images: string[]; hasBuilding: boolean }) {
+  const taken = new Set(images.map((image) => labels[image]).filter(Boolean));
+  const items = PHOTO_GUIDE.filter((item) => hasBuilding || !item.building);
+  const done = items.filter((item) => taken.has(item.label)).length;
+  return <div className="photo-guide" aria-label="撮影ガイド">
+    <div className="photo-guide-head"><b>撮影ガイド</b><span>{done} / {items.length} 撮影済み</span></div>
+    <ul>{items.map((item) => <li key={item.label} className={taken.has(item.label) ? "is-done" : ""}><span aria-hidden="true">{taken.has(item.label) ? "✓" : "○"}</span>{item.label}{item.hint && <small>{item.hint}</small>}</li>)}</ul>
+    <small className="muted">写真を選んだら、写真の下で「どこの写真？」を選ぶとチェックが付きます。全部そろっていなくても掲載できます。</small>
+  </div>;
+}

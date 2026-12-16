@@ -2,6 +2,7 @@ import { PREFECTURES, SELECTION_PRIORITY_LABELS } from "./constants";
 import type { Filters, Property } from "./types";
 import { GROUP_TABS, FEATURES, initialCost, isRent, moveInTotal, noDepositKey, walkMinutesOf } from "./rent";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
+import { needsRepair, problemTagsOf } from "./conditionFields";
 
 export const emptyFilters: Filters = {
   prefecture: "", municipality: "", category: "", type: "", occupancy: "",
@@ -10,11 +11,13 @@ export const emptyFilters: Filters = {
   minBuiltYear: "", maxBuiltYear: "", postedWithin: "", tags: "",
   hasPhoto: "", parking: "", buildingState: "",
   group: "", maxInitial: "", maxWalk: "", features: "", noDepositKey: "",
+  repair: "", noLeak: "", noTermite: "", plumbingOk: "",
 };
 
 /** 並び替えの選択肢（ジモティーにない「初期費用の安い順」「駅から近い順」など）。 */
 export const SORT_OPTIONS = [
   { value: "newest", label: "新着順" },
+  { value: "photo-first", label: "写真付き優先" },
   { value: "price-asc", label: "価格・家賃の安い順" },
   { value: "initial-asc", label: "初期費用の安い順" },
   { value: "movein-asc", label: "入居時の支払いが安い順" },
@@ -70,6 +73,7 @@ export function filtersFromSearch(search: string): Filters {
     maxWalk: numeric("maxWalk"),
     features: get("features").split(",").filter((id) => FEATURES.some((feature) => feature.id === id)).join(","),
     noDepositKey: get("noDepositKey") === "1" ? "1" : "",
+    repair: get("repair") === "1" ? "1" : "", noLeak: get("noLeak") === "1" ? "1" : "", noTermite: get("noTermite") === "1" ? "1" : "", plumbingOk: get("plumbingOk") === "1" ? "1" : "",
     type: get("type"),
     occupancy: get("occupancy"),
     keyword: get("keyword"),
@@ -87,11 +91,11 @@ export function filtersFromSearch(search: string): Filters {
     hasPhoto: get("hasPhoto") === "1" ? "1" : "",
     parking: get("parking") === "1" ? "1" : "",
     buildingState: BUILDING_STATES.includes(get("buildingState")) ? get("buildingState") : "",
-    sort: ["newest", "price-asc", "price-desc", "land-desc", "views", "initial-asc", "movein-asc", "walk-asc", "area-desc", "built-desc"].includes(sort) ? sort : "newest",
+    sort: ["newest", "price-asc", "price-desc", "land-desc", "views", "initial-asc", "movein-asc", "walk-asc", "area-desc", "built-desc", "photo-first"].includes(sort) ? sort : "newest",
   };
 }
 
-const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "minBuiltYear", "maxBuiltYear", "postedWithin", "hasPhoto", "parking", "buildingState", "maxInitial", "maxWalk", "noDepositKey"];
+const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "minBuiltYear", "maxBuiltYear", "postedWithin", "hasPhoto", "parking", "buildingState", "maxInitial", "maxWalk", "noDepositKey", "repair", "noLeak", "noTermite", "plumbingOk"];
 
 /** Number of applied conditions. Each selected special-note tag counts as one condition. */
 export function activeFilterCount(f: Filters): number {
@@ -137,8 +141,12 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.hasPhoto && !(p.images?.length > 0)) return false;
     if (f.parking && !hasParking(p.parking || "")) return false;
     if (f.buildingState && p.buildingState !== f.buildingState) return false;
-    const tags = normalizeSpecialNoteTags(p.specialNoteTags, p.specialNotes);
+    const tags = problemTagsOf(p);
     if (wantedTags.some((tag) => !tags.includes(tag))) return false;
+    if (f.repair && !needsRepair(p)) return false;
+    if (f.noLeak && !/^なし|修繕済/.test(p.roofLeak || "")) return false;
+    if (f.noTermite && !/^なし|駆除済/.test(p.termite || "")) return false;
+    if (f.plumbingOk && !/^使える/.test(p.plumbing || "")) return false;
     if (words) {
       const haystack = [p.title, p.municipality, p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, p.description, ...specialNoteLabels(tags), ...(p.features || []).map((id) => FEATURES.find((x) => x.id === id)?.label ?? ""), SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
       if (!haystack.includes(words)) return false;

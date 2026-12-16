@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isRent } from "../domain/rent";
 import type { Auth } from "../app/useAuth";
 import { TALK_STARTERS } from "../domain/constants";
 import { makeId, now } from "../domain/format";
@@ -60,6 +61,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
     return <>{header}
       {demo ? <ChatView role="requester" counterpart="掲載者" propertyTitle={property.title} messages={demo.demoMessages || []} status="open" sending={false} error="" onSend={demoSend} note="架空サンプル物件のデモです（ログイン不要）。メッセージはこのブラウザーの中だけに保存され、だれにも送られません。"/>
         : <form onSubmit={startDemo}><p className="tiny muted">架空サンプル物件のため、ログインなしでトークの流れを試せます（実際の物件では会員登録と本人確認が必要です）。</p>
+          <InquiryTemplates rent={isRent(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
           <Field label="最初のメッセージ"><textarea rows={3} maxLength={1000} value={message} placeholder="例：見学できますか？" onChange={(e) => setMessage(e.target.value)}/></Field>
           <button className="button button-dark button-full" disabled={!message.trim()}>デモのトークを始める　→</button></form>}
     </>;
@@ -92,6 +94,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
   return <>{header}
     <form onSubmit={submit}>
       {error && <div className="error-box" role="alert">{error}</div>}
+      <InquiryTemplates rent={isRent(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
       <Field label="最初のメッセージ" required hint="表示名で送信されます。連絡先は相手に表示されません。">
         <textarea rows={3} maxLength={1000} value={message} placeholder="例：見学できますか？" onChange={(e) => setMessage(e.target.value)}/>
         <div className="price-chips">{TALK_STARTERS.map((starter) => <button type="button" key={starter} onClick={() => setMessage((current) => current ? current + "\n" + starter : starter)}>{starter}</button>)}</div>
@@ -102,4 +105,21 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
       <button className="button button-dark button-full" disabled={busy}>{busy ? "送信しています…" : "メッセージを送る　→"}</button>
     </form>
   </>;
+}
+
+/** 仕様書 v0.4「問い合わせテンプレート」：押すと本文に文章が入る（自由に書き直せる）。 */
+const TEMPLATES: { label: string; text: string; sale?: boolean }[] = [
+  { label: "内見を希望する", text: "内見を希望します。ご都合のよい日時をいくつか教えていただけますか。" },
+  { label: "価格について相談したい", text: "価格について相談させていただくことはできますか。", sale: true },
+  { label: "追加の写真を見たい", text: "ほかの部屋や外まわりの写真があれば、追加で見せていただけますか。" },
+  { label: "建物状態を確認したい", text: "建物の状態（雨漏り・床の傾き・水回りなど）について、分かる範囲で教えてください。" },
+  { label: "再建築可否を確認したい", text: "再建築ができる土地かどうか（接道の状況など）、分かる範囲で教えてください。", sale: true },
+  { label: "残置物の処分条件を確認したい", text: "残っている家具などの処分は、どなたがどのように行う予定でしょうか。", sale: true },
+  { label: "引き渡し時期を確認したい", text: "引き渡し（入居）できる時期の目安を教えてください。" },
+];
+function InquiryTemplates({ rent, onPick }: { rent: boolean; onPick: (text: string) => void }) {
+  return <div className="inquiry-templates" role="group" aria-label="問い合わせテンプレート">
+    <small>聞きたいことを選ぶと文章が入ります（書き直せます）</small>
+    <div className="choice-chips">{TEMPLATES.filter((t) => !rent || !t.sale).map((t) => <button type="button" key={t.label} className="choice-chip" onClick={() => onPick(t.text)}>{t.label}</button>)}</div>
+  </div>;
 }

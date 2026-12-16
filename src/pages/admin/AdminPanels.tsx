@@ -11,7 +11,7 @@ import { decideUser, reviewProperty, viewReportedMessage, type AdminData, type A
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
-const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
+const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", "ownership-verified": "所有権・売却権限を確認", "ownership-cleared": "所有権確認を取り消し", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
 
 /** 審査：自動チェックの結果を見て、公開承認・修正依頼・却下・掲載停止などを行う。 */
 export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: { token: string; properties: AdminProperty[]; onUpdated: (property: Property) => void; onDelete: (property: Property) => void; toast: (message: string) => void }) {
@@ -23,7 +23,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
   const act = async (property: AdminProperty, action: Parameters<typeof reviewProperty>[2]) => {
     const note = (notes[property.id] || "").trim();
     if ((action === "revision" || action === "reject") && !note) { toast("修正依頼・却下の理由をメモ欄に入力してください。"); return; }
-    try { const updated = await reviewProperty(token, property.id, action, note); onUpdated(updated); setNotes((all) => ({ ...all, [property.id]: "" })); toast(`「${property.title}」を${STATUS_LABELS[updated.status]}にしました。`); }
+    try { const updated = await reviewProperty(token, property.id, action, note); onUpdated(updated); setNotes((all) => ({ ...all, [property.id]: "" })); toast(action === "ownership" ? `「${property.title}」を所有権確認済みにしました。` : action === "ownership-clear" ? `「${property.title}」の所有権確認を取り消しました。` : `「${property.title}」を${STATUS_LABELS[updated.status]}にしました。`); }
     catch (reason) { toast(errorText(reason, "操作できませんでした。")); }
   };
   const counts = (status: Status) => properties.filter((property) => property.status === status).length;
@@ -50,6 +50,9 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
           {["public", "expired"].includes(property.status) && <button onClick={() => void act(property, "stop")}>掲載停止</button>}
           {["public", "expired"].includes(property.status) && <button onClick={() => void act(property, "sold")}>成約済みにする</button>}
           {["hidden", "expired", "sold"].includes(property.status) && <button onClick={() => void act(property, "restore")}>掲載再開</button>}
+          {property.ownershipVerified
+            ? <button onClick={() => void act(property, "ownership-clear")}>所有権確認を取り消す</button>
+            : <button title="登記事項証明書・委任状・相続関係資料・共有者の同意などを確認したとき" onClick={() => void act(property, "ownership")}>所有権・売却権限を確認済みにする</button>}
           <button onClick={() => setOpenHistory((current) => current === property.id ? "" : property.id)}>審査履歴</button>
           <button onClick={() => onDelete(property)}>削除</button>
         </div>

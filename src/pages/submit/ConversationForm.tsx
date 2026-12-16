@@ -53,7 +53,7 @@ const rentMoney = (key: "depositText" | "keyMoneyText" | "managementFeeText") =>
   return rentMoneyOf(value, Math.max(0, parsePriceText(d.priceText) ?? 0)) === null ? "「なし」「1か月」「3万円」のように教えてください。" : { [key]: value } as Partial<ListingDraft>;
 };
 /** 貸す場合は聞かない（売買の判断に使う項目） */
-const SALE_QUESTIONS = new Set(["occupancy", "roofLeak", "termite", "inheritance", "inheritanceRegistration", "rebuild", "boundary", "landArea", "buildingState"]);
+const SALE_QUESTIONS = new Set(["roadAccess", "repairNeed", "occupancy", "roofLeak", "termite", "inheritance", "inheritanceRegistration", "rebuild", "boundary", "landArea", "buildingState"]);
 const GROUP_BY_LABEL = Object.fromEntries(GROUP_CHOICES.map((c) => [c.label, c.value]));
 const field = (key: keyof ListingDraft) => (d: ListingDraft) => String(d[key] ?? "").trim() !== "" && String(d[key] ?? "") !== String(EMPTY_DRAFT[key] ?? "");
 const text = (key: keyof ListingDraft) => (d: ListingDraft) => String(d[key] ?? "");
@@ -104,6 +104,8 @@ const QUESTIONS: Question[] = [
     filled: field("builtYear"), apply: (v) => ({ builtYear: /以上/.test(v) ? parseBuiltYear(v.replace("以上", "")) + "以前" : parseBuiltYear(v.replace(/くらい|ぐらい|ほど/g, "")) }), show: text("builtYear") },
   { id: "structure", stage: "建物", kind: "choice", optional: true, when: hasBuilding, ask: () => "建物の構造は分かりますか？", chips: () => ["木造", "鉄骨造", "鉄筋コンクリート造"], unknown: UNKNOWN,
     filled: field("structure"), apply: simple("structure"), show: text("structure") },
+  { id: "floors", stage: "建物", kind: "choice", optional: true, when: hasBuilding, ask: () => "何階建てですか？", chips: () => ["平屋", "2階建て", "3階建て以上"], unknown: UNKNOWN,
+    filled: field("floors"), apply: simple("floors"), show: text("floors") },
   // 状態
   { id: "buildingState", stage: "状態", kind: "choice", optional: true, when: hasBuilding, ask: () => "今の建物の状態に近いのはどれですか？", chips: () => BUILDING_STATES.filter((s) => s !== "不明"), unknown: "不明",
     filled: field("buildingState"), apply: simple("buildingState"), show: (d) => d.buildingState === "不明" ? UNKNOWN : d.buildingState },
@@ -117,6 +119,12 @@ const QUESTIONS: Question[] = [
     filled: field("termite"), apply: simple("termite"), show: text("termite") },
   { id: "condition", stage: "状態", kind: "textarea", optional: true, scan: true, ask: () => "ほかに、建物や土地で気になるところはありますか？ 正直に書いておくと、あとのトラブルを防げます。", placeholder: "例：水回りは要修理。北側の外壁にひびがあります。",
     filled: field("condition"), apply: simple("condition"), show: text("condition") },
+  { id: "floorTilt", stage: "状態", kind: "choice", optional: true, when: hasBuilding, ask: () => "床が傾いている所はありますか？ ビー玉が転がるくらいなら「あり」です。", chips: () => ["なし", "一部あり", "あり"], unknown: UNKNOWN,
+    filled: field("floorTilt"), apply: simple("floorTilt"), show: text("floorTilt") },
+  { id: "plumbing", stage: "状態", kind: "choice", optional: true, when: hasBuilding, ask: () => "キッチン・お風呂・トイレなどの水回りは使えますか？", chips: () => ["使える", "一部修理が必要", "使えない・交換が必要"], unknown: UNKNOWN,
+    filled: field("plumbing"), apply: simple("plumbing"), show: text("plumbing") },
+  { id: "repairNeed", stage: "状態", kind: "choice", optional: true, when: hasBuilding, ask: () => "住むには修繕が必要だと思いますか？", chips: () => ["不要", "一部必要", "大規模に必要"], unknown: UNKNOWN,
+    filled: field("repairNeed"), apply: simple("repairNeed"), show: text("repairNeed") },
   // 権利
   { id: "inheritance", stage: "権利", kind: "choice", optional: true, ask: () => "相続した物件ですか？", chips: () => ["はい", "いいえ"], unknown: UNKNOWN,
     filled: (d) => d.specialNoteTags.includes("inheritance") || d.inheritanceRegistration !== "",
@@ -129,6 +137,8 @@ const QUESTIONS: Question[] = [
     filled: field("rebuild"), apply: (v, d) => ({ rebuild: v, ...(v === "再建築不可" ? { specialNoteTags: [...new Set([...d.specialNoteTags, "no-rebuild"])] } : {}) }), show: text("rebuild") },
   { id: "boundary", stage: "権利", kind: "choice", optional: true, ask: () => "隣の土地との境界は決まっていますか？", chips: () => ["確定済み", "未確定", "一部確定"], unknown: UNKNOWN,
     filled: field("boundary"), apply: (v, d) => ({ boundary: v, ...(v === "未確定" ? { specialNoteTags: [...new Set([...d.specialNoteTags, "boundary-unconfirmed"])] } : {}) }), show: text("boundary") },
+  { id: "roadAccess", stage: "権利", kind: "choice", optional: true, ask: () => "敷地は道路に接していますか？（公道か私道か）", chips: () => ["公道に接している", "私道に接している", "接道に問題あり"], unknown: UNKNOWN,
+    filled: field("roadAccess"), apply: simple("roadAccess"), show: text("roadAccess") },
   // 設備
   { id: "utilities", stage: "設備", kind: "text", optional: true, when: hasBuilding, ask: () => "水まわりは何ですか？", chips: () => ["上下水道", "浄化槽", "井戸", "汲み取り式トイレ"], placeholder: "例：上下水道",
     filled: field("utilities"), apply: simple("utilities"), show: text("utilities") },
@@ -322,7 +332,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
     : current ? <div className="convo-answer">
       {!typing && current.chips && <div className="choice-chips">{current.chips(draft).map((choice) => <button type="button" key={choice} onClick={() => answer(choice, true)}>{choice}</button>)}{current.kind === "choice" && current.unknown && <button type="button" className="is-unknown" onClick={dontKnow}>{UNKNOWN}</button>}</div>}
       {current.kind === "photos"
-        ? <><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage}/>
+        ? <><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage} labels={draft.imageLabels} onLabelsChange={(imageLabels) => update({ imageLabels })} hasBuilding={!["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(draft.propertyType)}/>
           <div className="convo-actions"><button type="button" className="button button-dark" onClick={() => answer("")}>{draft.images.length ? "この写真で次へ" : "写真なしで次へ"}</button></div></>
         : (current.kind !== "choice" || current.placeholder) && <form className="chat-form" onSubmit={(e) => { e.preventDefault(); answer(value); }}>
           {current.kind === "textarea"

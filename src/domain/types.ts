@@ -29,6 +29,14 @@ export type Property = {
   /** 仕様書 v0.2 の詳細情報 */
   description?: string; gas?: string; boundary?: string; leftovers?: string; registry?: string;
   roofLeak?: string; termite?: string; rebuild?: string; inheritanceRegistration?: string; buildingState?: string;
+  /** 仕様書 v0.4：階数・建物の状態・接道（いずれも「わからない」を選べる） */
+  floors?: string; floorTilt?: string; exteriorWall?: string; roofCondition?: string; plumbing?: string; repairNeed?: string; roadAccess?: string;
+  /** 価格とは別の費用（掲載者申告・自由記入） */
+  removalCostNote?: string; otherCostNote?: string;
+  /** 写真ごとの撮影箇所（写真のURL → 「外観」「キッチン」など） */
+  imageLabels?: Record<string, string>;
+  /** 運営者が所有者・売却権限の資料を確認したか（本人確認とは別） */
+  ownershipVerified?: boolean;
   /** 町名・番地など（非公開。掲載者本人と運営者だけに返る） */
   detailAddress?: string;
   /** 掲載者の認証バッジ（メール確認済み・本人確認済み・宅建業者確認済み） */
@@ -73,6 +81,8 @@ export type Filters = {
   group: string;
   /** 初期費用（敷金・礼金・その他）の上限（円）、駅徒歩の上限（分）、こだわり条件（カンマ区切り）、敷金・礼金なし */
   maxInitial: string; maxWalk: string; features: string; noDepositKey: string;
+  /** 仕様書 v0.4 空き家特化検索：修繕必要・雨漏りなし・シロアリなし・水回り使える（いずれも "1"） */
+  repair: string; noLeak: string; noTermite: string; plumbingOk: string;
 };
 
 /** トーク（掲載者と検討者のサイト内のやり取り。連絡先は開示しない）。 */

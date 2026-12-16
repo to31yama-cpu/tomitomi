@@ -1,4 +1,5 @@
 import { listPrice } from "../domain/rent";
+import { problemTagsOf } from "../domain/conditionFields";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type TransitionEvent } from "react";
 import { CAT } from "../domain/constants";
 import { money } from "../domain/format";
@@ -225,8 +226,8 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
             {item.occupancy && <span className="feed-condition-chip">{item.occupancy}</span>}
           </div>
           <div className="feed-condition-row feed-condition-row-notes">
-            {normalizeSpecialNoteTags(item.specialNoteTags, item.specialNotes).length
-              ? <SpecialNoteBadges tags={normalizeSpecialNoteTags(item.specialNoteTags, item.specialNotes)} limit={4} compact/>
+            {problemTagsOf(item).length
+              ? <SpecialNoteBadges tags={problemTagsOf(item)} limit={4} compact/>
               : <><span className="feed-condition-chip is-soft">引渡し {item.handover || "相談"}</span>{item.parking && <span className="feed-condition-chip is-soft">{item.parking.includes("なし") ? "駐車場なし" : "駐車場あり"}</span>}</>}
           </div>
         </div>

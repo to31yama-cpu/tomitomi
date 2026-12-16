@@ -1,8 +1,12 @@
 import definitions from "./specialNoteTags.json";
 
-export type SpecialNoteTag = { id: string; label: string; legacy: string[] };
+export type SpecialNoteGroup = "building" | "land" | "handover" | "use";
+export type SpecialNoteTag = { id: string; label: string; group: SpecialNoteGroup; legacy: string[] };
+export const SPECIAL_NOTE_GROUPS: { id: SpecialNoteGroup; label: string }[] = [
+  { id: "building", label: "建物" }, { id: "land", label: "土地・権利" }, { id: "handover", label: "引き渡し" }, { id: "use", label: "向いている使い方" },
+];
 
-export const SPECIAL_NOTE_TAGS: readonly SpecialNoteTag[] = definitions;
+export const SPECIAL_NOTE_TAGS: readonly SpecialNoteTag[] = definitions as SpecialNoteTag[];
 export const SPECIAL_NOTE_DISCLAIMER = "特記事項は掲載者の申告です。運営者は内容を確認していません。必ず現地・登記・役所等で要確認です。";
 
 const byId = new Map(SPECIAL_NOTE_TAGS.map((tag) => [tag.id, tag]));
@@ -25,4 +29,5 @@ export function normalizeSpecialNoteTags(tags: unknown, legacyText?: unknown): s
   return SPECIAL_NOTE_TAGS.map((tag) => tag.id).filter((id) => found.has(id));
 }
 
+export const specialNoteGroupOf = (id: string) => byId.get(id)?.group;
 export const specialNoteLabels = (ids: string[]) => ids.map(specialNoteLabel).filter(Boolean);
