@@ -4,6 +4,7 @@ import { GROUP_TABS, FEATURES, initialCost, isRent, moveInTotal, noDepositKey, w
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import { needsRepair, problemTagsOf } from "./conditionFields";
 import { verificationOf } from "./verification";
+import { completenessOf } from "./completeness";
 
 export const emptyFilters: Filters = {
   prefecture: "", municipality: "", category: "", type: "", occupancy: "",
@@ -19,6 +20,7 @@ export const emptyFilters: Filters = {
 export const SORT_OPTIONS = [
   { value: "newest", label: "新着順" },
   { value: "photo-first", label: "写真付き優先" },
+  { value: "info-desc", label: "情報が充実している順" },
   { value: "price-asc", label: "価格・家賃の安い順" },
   { value: "initial-asc", label: "初期費用の安い順" },
   { value: "movein-asc", label: "入居時の支払いが安い順" },
@@ -92,7 +94,7 @@ export function filtersFromSearch(search: string): Filters {
     hasPhoto: get("hasPhoto") === "1" ? "1" : "",
     parking: get("parking") === "1" ? "1" : "",
     buildingState: BUILDING_STATES.includes(get("buildingState")) ? get("buildingState") : "",
-    sort: ["newest", "price-asc", "price-desc", "land-desc", "views", "initial-asc", "movein-asc", "walk-asc", "area-desc", "built-desc", "photo-first"].includes(sort) ? sort : "newest",
+    sort: ["newest", "price-asc", "price-desc", "land-desc", "views", "initial-asc", "movein-asc", "walk-asc", "area-desc", "built-desc", "photo-first", "info-desc"].includes(sort) ? sort : "newest",
   };
 }
 
@@ -158,6 +160,8 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
   });
   // 写真付きの物件を優先表示する。標準の並び（新着順）では写真付きを先に、
   // 価格順などを選んだときは、その並びを崩さず同じ値どうしの中で写真付きを先にする。
+  const scores = new Map<string, number>();
+  const infoScore = (p: Property) => { if (!scores.has(p.id)) scores.set(p.id, completenessOf(p as Property & Record<string, unknown>).percent); return scores.get(p.id)!; };
   const photoFirst = (a: Property, b: Property) => Number((b.images?.length ?? 0) > 0) - Number((a.images?.length ?? 0) > 0);
   return rows.sort((a, b) => {
     if (f.sort === "price-asc") return a.price - b.price || photoFirst(a, b);
@@ -171,6 +175,8 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.sort === "area-desc") return (Number(b.buildingArea) || Number(b.landArea) || 0) - (Number(a.buildingArea) || Number(a.landArea) || 0);
     if (f.sort === "built-desc") return (parseBuiltYear(b.builtYear) ?? 0) - (parseBuiltYear(a.builtYear) ?? 0) || photoFirst(a, b);
     if (f.sort === "views") return b.views - a.views || photoFirst(a, b);
+    // 情報が充実している順（%は掲載者だけに見せるので、並びにだけ使う）
+    if (f.sort === "info-desc") return infoScore(b) - infoScore(a) || b.createdAt.localeCompare(a.createdAt);
     return photoFirst(a, b) || b.createdAt.localeCompare(a.createdAt);
   });
 }

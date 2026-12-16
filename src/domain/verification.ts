@@ -8,7 +8,7 @@ export type VerifySource = "self" | "expert";
 export type VerifyEntry = { status: VerifyStatus; source?: VerifySource; basis?: string; date?: string; by?: string; note?: string };
 
 export const VERIFY_ITEMS: { key: VerifyKey; label: string; short: string; building?: boolean; detail?: boolean; conditional?: boolean }[] = [
-  { key: "rebuild", label: "再建築可否", short: "再建築", detail: true, conditional: true },
+  { key: "rebuild", label: "再建築可否", short: "再建築", conditional: true },
   { key: "roadAccess", label: "接道状況", short: "接道", conditional: true },
   { key: "water", label: "上水道", short: "上水道" },
   { key: "sewer", label: "下水道", short: "下水道" },
@@ -16,6 +16,8 @@ export const VERIFY_ITEMS: { key: VerifyKey; label: string; short: string; build
   { key: "boundary", label: "境界確定状況", short: "境界" },
 ];
 export const VERIFY_KEYS = VERIFY_ITEMS.map((item) => item.key);
+/** 運営者の「確認済み」を付けない項目 */
+export const SELF_ONLY_KEYS: VerifyKey[] = ["rebuild"];
 
 export const STATUS_INFO: Record<VerifyStatus, { label: string; short: string; icon: string }> = {
   ok: { label: "問題なし", short: "問題なし", icon: "✓" },
@@ -43,7 +45,7 @@ export function statusText(key: VerifyKey | string, status: VerifyStatus): { lab
 /** 情報の出どころ。「確認済み」は運営者が根拠（資料など）を確認したときだけ。 */
 export const SOURCE_LABEL: Record<VerifySource, string> = { self: "掲載者申告", expert: "確認済み" };
 /** 回答の項目のうち、運営者が根拠を確認して「確認済み」にできるもの（仕様 v2 の9章）。 */
-export const ANSWER_VERIFY_KEYS = ["setback", "termite", "buildingState"] as const;
+export const ANSWER_VERIFY_KEYS = ["termite", "buildingState"] as const;
 /** 回答の項目が運営者の確認済みか（回答が変わっていれば確認済みではない）。 */
 export function answerConfirmed(p: Partial<Property>, key: string): boolean {
   const entry = (p.verifications as Record<string, VerifyEntry & { answer?: string }> | undefined)?.[key];
@@ -66,7 +68,8 @@ export function legacyAnswer(p: Partial<Property>, key: VerifyKey): string {
 /** 項目の確認状況（登録がなければ未確認）。 */
 export function verificationOf(p: Partial<Property>, key: VerifyKey): VerifyEntry & { source: VerifySource; registered: boolean } {
   const entry = p.verifications?.[key];
-  if (entry && isStatus(entry.status)) return { ...entry, source: entry.source === "expert" ? "expert" : "self", registered: true };
+  // 再建築は「確認済み」を付けない（掲載者の申告として表示する）
+  if (entry && isStatus(entry.status)) return { ...entry, source: entry.source === "expert" && !SELF_ONLY_KEYS.includes(key) ? "expert" : "self", registered: true };
   return { status: "unconfirmed", source: "self", registered: false };
 }
 

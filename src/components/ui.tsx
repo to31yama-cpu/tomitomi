@@ -44,5 +44,7 @@ export function PropertyStats({ views, likes, className = "" }: { views?: number
 }
 export function Info({ label, value }: { label: string; value: string }) {
   if (isUnknownValue(value)) return <div className="info-item is-unknown"><small>{label}</small><b><span className="unknown-value" title="掲載者も把握していない項目です。トークで相談・確認できます。">わからない</span></b><em>掲載者も未確認。トークで相談できます</em></div>;
-  return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>;
+  // 記載のない項目は出さない（載っている情報だけを見せる）
+  if (!value || !value.trim()) return null;
+  return <div className="info-item"><small>{label}</small><b>{value}</b></div>;
 }

@@ -45,7 +45,6 @@ export const CONDITION_FIELDS: ConditionField[] = [
   { key: "roadAccess", label: "接道状況", section: "land", choices: ["公道に接している", "私道に接している", "接道に問題あり"], tone: match(/公道/, /問題/, /私道/) },
   { key: "roadWidth", label: "前面道路の幅", section: "land", na: true, choices: ["4m以上", "2m以上4m未満", "2m未満"], tone: match(/4m以上/, /2m未満/, /4m未満/), placeholder: "例：約4.5m" },
   { key: "roadDirection", label: "接道方向", section: "land", choices: ["北", "東", "南", "西", "角地（2方向以上）"] },
-  { key: "setback", label: "セットバック", section: "land", na: true, choices: ["不要", "必要"], tone: match(/不要/, /^$/, /必要/), placeholder: "例：約0.5m必要" },
   { key: "legalRestrictions", label: "法令上の制限", section: "land", na: true, choices: ["特になし", "市街化調整区域", "建築協定あり"], placeholder: "例：建ぺい率60%・容積率200%" },
   { key: "boundary", label: "境界確定", section: "land", choices: ["確定済み", "一部確定", "未確定"], tone: match(/^確定済/, /^未確定/, /一部/) },
   { key: "utilities", label: "上下水道", section: "land", choices: ["上下水道", "浄化槽", "井戸", "汲み取り式トイレ"], placeholder: "例：公営水道・浄化槽" },

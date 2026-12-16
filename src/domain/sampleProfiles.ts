@@ -16,7 +16,7 @@ const POSTERS: SamplePoster[] = [
     ] },
   { id: "sample-c", name: "水戸の古家オーナー", business: false, badges: ["メール確認済み"], area: "茨城県", since: "2026-02", companyName: "", replyRate: null,
     bio: "相続した家と土地を手放したくて登録しました（架空のサンプルです）。",
-    properties: ["sample-2", "sample-3", "sample-6", "sample-7", "sample-8"] },
+    properties: ["sample-19", "sample-2", "sample-3", "sample-6", "sample-7", "sample-8"] },
   { id: "sample-d", name: "空きスペース貸します", business: false, badges: ["メール確認済み", "本人確認済み"], area: "", since: "2026-06", companyName: "", replyRate: 75,
     bio: "使っていない部屋・駐車場・倉庫を貸しています（架空のサンプルです）。",
     properties: ["sample-12", "sample-14", "sample-16", "sample-17"] },

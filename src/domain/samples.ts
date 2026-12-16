@@ -66,3 +66,34 @@ const SAMPLE_VERIFICATIONS: Record<string, Property["verifications"]> = {
   "sample-7": { rebuild: { status: "ok", source: "self", basis: "所有者が役所で確認（サンプル）", by: "所有者本人（サンプル）" }, roadAccess: { status: "investigating", source: "self" } },
 };
 for (const property of SAMPLE_PROPERTIES) if (SAMPLE_VERIFICATIONS[property.id]) property.verifications = SAMPLE_VERIFICATIONS[property.id];
+
+// 情報がすべてそろったサンプル（物件情報の充実度100%の見え方を確かめるため。架空）。
+{
+  const img = (name: string) => `/samples/sample-19-${name}.svg`;
+  const photos: [string, string][] = [
+    ["exterior-1", "外観"], ["exterior-2", "外観"], ["living-1", "リビング・居室"], ["living-2", "リビング・居室"], ["kitchen", "キッチン"], ["bath", "浴室"],
+    ["washroom", "洗面所"], ["toilet", "トイレ"], ["room-1", "その他の室内"], ["room-2", "その他の室内"], ["damage", "損傷・劣化箇所"], ["yard", "庭・駐車場・外構"], ["plan", "間取り図"],
+  ];
+  const base = sample("sample-19", "情報がそろった庭付きの平屋（土浦市）", "土浦市", "paid-transfer", 4800000, "3LDK", "264", "2026-12-14T09:00:00.000Z", "", "", "空き家", "戸建て");
+  SAMPLE_PROPERTIES.unshift({
+    ...base,
+    publicArea: "右籾",
+    description: "土浦駅から車で10分ほどの住宅地にある平屋です（架空のサンプル）。南向きで日当たりがよく、庭で家庭菜園ができます。屋根は2018年に葺き替え済み。北側の外壁に小さなひびがあり、写真で載せています。",
+    condition: "北側の外壁に小さなひびがあります（写真あり）。水回りはそのまま使えます。",
+    buildingArea: "92", builtYear: "1988年", structure: "木造", floors: "平屋", rights: "土地・建物とも単独名義（架空）", registry: "相続登記済み（架空）",
+    occupancy: "空き家", handover: "即時",
+    roadWidth: "4m以上", roadDirection: "南", legalRestrictions: "特になし",
+    buildingState: "一部修繕が必要", termite: "なし", roofLeak: "なし", electricity: "使える", gas: "プロパンガス", parking: "敷地内に2台（架空）", leftovers: "なし", repairHistory: "2018年に屋根を葺き替え",
+    utilities: "公営水道・浄化槽", access: "土浦駅から車で約10分（架空）", zoning: "第一種低層住居専用地域（架空）", taxAmount: "",
+    verifications: {
+      rebuild: { status: "ok", source: "self", note: "南側4mの公道に6m接道（架空）" },
+      roadAccess: { status: "ok", source: "self", note: "南側4mの公道（架空）" },
+      water: { status: "ok", source: "self", note: "公営水道" }, sewer: { status: "ok", source: "self", note: "浄化槽" },
+      roofLeak: { status: "ok", source: "self" }, boundary: { status: "ok", source: "self" },
+    },
+    images: photos.map(([name]) => img(name)),
+    imageLabels: Object.fromEntries(photos.map(([name, label]) => [img(name), label])),
+    specialNoteTags: ["for-diy"], selectionPriority: "reuse", preferredUse: "住まいとして、または週末の家庭菜園の拠点に（架空の条件）",
+    rebuild: "", boundary: "", views: 34, likes: 9,
+  });
+}

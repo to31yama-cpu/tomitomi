@@ -3,7 +3,7 @@ import { adminPassword, allowedAvailability, allowedInquiryStatus, allowedProper
 import { clientIp, readJson, sendJson } from "../http.mjs";
 import { allowRequest, issueAdminToken, passwordMatches, revokeAdminToken, tokenFor } from "../security.mjs";
 import { changeStore, cleanupOrphanUploads, currentStore } from "../store.mjs";
-import { adminProperty, cleanText, VERIFY_KEYS, ANSWER_VERIFY_KEYS, expertVerification } from "../validation.mjs";
+import { adminProperty, cleanText, VERIFY_KEYS, ANSWER_VERIFY_KEYS, SELF_ONLY_VERIFY_KEYS, expertVerification } from "../validation.mjs";
 import { appendAudit } from "../audit.mjs";
 import { badgesOf, userView } from "../auth.mjs";
 import { runListingJobs, runRetentionJobs } from "../jobs.mjs";
@@ -94,7 +94,7 @@ export const adminRoutes = [
     const id = decodeURIComponent(params[1]);
     const body = await readJson(request);
     const answerKey = ANSWER_VERIFY_KEYS.includes(body.key);
-    if (!VERIFY_KEYS.includes(body.key) && !answerKey) return sendJson(response, 400, { error: "項目を選んでください。" });
+    if ((!VERIFY_KEYS.includes(body.key) && !answerKey) || SELF_ONLY_VERIFY_KEYS.includes(body.key)) return sendJson(response, 400, { error: "その項目は確認済みにできません。" });
     const entry = expertVerification(answerKey ? { ...body, status: "ok" } : body);
     if (!entry) return sendJson(response, 400, { error: "状態を選んでください。" });
     if (entry.status === "conditional" && !["rebuild", "roadAccess"].includes(body.key)) return sendJson(response, 400, { error: "「条件付き」は再建築・接道だけで選べます。" });

@@ -1,6 +1,6 @@
 // 確認状況のバッジ・物件ページの一覧・入力欄。色だけに頼らず、必ず記号と文字でも状態を出す。
 import { Field } from "./ui";
-import { legacyAnswer, quickChecks, SOURCE_LABEL, statusesFor, statusText, VERIFY_ITEMS, cardVerifications, verificationOf, verifyItemsFor, type VerifyEntry, type VerifyKey, type VerifySource, type VerifyStatus } from "../domain/verification";
+import { legacyAnswer, quickChecks, SELF_ONLY_KEYS, SOURCE_LABEL, statusesFor, statusText, VERIFY_ITEMS, cardVerifications, verificationOf, verifyItemsFor, type VerifyEntry, type VerifyKey, type VerifySource, type VerifyStatus } from "../domain/verification";
 
 const CONFIRMED: VerifyStatus[] = ["ok", "conditional", "ng"];
 import type { Property } from "../domain/types";
@@ -28,10 +28,11 @@ export function VerificationSection({ property }: { property: Property }) {
     <ul className="verify-list">{items.map((item) => {
       const v = verificationOf(property, item.key);
       const answer = legacyAnswer(property, item.key);
-      const details: [string, string][] = [["確認根拠", v.basis || ""], ["確認日", v.date ? v.date.replace(/-/g, "/") : ""], ["確認者", v.by || ""], ["備考", v.note || ""]].filter(([, value]) => value) as [string, string][];
+      const noteLabel = v.status === "conditional" ? "条件" : "備考";
+      const details: [string, string][] = (SELF_ONLY_KEYS.includes(item.key) ? [[noteLabel, v.note || ""]] : [["確認根拠", v.basis || ""], ["確認日", v.date ? v.date.replace(/-/g, "/") : ""], ["確認者", v.by || ""], [noteLabel, v.note || ""]]).filter(([, value]) => value) as [string, string][];
       return <li key={item.key} className="verify-item">
         <div className="verify-row"><span className="verify-label">{item.label}</span><VerifyBadge itemKey={item.key} label="" status={v.status} source={v.source}/></div>
-        <p className="verify-meta">{v.registered && CONFIRMED.includes(v.status) ? (v.source === "expert" ? "確認済み（運営者が根拠を確認）" : SOURCE_LABEL.self) : v.registered ? SOURCE_LABEL.self : "登録なし"}{!v.registered && answer ? ` ・ 掲載者の回答：${answer}（未確認）` : ""}</p>
+        {(v.registered || answer) && <p className="verify-meta">{v.registered && CONFIRMED.includes(v.status) ? (v.source === "expert" ? "確認済み（運営者が根拠を確認）" : SOURCE_LABEL.self) : v.registered ? SOURCE_LABEL.self : ""}{!v.registered && answer ? `掲載者の回答：${answer}（未確認）` : ""}</p>}
         {details.length > 0 && <dl className="verify-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       </li>;
     })}</ul>
@@ -61,7 +62,7 @@ export function VerificationFields({ values, onChange, propertyType }: { values:
             <Field label="確認者"><input id={`verify-${item.key}-by`} maxLength={60} value={entry.by || ""} onChange={(e) => set(item.key, { by: e.target.value })} placeholder="例：所有者本人 / ○○不動産"/></Field>
             <Field label={entry.status === "conditional" ? "条件の内容" : "備考"}><input id={`verify-${item.key}-note`} maxLength={300} value={entry.note || ""} onChange={(e) => set(item.key, { note: e.target.value })} placeholder={entry.status === "conditional" ? "例：セットバック約0.5mが必要" : "例：私道の持分あり"}/></Field>
           </div>
-          : (entry.status !== "unconfirmed" || entry.note) && <Field label="備考（任意）"><input id={`verify-${item.key}-note`} maxLength={300} value={entry.note || ""} onChange={(e) => set(item.key, { note: e.target.value })} placeholder={item.key === "roadAccess" ? (entry.status === "conditional" ? "例：セットバックが必要" : "例：南側4mの公道") : item.key === "water" ? "例：公営水道" : item.key === "sewer" ? "例：浄化槽" : ""}/></Field>}
+          : (entry.status !== "unconfirmed" || entry.note) && <Field label={entry.status === "conditional" ? "条件の内容（セットバックなど）" : "備考（任意）"}><input id={`verify-${item.key}-note`} maxLength={300} value={entry.note || ""} onChange={(e) => set(item.key, { note: e.target.value })} placeholder={item.key === "rebuild" ? (entry.status === "conditional" ? "例：セットバック約0.5mが必要" : "") : item.key === "roadAccess" ? (entry.status === "conditional" ? "例：セットバックが必要" : "例：南側4mの公道") : item.key === "water" ? "例：公営水道" : item.key === "sewer" ? "例：浄化槽" : ""}/></Field>}
       </div>;
     })}
   </fieldset>;

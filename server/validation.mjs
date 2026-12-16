@@ -142,12 +142,14 @@ export function cleanVerifications(value, existing = {}) {
     const before = existing?.[key];
     if (!entry || (entry.status === "conditional" && !CONDITIONAL_KEYS.has(key))) continue;
     if (entry.status === "unconfirmed" && !entry.basis && !entry.date && !entry.by && !entry.note) continue;
-    result[key] = { ...entry, source: before?.source === "expert" && sameVerify(before, entry) ? "expert" : "self" };
+    result[key] = { ...entry, source: before?.source === "expert" && sameVerify(before, entry) && !SELF_ONLY_VERIFY_KEYS.includes(key) ? "expert" : "self" };
   }
   return result;
 }
 /** 回答の項目のうち、運営者が根拠を確認して「確認済み」にできるもの。回答が変わると確認済みは外れる。 */
-export const ANSWER_VERIFY_KEYS = ["setback", "termite", "buildingState"];
+export const ANSWER_VERIFY_KEYS = ["termite", "buildingState"];
+/** 運営者の「確認済み」を付けない項目（再建築は掲載者の申告だけ） */
+export const SELF_ONLY_VERIFY_KEYS = ["rebuild"];
 /** 運営者が登録する専門家の確認。 */
 export function expertVerification(raw) {
   const entry = cleanVerifyEntry(raw);

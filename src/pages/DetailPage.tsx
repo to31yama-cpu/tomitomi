@@ -11,7 +11,6 @@ import { problemTagsOf } from "../domain/conditionFields";
 import { areaPath } from "../domain/areas";
 import { showsVerification } from "../domain/verification";
 import { VerificationSection } from "../components/Verification";
-import { MissingInfoSection } from "../components/Completeness";
 import { ConditionSection } from "../components/ConditionSection";
 import { ProblemTagGroups } from "../components/SpecialNoteTags";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
@@ -119,7 +118,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <div className="info-grid">{BASIC_KEYS.filter((key) => !rent || !["handover"].includes(key)).map((key) => <Info key={key} label={BASIC_LABELS[key]} value={detailMap[key] ?? ""}/>)}</div>
         </section>
         {verify && <VerificationSection property={property}/>}
-        {hasBuilding && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」「未入力」の項目は、トークで確認できます。"/>}
+        {hasBuilding && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」の項目や載っていない項目は、トークで確認できます。"/>}
         {!hasBuilding && property.leftovers && <ConditionSection title="物件の状態" id="condition" property={property} section="building" only={["leftovers"]}/>}
         {problemTags.length > 0 && <section className="detail-card note-section" aria-labelledby="problem-tags-title">
           <h2 id="problem-tags-title">問題点・特徴タグ</h2>
@@ -144,7 +143,6 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           </div>
           <p className="muted small">金額はすべて掲載者の申告です。登記・税金・仲介手数料などは別にかかることがあります。契約前に必ず確認してください。</p>
         </section>}
-        <MissingInfoSection property={property}/>
         <section className="detail-card">
           <h2>物件について</h2>
           {property.description && <p className="detail-description">{property.description}</p>}

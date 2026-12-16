@@ -85,10 +85,10 @@ export const SALE_WEIGHTS: Cat[] = [
     { key: "rights", label: "土地の権利関係", weight: 1, field: "rights", score: (p) => either(textState(/サンプル/.test(text(p, "rights")) ? "" : text(p, "rights")), textState(text(p, "registry"))) },
   ] },
   { id: "road", label: "接道・再建築", items: [
-    { key: "rebuild", label: "再建築可否", weight: 7, field: "verify-rebuild", score: (p) => verifyState(p, "rebuild") },
-    { key: "roadAccess", label: "接道状況", weight: 5, field: "verify-roadAccess", score: (p) => verifyState(p, "roadAccess") },
+    // セットバックの有無は「再建築可否」（条件付きで可能）にまとめた
+    { key: "rebuild", label: "再建築可否", weight: 8, field: "verify-rebuild", score: (p) => verifyState(p, "rebuild") },
+    { key: "roadAccess", label: "接道状況", weight: 6, field: "verify-roadAccess", score: (p) => verifyState(p, "roadAccess") },
     { key: "roadWidth", label: "前面道路の幅", weight: 4, field: "cond-roadWidth", score: (p) => textState(text(p, "roadWidth")) },
-    { key: "setback", label: "セットバックの有無", weight: 2, field: "cond-setback", score: (p) => textState(text(p, "setback")) },
     { key: "roadDirection", label: "接道方向", weight: 2, field: "cond-roadDirection", score: (p) => textState(text(p, "roadDirection")) },
   ] },
   { id: "condition", label: "建物状態・設備", items: [
