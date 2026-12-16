@@ -217,3 +217,7 @@ export const getPublicProfile = (id: string): Promise<PublicProfile> => request(
 export type SiteNotification = { id: string; kind: "talk" | "review" | "expiry" | "account"; at: string; title: string; text: string; link: string; important?: boolean; unread: boolean };
 export const getNotifications = (): Promise<{ notifications: SiteNotification[]; unread: number }> => request("/api/me/notifications");
 export const markNotificationsSeen = () => request<{ ok: true }>("/api/me/notifications/seen", { method: "POST", body: "{}" });
+
+/** 運営者：専門家による確認を登録する（掲載者の申告とは区別して表示）。 */
+export const adminVerify = async (token: string, id: string, body: { key: string; status: string; basis: string; date: string; by: string; note: string }): Promise<Property> =>
+  (await request<{ property: Property }>(`/api/admin/properties/${encodeURIComponent(id)}/verification`, { method: "POST", body: JSON.stringify(body) }, token)).property;

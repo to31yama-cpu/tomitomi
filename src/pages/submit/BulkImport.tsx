@@ -37,7 +37,7 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
 
   const downloadTemplate = (kind: "sale" | "rent") => {
     const url = URL.createObjectURL(new Blob([templateCsv(kind)], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a"); link.href = url; link.download = kind === "rent" ? "akimatch_chintai_template.csv" : "akimatch_baibai_template.csv"; link.click();
+    const link = document.createElement("a"); link.href = url; link.download = kind === "rent" ? "ouchi-keijiban_chintai_template.csv" : "ouchi-keijiban_baibai_template.csv"; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 

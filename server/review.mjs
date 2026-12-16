@@ -2,7 +2,6 @@
 // 将来 AI に置き換えられるよう、結果は { level, message } の一覧で返す。所有権や売却権限を証明するものではない。
 import { missingForPublic } from "./validation.mjs";
 
-const BARGAIN_LIMIT_YEN = 3_000_000;
 const RENT = new Set(["rent", "share", "short-term", "space"]);
 /** 不適切な表現の例（運用しながら追加する）。 */
 const NG_WORDS = ["必ず儲か", "絶対に儲", "投資確実", "元本保証", "反社", "暴力団", "現金のみ手渡し", "前金のみ", "振込先変更", "LINEで連絡", "ラインで連絡"];
@@ -25,8 +24,6 @@ export function reviewChecks(property, others = []) {
   const price = Number(property.price) || 0;
   if (property.category === "free" && price > 0) add("error", "区分が無償譲渡なのに価格が0円ではありません。");
   if (property.category === "owner-pays" && !(Number(property.ownerContribution) > 0)) add("warn", "区分が有償譲渡（引取り費用あり）ですが、引取り費用が入力されていません。");
-  if (property.category === "bargain" && price > BARGAIN_LIMIT_YEN) add("warn", "区分が格安売却ですが、価格が目安（300万円）を超えています。");
-  if (property.category === "paid-transfer" && price <= BARGAIN_LIMIT_YEN) add("info", "区分が通常売却ですが、価格が300万円以下です（格安売却の可能性）。");
   // 賃貸の条件
   if (RENT.has(property.category)) {
     const deposit = Number(property.deposit) || 0, keyMoney = Number(property.keyMoney) || 0, other = Number(property.otherInitialCost) || 0;

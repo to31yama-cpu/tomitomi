@@ -5,10 +5,10 @@ import type { Property } from "../domain/types";
 
 const TONE_LABEL: Record<string, string> = { good: "", warn: "注意", bad: "要確認", unknown: "", empty: "", plain: "" };
 
-export function ConditionSection({ title, id, property, section, lead, extra = [], only }: { title: string; id: string; property: Property; section: "building" | "land"; lead?: string; extra?: [string, string][]; only?: ConditionKey[] }) {
+export function ConditionSection({ title, id, property, section, lead, extra = [], only, exclude = [] }: { title: string; id: string; property: Property; section: "building" | "land"; lead?: string; extra?: [string, string][]; only?: ConditionKey[]; exclude?: string[] }) {
   const values = property as unknown as Record<string, string | undefined>;
   const building = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(property.propertyType);
-  const fields = CONDITION_FIELDS.filter((field) => field.section === section && (building || !field.building) && (!only || only.includes(field.key)));
+  const fields = CONDITION_FIELDS.filter((field) => field.section === section && (building || !field.building) && (!only || only.includes(field.key)) && !exclude.includes(field.key));
   const rows = fields.map((field) => ({ label: field.label, ...conditionView(field, values[field.key]) }));
   const answered = rows.filter((row) => row.tone !== "empty").length;
   return <section className="detail-card condition-section" aria-labelledby={`${id}-title`}>

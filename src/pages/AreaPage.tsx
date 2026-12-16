@@ -1,4 +1,4 @@
-// 地域別ページ（/area/ibaraki/tsukuba など）：その市区町村の空き家・格安物件。検索エンジンから来た人の入口。
+// 地域別ページ（/area/ibaraki/tsukuba など）：その市区町村の空き家・土地。検索エンジンから来た人の入口。
 import { useEffect, useMemo } from "react";
 import { PropertyRow } from "../components/PropertyCard";
 import { Breadcrumbs } from "../components/ui";
@@ -19,8 +19,8 @@ export function AreaPage({ prefecture, municipality, properties, go, favorites, 
   const rent = here.filter((p) => isRent(p.category));
   const free = sale.filter((p) => p.price === 0).length;
   useEffect(() => {
-    const restore = setPageTitle(`${municipality}の空き家・0円物件・格安物件 | アキマッチ`);
-    setMeta("description", `${prefecture}${municipality}の空き家・0円物件・格安物件の一覧。建物の状態や再建築の可否、残置物の有無まで掲載者の回答を確認できます。掲載・問い合わせは無料です。`);
+    const restore = setPageTitle(`${municipality}の空き家・土地 | おうち掲示板`);
+    setMeta("description", `${prefecture}${municipality}の空き家・土地・0円物件の一覧。建物の状態や再建築の可否、残置物の有無まで掲載者の回答を確認できます。掲載・問い合わせは無料です。`);
     return restore;
   }, [prefecture, municipality]);
   const search = `/listings?group=sale&prefecture=${encodeURIComponent(prefecture)}&municipality=${encodeURIComponent(municipality)}`;

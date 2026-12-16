@@ -9,6 +9,8 @@ import { TalkStart } from "../components/TalkStart";
 import { Badges } from "../components/LoginRequired";
 import { problemTagsOf } from "../domain/conditionFields";
 import { areaPath } from "../domain/areas";
+import { showsVerification } from "../domain/verification";
+import { VerificationSection } from "../components/Verification";
 import { ConditionSection } from "../components/ConditionSection";
 import { ProblemTagGroups } from "../components/SpecialNoteTags";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
@@ -18,6 +20,8 @@ import { detailCards, mapLink } from "../domain/detailFields";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
 
+/** 確認状況の欄に出す項目（売買では「物件の状態」「権利・土地情報」から外す）。 */
+const VERIFIED_FIELDS = ["rebuild", "roadAccess", "boundary", "utilities", "roofLeak"];
 const BASIC_KEYS = ["category", "listingRole", "location", "access", "floorPlan", "landArea", "buildingArea", "structure", "builtYear", "floors", "parking", "utilities"] as const;
 const BASIC_LABELS: Record<(typeof BASIC_KEYS)[number] | "handover", string> = { category: "物件分類", listingRole: "掲載者区分", location: "所在地", access: "交通", floorPlan: "間取り", landArea: "土地面積", buildingArea: "建物面積", structure: "構造", builtYear: "築年", floors: "階数", parking: "駐車場", utilities: "上下水道・設備", handover: "引渡し" };
 
@@ -53,6 +57,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
 
   const noteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
   const problemTags = problemTagsOf(property);
+  const verify = showsVerification(property);
   const hasBuilding = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(property.propertyType);
   const rent = isRent(property.category);
   const walk = walkMinutesOf(property);
@@ -111,14 +116,15 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <h2>物件の基本情報</h2>
           <div className="info-grid">{BASIC_KEYS.filter((key) => !rent || !["handover"].includes(key)).map((key) => <Info key={key} label={BASIC_LABELS[key]} value={detailMap[key] ?? ""}/>)}</div>
         </section>
-        {hasBuilding && <ConditionSection title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」「未入力」の項目は、トークで確認できます。"/>}
+        {verify && <VerificationSection property={property}/>}
+        {hasBuilding && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」「未入力」の項目は、トークで確認できます。"/>}
         {!hasBuilding && property.leftovers && <ConditionSection title="物件の状態" id="condition" property={property} section="building" only={["leftovers"]}/>}
         {problemTags.length > 0 && <section className="detail-card note-section" aria-labelledby="problem-tags-title">
           <h2 id="problem-tags-title">問題点・特徴タグ</h2>
           <ProblemTagGroups tags={problemTags}/>
           <p className="note-hint">{SPECIAL_NOTE_DISCLAIMER} 回答から自動で付いたタグも含みます。</p>
         </section>}
-        {!rent && <ConditionSection title="権利・土地情報" id="land" property={property} section="land" extra={[["用途地域", property.zoning || ""], ["権利に関する情報", property.rights || ""]]}/>}
+        {!rent && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="権利・土地情報" id="land" property={property} section="land" extra={[["用途地域", property.zoning || ""], ["権利に関する情報", property.rights || ""]]}/>}
         {!rent && <section className="detail-card">
           <h2>引き渡し条件</h2>
           <div className="info-grid">

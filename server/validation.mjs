@@ -112,6 +112,37 @@ const wholeNumber = (value) => { const v = Math.round(Number(value)); return Num
 const PRIVATE_FIELDS = ["detailAddress", "importSource", "realEstateId", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
 
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
+/** 確認状況の項目と状態。src/domain/verification.ts と合わせる。 */
+export const VERIFY_KEYS = ["rebuild", "roadAccess", "water", "sewer", "roofLeak", "boundary"];
+const VERIFY_STATUSES = new Set(["ok", "ng", "unconfirmed", "investigating"]);
+const cleanVerifyEntry = (raw) => {
+  if (!raw || typeof raw !== "object" || !VERIFY_STATUSES.has(raw.status)) return null;
+  const date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : "";
+  return { status: raw.status, basis: cleanText(raw.basis, 200), date, by: cleanText(raw.by, 60), note: cleanText(raw.note, 300) };
+};
+const sameVerify = (a, b) => a && b && ["status", "basis", "date", "by", "note"].every((key) => (a[key] || "") === (b[key] || ""));
+/**
+ * 掲載者から届いた確認状況。掲載者は「専門家が確認」を付けられない（運営者だけ）。
+ * 専門家の確認済みの項目は、掲載者が内容を変えたときだけ「掲載者の申告」に戻る。
+ */
+export function cleanVerifications(value, existing = {}) {
+  const result = {};
+  const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  for (const key of VERIFY_KEYS) {
+    const entry = cleanVerifyEntry(source[key]);
+    const before = existing?.[key];
+    if (!entry) continue;
+    if (entry.status === "unconfirmed" && !entry.basis && !entry.date && !entry.by && !entry.note) continue;
+    result[key] = { ...entry, source: before?.source === "expert" && sameVerify(before, entry) ? "expert" : "self" };
+  }
+  return result;
+}
+/** 運営者が登録する専門家の確認。 */
+export function expertVerification(raw) {
+  const entry = cleanVerifyEntry(raw);
+  return entry ? { ...entry, source: "expert" } : null;
+}
+
 export function propertyInput(input, existing = {}, { hasAccount = false } = {}) {
   const source = input && typeof input === "object" ? input : {};
   const rawCategory = cleanText(source.category ?? existing.category, 30);
@@ -152,6 +183,7 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   const features = Array.isArray(source.features ?? existing.features) ? (source.features ?? existing.features) : [];
   result.features = featureIds.filter((id) => features.includes(id));
   result.images = cleanImages(source.images ?? existing.images);
+  result.verifications = source.verifications !== undefined ? cleanVerifications(source.verifications, existing.verifications) : (existing.verifications || {});
   // 写真ごとの撮影箇所（掲載されている写真のぶんだけ、短い言葉で）
   const labels = source.imageLabels ?? existing.imageLabels;
   result.imageLabels = labels && typeof labels === "object" && !Array.isArray(labels)

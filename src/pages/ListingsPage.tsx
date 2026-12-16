@@ -32,7 +32,7 @@ const AVAILABILITY_OPTIONS = [
 type AkiyaChip = { label: string; kind: "category" | "tag" | "repair"; value: string };
 /** 仕様書 v0.4「空き家特化検索」：押すだけで絞り込める条件。 */
 const AKIYA_CHIPS: AkiyaChip[] = [
-  { label: "0円物件", kind: "category", value: "free" }, { label: "有償譲渡", kind: "category", value: "owner-pays" }, { label: "格安物件", kind: "category", value: "bargain" },
+  { label: "0円物件", kind: "category", value: "free" }, { label: "有償譲渡", kind: "category", value: "owner-pays" }, { label: "通常売買", kind: "category", value: "paid-transfer" },
   { label: "残置物あり", kind: "tag", value: "leftover-items" }, { label: "修繕必要", kind: "repair", value: "1" }, { label: "再建築不可", kind: "tag", value: "no-rebuild" },
   { label: "DIY向け", kind: "tag", value: "for-diy" }, { label: "相続物件", kind: "tag", value: "inheritance" }, { label: "即時引き渡し", kind: "tag", value: "immediate" },
 ];
@@ -94,7 +94,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   };
   return <div className="wrap page-wrap listings-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "探す" }]} />
-    <div className="page-heading"><div><div className="kicker">全国・安い物件の掲示板</div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "安い家・部屋・土地"}を探す</h1><p>家賃・初期費用・駅からの距離・こだわり条件で、細かく絞り込めます。</p></div><Link go={go} to="/submit" className="button button-dark">無料で投稿する　→</Link></div>
+    <div className="page-heading"><div><div className="kicker">全国の家・部屋・土地の掲示板</div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "家・部屋・土地"}を探す</h1><p>家賃・初期費用・駅からの距離・こだわり条件で、細かく絞り込めます。</p></div><Link go={go} to="/submit" className="button button-dark">無料で投稿する　→</Link></div>
     <nav className="group-tabs" aria-label="種類">{GROUP_TABS.map((tab) => <button key={tab.id} type="button" className={f.group === tab.id ? "is-active" : ""} aria-pressed={f.group === tab.id} onClick={() => pickGroup(tab.id)}>{tab.label}<small>{groupCounts[tab.id] ?? 0}</small></button>)}</nav>
     <div className="quick-chips" aria-label="よく使う条件">
       {f.group !== "sale" && f.group !== "space" && <>

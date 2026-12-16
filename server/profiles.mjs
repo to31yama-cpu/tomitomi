@@ -18,7 +18,7 @@ export function profileInput(source, current = {}) {
   const next = { ...current };
   if (typeof source.nickname === "string") {
     const nickname = source.nickname.normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NICKNAME_MAX);
-    if (/(アキマッチ|運営|公式|管理者|admin)/i.test(nickname)) return { error: "そのニックネームは使えません（運営者と間違えられるため）。" };
+    if (/(おうち掲示板|アキマッチ|運営|公式|管理者|admin)/i.test(nickname)) return { error: "そのニックネームは使えません（運営者と間違えられるため）。" };
     if (containsContact(nickname)) return { error: "ニックネームに連絡先は書けません。" };
     next.nickname = nickname;
   }

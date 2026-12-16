@@ -110,7 +110,7 @@ async function notifyCounterpart(talk, senderRole) {
   const from = senderRole === "requester" ? `${talk.name || "購入希望者"}さん` : "掲載者";
   await sendMail({
     to: recipient.email,
-    subject: "【アキマッチ】新着メッセージがあります",
+    subject: "【おうち掲示板】新着メッセージがあります",
     text: `${recipient.name || "会員"}さん\n\n「${property?.title || "物件"}」のトークに、${from}から新着メッセージがあります。\n下のリンクからログインして確認してください。\n\n${appBaseUrl}/talks?t=${talk.id}\n\n※ メッセージの内容は、安全のためメールには載せていません。\n※ 通知メールはマイページの「アカウント」で止められます。`,
   });
 }

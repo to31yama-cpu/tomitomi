@@ -15,7 +15,7 @@ export const typesFor = (draft: Pick<ListingDraft, "listingGroup">) => draft.lis
 /** 「何を載せますか？」の選択肢。 */
 export const GROUP_CHOICES: { value: ListingDraft["listingGroup"]; icon: string; label: string; hint: string }[] = [
   { value: "rent", icon: "🔑", label: "部屋・家を貸す", hint: "賃貸（アパート・マンション・戸建て）" },
-  { value: "sale", icon: "🏠", label: "家・土地を売る・譲る", hint: "0円譲渡・格安売却・通常売却" },
+  { value: "sale", icon: "🏠", label: "家・土地を売る・譲る", hint: "0円譲渡・有償譲渡・通常売買" },
   { value: "share", icon: "🛏", label: "シェアハウス", hint: "個室・相部屋の入居者募集" },
   { value: "short-term", icon: "📅", label: "短期で貸す", hint: "マンスリー・ウィークリー" },
   { value: "space", icon: "🅿", label: "土地・駐車場・倉庫を貸す", hint: "月極駐車場・貸地・倉庫・畑" },
@@ -66,8 +66,8 @@ export function ChoiceInput({ id, value, choices, onChange, placeholder }: { id:
 
 
 /** 状態・権利の項目をまとめて入力する欄（仕様書 v0.4。どの項目も「わからない」を選べる）。 */
-export function ConditionFieldsGroup({ section, values, onChange, hasBuilding, title, note }: { section: "basic" | "building" | "land"; values: Partial<Record<ConditionKey, string>>; onChange: (key: ConditionKey, value: string) => void; hasBuilding: boolean; title?: string; note?: string }) {
-  const fields = CONDITION_FIELDS.filter((field) => field.section === section && (hasBuilding || !field.building));
+export function ConditionFieldsGroup({ section, values, onChange, hasBuilding, title, note, exclude = [] }: { section: "basic" | "building" | "land"; values: Partial<Record<ConditionKey, string>>; onChange: (key: ConditionKey, value: string) => void; hasBuilding: boolean; title?: string; note?: string; exclude?: string[] }) {
+  const fields = CONDITION_FIELDS.filter((field) => field.section === section && (hasBuilding || !field.building) && !exclude.includes(field.key));
   if (!fields.length) return null;
   const body = fields.map((field) => field.key === "buildingState"
     ? <Field key={field.key} label={field.label}><select value={values.buildingState || ""} onChange={(e) => onChange("buildingState", e.target.value)}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? UNKNOWN_CHOICE : state}</option>)}</select></Field>
@@ -75,3 +75,6 @@ export function ConditionFieldsGroup({ section, values, onChange, hasBuilding, t
   if (!title) return <>{body}</>;
   return <fieldset className="condition-group span-two"><legend>{title}</legend>{note && <p className="condition-note">{note}</p>}<div className="form-grid">{body}</div></fieldset>;
 }
+
+/** 売買の掲載では、確認状況の欄で聞く項目（状態・権利の欄からは外す）。 */
+export const VERIFIED_FIELDS = ["rebuild", "roadAccess", "boundary", "utilities", "roofLeak"];

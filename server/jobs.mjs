@@ -23,7 +23,7 @@ export async function runListingJobs(now = Date.now()) {
       const due = REMINDERS.filter((reminder) => !property.reminders[reminder.key] && (reminder.days > 0 ? daysLeft <= reminder.days : daysLeft <= 0));
       for (const reminder of due) property.reminders[reminder.key] = new Date(now).toISOString();
       const latest = due.at(-1);
-      if (latest && owner?.emailVerified) mails.push({ to: owner.email, subject: `【アキマッチ】${latest.subject}：${property.title}`, text: `「${property.title}」の${latest.subject}（期限：${new Date(property.expiresAt).toLocaleDateString("ja-JP")}）。\n${latest.body}\n\n${appBaseUrl}/mypage` });
+      if (latest && owner?.emailVerified) mails.push({ to: owner.email, subject: `【おうち掲示板】${latest.subject}：${property.title}`, text: `「${property.title}」の${latest.subject}（期限：${new Date(property.expiresAt).toLocaleDateString("ja-JP")}）。\n${latest.body}\n\n${appBaseUrl}/mypage` });
       if (daysLeft <= 0) property.status = "expired";
     }
   });

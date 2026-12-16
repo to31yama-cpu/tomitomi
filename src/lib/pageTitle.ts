@@ -1,5 +1,5 @@
 // ブラウザーのタブの題名。ページごとの題名（地域別ページなど）と、未読の件数をまとめて出す。
-const DEFAULT_TITLE = "アキマッチ｜家との新しい出会いを。";
+const DEFAULT_TITLE = "おうち掲示板｜家との新しい出会いを。";
 let pageTitle = "";
 let unread = 0;
 const apply = () => { document.title = (unread > 0 ? `(${unread}) ` : "") + (pageTitle || DEFAULT_TITLE); };

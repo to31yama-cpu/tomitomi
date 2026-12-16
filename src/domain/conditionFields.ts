@@ -3,6 +3,7 @@
 import type { Property } from "./types";
 import { isUnknownValue } from "./unknown";
 import { normalizeSpecialNoteTags } from "./specialNotes";
+import { verificationTags } from "./verification";
 
 export const UNKNOWN = "わからない";
 export type Tone = "good" | "warn" | "bad" | "unknown" | "empty" | "plain";
@@ -76,6 +77,7 @@ export function answeredTags(p: Partial<Property> & Record<string, unknown>): st
   add(/^あり/.test(v("leftovers")), "leftover-items");
   add(v("handover") === "即時", "immediate");
   add(v("handover") === "相談", "handover-consult");
+  tags.push(...verificationTags(p));
   return tags;
 }
 

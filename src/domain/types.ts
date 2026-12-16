@@ -1,7 +1,7 @@
 // 型定義だけを置くファイル。値（定数・関数）は constants.ts / format.ts などに分けています。
 import type { SELECTION_PRIORITY_LABELS } from "./constants";
 
-/** 取引条件の区分（仕様書 v0.1）：無償譲渡 / 有償譲渡（所有者が引取り費用などを負担）/ 格安売却 / 通常売却。 */
+/** 取引条件の区分（仕様書 v0.1）：無償譲渡 / 有償譲渡（所有者が引取り費用などを負担）/ 通常売買（以前の格安売却 bargain も通常売買として扱う）。 */
 export type Category = "free" | "owner-pays" | "bargain" | "paid-transfer" | "rent" | "share" | "short-term" | "space";
 /** 物件の状態（仕様書 v0.2 の 8-4）。expired=掲載休止中、revision=修正依頼中、closed=掲載終了、hidden=運営による掲載停止。 */
 export type Status = "pending" | "public" | "revision" | "expired" | "sold" | "closed" | "rejected" | "hidden" | "withdrawn";
@@ -35,6 +35,8 @@ export type Property = {
   removalCostNote?: string; otherCostNote?: string;
   /** 写真ごとの撮影箇所（写真のURL → 「外観」「キッチン」など） */
   imageLabels?: Record<string, string>;
+  /** 確認状況（再建築・接道・上水道・下水道・雨漏り・境界）。掲載者の申告と専門家の確認を区別する */
+  verifications?: Partial<Record<import("./verification").VerifyKey, import("./verification").VerifyEntry>>;
   /** 運営者が所有者・売却権限の資料を確認したか（本人確認とは別） */
   ownershipVerified?: boolean;
   /** 町名・番地など（非公開。掲載者本人と運営者だけに返る） */

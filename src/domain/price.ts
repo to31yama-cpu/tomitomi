@@ -26,10 +26,10 @@ export function formatYen(yen: number): string {
   return new Intl.NumberFormat("ja-JP").format(yen) + "円";
 }
 
-/** 格安売却と通常売却の境目（円）。運用しながら調整する想定。 */
+/** 以前の「格安売却」と「通常売却」の境目（円）。今は区分を分けない（互換のため残す）。 */
 export const BARGAIN_LIMIT_YEN = 3_000_000;
 
-export type DealKind = "無償譲渡" | "有償譲渡（引取り費用あり）" | "格安売却" | "通常売却";
+export type DealKind = "無償譲渡" | "有償譲渡（引取り費用あり）" | "通常売買";
 export type DealSuggestion = { kind: DealKind; category: Category; reason: string };
 
 /** 希望価格と、所有者が負担する引取り・撤去費用から、取引条件の区分を提案する。 */
@@ -38,6 +38,5 @@ export function suggestDealCategory(price: number | null, ownerContribution: num
   const contribution = ownerContribution ?? 0;
   if (price === 0 && contribution > 0) return { kind: "有償譲渡（引取り費用あり）", category: "owner-pays", reason: `売買価格は0円で、所有者が引取り・撤去費用など（${formatYen(contribution)}）を負担する条件です。` };
   if (price === 0) return { kind: "無償譲渡", category: "free", reason: "売買価格が0円のため、無償での譲渡と判定しました。" };
-  if (price <= BARGAIN_LIMIT_YEN) return { kind: "格安売却", category: "bargain", reason: `希望価格が${formatYen(BARGAIN_LIMIT_YEN)}以下のため、格安での売却と判定しました。` };
-  return { kind: "通常売却", category: "paid-transfer", reason: `希望価格が${formatYen(BARGAIN_LIMIT_YEN)}を超えるため、通常の売却と判定しました。` };
+  return { kind: "通常売買", category: "paid-transfer", reason: "価格をつけて売る条件です。" };
 }

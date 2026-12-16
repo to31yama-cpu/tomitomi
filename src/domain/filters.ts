@@ -3,6 +3,7 @@ import type { Filters, Property } from "./types";
 import { GROUP_TABS, FEATURES, initialCost, isRent, moveInTotal, noDepositKey, walkMinutesOf } from "./rent";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import { needsRepair, problemTagsOf } from "./conditionFields";
+import { verificationOf } from "./verification";
 
 export const emptyFilters: Filters = {
   prefecture: "", municipality: "", category: "", type: "", occupancy: "",
@@ -67,7 +68,7 @@ export function filtersFromSearch(search: string): Filters {
       ? (PREFECTURES.includes(get("prefecture")) ? get("prefecture") : "")
       : emptyFilters.prefecture,
     municipality: get("municipality"),
-    category: category === "paid-takeover" ? "owner-pays" : ["free", "owner-pays", "bargain", "paid-transfer", "rent", "share", "short-term", "space"].includes(category) ? category : "",
+    category: category === "paid-takeover" ? "owner-pays" : category === "bargain" ? "paid-transfer" : ["free", "owner-pays", "bargain", "paid-transfer", "rent", "share", "short-term", "space"].includes(category) ? category : "",
     group: GROUP_TABS.some((tab) => tab.id && tab.id === get("group")) ? get("group") : "",
     maxInitial: numeric("maxInitial"),
     maxWalk: numeric("maxWalk"),
@@ -115,7 +116,8 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.prefecture && p.prefecture !== f.prefecture) return false;
     if (f.municipality && !p.municipality.includes(f.municipality)) return false;
     if (f.group) { const tab = GROUP_TABS.find((t) => t.id === f.group); if (tab && !tab.categories.includes(p.category)) return false; }
-    if (f.category && p.category !== f.category) return false;
+    // 以前の「格安売却」は「通常売買」に含める
+    if (f.category && p.category !== f.category && !(f.category === "paid-transfer" && p.category === "bargain")) return false;
     if (f.maxInitial !== "" && (!isRent(p.category) || initialCost(p) > Number(f.maxInitial))) return false;
     if (f.noDepositKey && !noDepositKey(p)) return false;
     if (f.maxWalk !== "") { const walk = walkMinutesOf(p); if (walk === null || walk > Number(f.maxWalk)) return false; }
@@ -144,7 +146,7 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     const tags = problemTagsOf(p);
     if (wantedTags.some((tag) => !tags.includes(tag))) return false;
     if (f.repair && !needsRepair(p)) return false;
-    if (f.noLeak && !/^なし|修繕済/.test(p.roofLeak || "")) return false;
+    if (f.noLeak && !/^なし|修繕済/.test(p.roofLeak || "") && verificationOf(p, "roofLeak").status !== "ok") return false;
     if (f.noTermite && !/^なし|駆除済/.test(p.termite || "")) return false;
     if (f.plumbingOk && !/^使える/.test(p.plumbing || "")) return false;
     if (words) {

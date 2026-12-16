@@ -1,5 +1,7 @@
 import { isRent, listPrice } from "../domain/rent";
 import { problemTagsOf } from "../domain/conditionFields";
+import { showsVerification } from "../domain/verification";
+import { CardVerifications } from "./Verification";
 import { useState } from "react";
 import { RentSummary } from "./RentSummary";
 import { money } from "../domain/format";
@@ -18,6 +20,7 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
       <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
       <div className="fact-row"><span>{property.propertyType}</span>{property.floorPlan && <span>{property.floorPlan}</span>}{property.landArea && <span>土地 {property.landArea}㎡</span>}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}{property.buildingArea && isRent(property.category) && <span>{property.buildingArea}㎡</span>}</div>
       <RentSummary property={property}/>
+      {showsVerification(property) && !property.summaryOnly && <CardVerifications property={property}/>}
       <SpecialNoteBadges tags={problemTagsOf(property)} limit={3} compact/>
       <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る　→</Link></div>
     </div>
@@ -45,6 +48,7 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       <p className="board-price"><b>{listPrice(property)}</b>{property.ownerContribution > 0 && <small>＋所有者負担 {money(property.ownerContribution)}</small>}</p>
       <p className="board-meta">{property.prefecture}{property.municipality}{facts.length > 0 && <> ・ {facts.join(" / ")}</>}</p>
       <RentSummary property={property} limit={2}/>
+      {showsVerification(property) && !property.summaryOnly && property.status !== "sold" && <CardVerifications property={property}/>}
     </div>
     <div className="board-side">
       <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "いいねを外す" : "いいね"}>{favorite ? "♥" : "♡"}</button>

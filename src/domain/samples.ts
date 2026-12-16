@@ -57,3 +57,12 @@ SAMPLE_PROPERTIES.push(
   rentSample("sample-17", "物置に使える小さな倉庫", "長野県", "松本市", "space", 10000, "倉庫", "", "20", "2026-12-04T09:00:00.000Z", { deposit: 10000, features: ["anytime-access"], contractTerm: "半年から", images: false, description: "電気なし。農機具や季節用品の保管に（架空）。" }),
   rentSample("sample-18", "初期費用ほぼゼロの2LDKマンション", "大阪府", "堺市堺区", "rent", 52000, "マンション", "2LDK", "48", "2026-12-03T09:00:00.000Z", { managementFee: 5000, walkMinutes: 12, features: ["free-rent", "pet-ok", "instrument-ok"], description: "フリーレント1か月。保証会社の加入が必要（架空）。", business: true }),
 );
+
+// サンプルの確認状況（架空）。いろいろな状態の見え方を確かめられるように。
+const SAMPLE_VERIFICATIONS: Record<string, Property["verifications"]> = {
+  "sample-1": { rebuild: { status: "ok", source: "expert", basis: "建築計画概要書（サンプル）", date: "2026-11-20", by: "宅建士（サンプル）" }, roadAccess: { status: "ok", source: "self", note: "南側4mの公道（サンプル）" }, water: { status: "ok", source: "self" }, sewer: { status: "investigating", source: "self", note: "浄化槽の状態を確認中（サンプル）" } },
+  "sample-2": { rebuild: { status: "ng", source: "self", basis: "市役所で確認（サンプル）", date: "2026-10-02", by: "所有者本人（サンプル）", note: "接道2m未満" }, roadAccess: { status: "ng", source: "self" } },
+  "sample-3": { rebuild: { status: "investigating", source: "self" }, water: { status: "ok", source: "self" }, sewer: { status: "ok", source: "self" } },
+  "sample-7": { rebuild: { status: "ok", source: "self", basis: "所有者が役所で確認（サンプル）", by: "所有者本人（サンプル）" }, roadAccess: { status: "investigating", source: "self" } },
+};
+for (const property of SAMPLE_PROPERTIES) if (SAMPLE_VERIFICATIONS[property.id]) property.verifications = SAMPLE_VERIFICATIONS[property.id];

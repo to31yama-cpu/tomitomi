@@ -7,7 +7,8 @@ import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price"
 import type { Availability, Category, Property } from "../domain/types";
 import { Field } from "./ui";
 import { BUILDING_STATES } from "../domain/filters";
-import { ConditionFieldsGroup } from "../pages/submit/shared";
+import { ConditionFieldsGroup, VERIFIED_FIELDS } from "../pages/submit/shared";
+import { VerificationFields } from "./Verification";
 import type { ConditionKey } from "../domain/conditionFields";
 import { ImageUploadField , MAX_PHOTOS } from "./ImageUploadField";
 import { SpecialNoteTagPicker } from "./SpecialNoteTags";
@@ -20,7 +21,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     title: initial.title, prefecture: initial.prefecture, municipality: initial.municipality,
-    category: initial.category, priceText: formatYen(initial.price), ownerContributionText: initial.ownerContribution > 0 ? formatYen(initial.ownerContribution) : "", propertyType: initial.propertyType,
+    category: (initial.category === "bargain" ? "paid-transfer" : initial.category) as Category, priceText: formatYen(initial.price), ownerContributionText: initial.ownerContribution > 0 ? formatYen(initial.ownerContribution) : "", propertyType: initial.propertyType,
     floorPlan: initial.floorPlan, structure: initial.structure, builtYear: initial.builtYear,
     buildingArea: initial.buildingArea, landArea: initial.landArea, occupancy: initial.occupancy,
     condition: initial.condition, handover: initial.handover, availability: initial.availability || "open" as Availability,
@@ -36,6 +37,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     roofLeak: initial.roofLeak || "", termite: initial.termite || "", rebuild: initial.rebuild || "", inheritanceRegistration: initial.inheritanceRegistration || "", detailAddress: initial.detailAddress || "",
     floors: initial.floors || "", floorTilt: initial.floorTilt || "", exteriorWall: initial.exteriorWall || "", roofCondition: initial.roofCondition || "", plumbing: initial.plumbing || "", repairNeed: initial.repairNeed || "", roadAccess: initial.roadAccess || "",
     removalCostNote: initial.removalCostNote || "", otherCostNote: initial.otherCostNote || "",
+    verifications: { ...(initial.verifications || {}) },
   });
   const building = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(form.propertyType);
   const setCondition = (key: ConditionKey, value: string) => setForm((old) => ({ ...old, [key]: value }));
@@ -120,8 +122,9 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <div className="span-two"><Field label="物件説明"><textarea rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
       <Field label="町名・番地（非公開）" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>
       <ConditionFieldsGroup section="basic" values={form} onChange={setCondition} hasBuilding={building}/>
-      <ConditionFieldsGroup section="building" title="建物の状態" values={form} onChange={setCondition} hasBuilding={building}/>
-      {!rent && <ConditionFieldsGroup section="land" title="権利・土地" values={form} onChange={setCondition} hasBuilding={building}/>}
+      <ConditionFieldsGroup exclude={rent ? [] : VERIFIED_FIELDS} section="building" title="建物の状態" values={form} onChange={setCondition} hasBuilding={building}/>
+      {!rent && <VerificationFields values={form.verifications} onChange={(verifications) => setForm((old) => ({ ...old, verifications }))} propertyType={form.propertyType}/>}
+      {!rent && <ConditionFieldsGroup exclude={VERIFIED_FIELDS} section="land" title="権利・土地" values={form} onChange={setCondition} hasBuilding={building}/>}
       {!rent && <><Field label="残置物の撤去費用"><input maxLength={300} value={form.removalCostNote} onChange={(e) => setForm({ ...form, removalCostNote: e.target.value })}/></Field><Field label="その他の条件付き費用"><input maxLength={500} value={form.otherCostNote} onChange={(e) => setForm({ ...form, otherCostNote: e.target.value })}/></Field></>}
       <div className="span-two"><Field label="建物・土地の状態"><textarea rows={3} value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}/></Field></div>
       <div className="span-two"><SpecialNoteTagPicker value={form.specialNoteTags} onChange={(specialNoteTags) => setForm({ ...form, specialNoteTags })}/></div>

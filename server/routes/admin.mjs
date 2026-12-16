@@ -3,7 +3,7 @@ import { adminPassword, allowedAvailability, allowedInquiryStatus, allowedProper
 import { clientIp, readJson, sendJson } from "../http.mjs";
 import { allowRequest, issueAdminToken, passwordMatches, revokeAdminToken, tokenFor } from "../security.mjs";
 import { changeStore, cleanupOrphanUploads, currentStore } from "../store.mjs";
-import { adminProperty, cleanText } from "../validation.mjs";
+import { adminProperty, cleanText, VERIFY_KEYS, expertVerification } from "../validation.mjs";
 import { appendAudit } from "../audit.mjs";
 import { badgesOf, userView } from "../auth.mjs";
 import { runListingJobs, runRetentionJobs } from "../jobs.mjs";
@@ -83,7 +83,27 @@ export const adminRoutes = [
     if (!updated) return sendJson(response, 404, { error: "物件が見つかりません。" });
     const owner = updated.ownerUserId ? currentStore().users.find((user) => user.id === updated.ownerUserId && user.emailVerified && !user.deletedAt) : null;
     const messages = { approve: "掲載が公開されました（掲載期間は90日です）。", revision: "運営者から修正のお願いがあります。マイページで内容を確認し、修正してください。", reject: "掲載を見送りました。", stop: "運営者により掲載が停止されました。" };
-    if (owner && messages[action]) await sendMail({ to: owner.email, subject: `【アキマッチ】${updated.title}`, text: `${messages[action]}${note ? `\n\n運営者からのメモ：\n${note}` : ""}\n\n${appBaseUrl}/mypage` });
+    if (owner && messages[action]) await sendMail({ to: owner.email, subject: `【おうち掲示板】${updated.title}`, text: `${messages[action]}${note ? `\n\n運営者からのメモ：\n${note}` : ""}\n\n${appBaseUrl}/mypage` });
+    return sendJson(response, 200, { property: adminProperty(updated) });
+  } },
+
+  // 専門家による確認（宅建士・役所・測量など、資料で確かめた内容）を登録する。掲載者の申告とは区別して表示される
+  { method: "POST", path: /^\/api\/admin\/properties\/([^/]+)\/verification$/, handler: async ({ request, response, params }) => {
+    const id = decodeURIComponent(params[1]);
+    const body = await readJson(request);
+    if (!VERIFY_KEYS.includes(body.key)) return sendJson(response, 400, { error: "項目を選んでください。" });
+    const entry = expertVerification(body);
+    if (!entry) return sendJson(response, 400, { error: "状態を選んでください。" });
+    if (["ok", "ng"].includes(entry.status) && (!entry.basis || !entry.by)) return sendJson(response, 400, { error: "確認済みにするときは、確認根拠と確認者を入力してください。" });
+    const updated = await changeStore((next) => {
+      const property = next.properties.find((item) => item.id === id);
+      if (!property) return null;
+      property.verifications = { ...(property.verifications || {}), [body.key]: entry };
+      property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: "expert-verified", by: "admin", note: `${body.key}：${entry.status}（${entry.by}）` }];
+      appendAudit(next, { actor: "admin", action: "property.verification", target: id, detail: `${body.key}:${entry.status}` });
+      return property;
+    });
+    if (!updated) return sendJson(response, 404, { error: "物件が見つかりません。" });
     return sendJson(response, 200, { property: adminProperty(updated) });
   } },
 

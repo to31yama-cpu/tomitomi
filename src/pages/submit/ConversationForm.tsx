@@ -299,7 +299,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
     </div>
 
     <ol className="chat-messages convo-messages" ref={listRef} aria-live="polite">
-      <li className="chat-message is-theirs convo-bot"><p>こんにちは！ アキマッチの掲載アシスタントです。物件のことを、思いつくままに話してください。場所・どんな家か・いくらで手放したいか・今の状態など、分かる範囲で大丈夫です。読み取れたところは自動で入力し、足りないところだけ質問します。</p></li>
+      <li className="chat-message is-theirs convo-bot"><p>こんにちは！ おうち掲示板の掲載アシスタントです。物件のことを、思いつくままに話してください。場所・どんな家か・いくらで手放したいか・今の状態など、分かる範囲で大丈夫です。読み取れたところは自動で入力し、足りないところだけ質問します。</p></li>
       {log.map((entry) => <Fragment key={entry.id}>
         {entry.kind === "intro" && <li className="chat-message is-mine"><p>{entry.answer}</p></li>}
         {entry.kind === "summary" && <li className="chat-message is-theirs convo-bot">{showFindings(entry.findings || [])}</li>}

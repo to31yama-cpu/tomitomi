@@ -51,7 +51,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
   const priceWord = group === "sale" ? "価格" : group ? "家賃・賃料" : "金額";
 
   return <div className="wrap social-home">
-    <div className="social-home-title"><div><h1>安い家・部屋・土地の掲示板</h1><p>全国・個人も業者も無料で投稿できます</p></div><Link go={go} to="/submit" className="button button-dark">＋ 無料で投稿</Link></div>
+    <div className="social-home-title"><div><h1>家・部屋・土地の掲示板</h1><p>全国・個人も業者も無料で投稿できます</p></div><Link go={go} to="/submit" className="button button-dark">＋ 無料で投稿</Link></div>
     <form className="feed-search" onSubmit={search} role="search"><span aria-hidden="true">⌕</span><input aria-label="物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="駅名・市区町村・ペット可などで検索"/></form>
     <div className="quick-search" role="group" aria-label="かんたん検索">
       <select aria-label="種類" value={group} onChange={(e) => { setGroup(e.target.value); setMaxPrice(""); }}>{GROUP_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.id ? tab.label : "種類（すべて）"}</option>)}</select>
@@ -79,7 +79,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
         {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span>⌂</span><h2>まだ家がありません</h2><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
       </main>
       <aside className="feed-sidebar">
-        <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>アキマッチ</b><small>全国の安い物件の掲示板</small></div></section>
+        <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>おうち掲示板</b><small>全国の家・部屋・土地の掲示板</small></div></section>
         <section className="feed-side-card"><div className="feed-stats"><div><b>{posts.length}</b><small>掲載</small></div><div><b>{posts.filter((item) => isRent(item.category)).length}</b><small>賃貸など</small></div><div><b>{favorites.length}</b><small>保存</small></div></div></section>
         <section className="feed-side-card feed-post-cta"><h3>貸したい・売りたい・譲りたい方へ</h3><p className="muted small">個人も業者も投稿は無料。URLやCSVからまとめて載せることもできます。</p><Link go={go} to="/submit" className="text-link">無料で投稿する →</Link></section>
       </aside>
@@ -93,7 +93,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
 function FeedPost({ property, go, favorite, toggleFavorite }: { property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void }) {
   const detail = () => go("/properties/" + property.id);
   return <article className="feed-post">
-    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "アキマッチ掲載例" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
+    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "おうち掲示板掲載例" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
     <div className="feed-photo" onClick={detail} role="button" tabIndex={0} aria-label={`${property.title}の詳細を見る`} onKeyDown={(event) => { if (event.key === "Enter") detail(); }}><Cover property={property} large/></div>
     <div className="feed-post-content">
       <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-comment" onClick={detail} aria-label="詳細・トークを見る">▢</button><button type="button" className="feed-save" onClick={() => toggleFavorite(property.id)}>{favorite ? "保存済み" : "保存"}</button></div>

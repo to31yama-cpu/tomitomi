@@ -30,6 +30,7 @@ export type ListingDraft = {
   roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
   floors: string; floorTilt: string; exteriorWall: string; roofCondition: string; plumbing: string; repairNeed: string; roadAccess: string;
   removalCostNote: string; otherCostNote: string; imageLabels: Record<string, string>;
+  verifications: NonNullable<Property["verifications"]>;
   /** 会話形式で聞いた「この物件のいいところ」。紹介文の下書きに使う（サーバーには送らない） */
   appeal: string;
   /** URL・資料から取り込んだときの取り込み元（運営者だけが見る） */
@@ -55,7 +56,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
   floors: "", floorTilt: "", exteriorWall: "", roofCondition: "", plumbing: "", repairNeed: "", roadAccess: "",
-  removalCostNote: "", otherCostNote: "", imageLabels: {},
+  removalCostNote: "", otherCostNote: "", imageLabels: {}, verifications: {},
   appeal: "", importSource: "", realEstateId: "",
   listingGroup: "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
   availableFrom: "", contractTerm: "", rentUnit: "月", walkMinutesText: "", features: [],
@@ -86,6 +87,7 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   draft.features = Array.isArray(s.features) ? s.features.filter((x): x is string => typeof x === "string" && FEATURES.some((f) => f.id === x)) : [];
   draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
   draft.imageLabels = s.imageLabels && typeof s.imageLabels === "object" && !Array.isArray(s.imageLabels) ? Object.fromEntries(Object.entries(s.imageLabels as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string")) : {};
+  draft.verifications = s.verifications && typeof s.verifications === "object" && !Array.isArray(s.verifications) ? s.verifications as ListingDraft["verifications"] : {};
   draft.consent = s.consent === true;
   return draft as ListingDraft;
 }
@@ -159,7 +161,7 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
 export function toSubmission(draft: ListingDraft): Record<string, unknown> {
   const { posterType, priceText, ownerContributionText, consent, appeal, listingGroup, managementFeeText, depositText, keyMoneyText, otherInitialCostText, walkMinutesText, ...rest } = draft;
   void appeal; void listingGroup;
-  const category = categoryOf(draft) || "bargain";
+  const category = categoryOf(draft) || "paid-transfer";
   const price = ZERO_PRICE_CATEGORIES.includes(category) ? 0 : priceOf(draft) ?? 0;
   const rent = isRentDraft(draft);
   const money = (text: string) => rent ? rentMoneyOf(text, price) ?? 0 : 0;
@@ -246,7 +248,7 @@ export function draftFromProperty(p: Property, posterType: PosterType): ListingD
     rights: p.rights, disclosure: p.disclosure, handover: p.handover, zoning: p.zoning, taxAmount: p.taxAmount,
     selectionPriority: p.selectionPriority, preferredUse: p.preferredUse, specialNoteTags: p.specialNoteTags || [], images: [],
     description: text(p.description), buildingState: text(p.buildingState), gas: text(p.gas), boundary: text(p.boundary), leftovers: text(p.leftovers),
-    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
+    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, verifications: { ...(p.verifications || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
     managementFeeText: rent ? yen(p.managementFee) : "", depositText: rent ? yen(p.deposit) : "", keyMoneyText: rent ? yen(p.keyMoney) : "", otherInitialCostText: rent ? yen(p.otherInitialCost) : "",
     initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", rentUnit: p.rentUnit || "月",
     walkMinutesText: p.walkMinutes ? String(p.walkMinutes) : "", features: p.features || [],

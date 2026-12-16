@@ -12,7 +12,8 @@ import { ContactFields } from "./ContactFields";
 import { LocationFields } from "./LocationFields";
 import { PriceFields } from "./PriceFields";
 import { BUILDING_STATES } from "../../domain/filters";
-import { ChoiceInput, ConditionFieldsGroup, DETAIL_CHOICES, ErrorBox, HANDOVER_OPTIONS, OCCUPANCY_OPTIONS, Section, typesFor, type DraftProps } from "./shared";
+import { VerificationFields } from "../../components/Verification";
+import { ChoiceInput, ConditionFieldsGroup, VERIFIED_FIELDS, DETAIL_CHOICES, ErrorBox, HANDOVER_OPTIONS, OCCUPANCY_OPTIONS, Section, typesFor, type DraftProps } from "./shared";
 
 const STEP_LABELS = ["基本情報", "物件情報", "条件・写真"];
 
@@ -85,8 +86,9 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
           <Field label="条件で重視すること"><select value={draft.selectionPriority} onChange={(e) => update({ selectionPriority: e.target.value })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
           <Field label="希望する活用方法（任意）"><input maxLength={1000} value={draft.preferredUse} onChange={(e) => update({ preferredUse: e.target.value })} placeholder="例：居住用、地域活動、店舗など"/></Field>
           <Field label="用途地域"><input value={draft.zoning} onChange={(e) => update({ zoning: e.target.value })} placeholder="例：無指定、第一種低層住宅専用"/></Field>
-          <ConditionFieldsGroup section="building" title="建物の状態" note="分からない項目は「わからない」を選べば大丈夫です。問い合わせのときに一緒に確認できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>
-          {!isRentDraft(draft) && <ConditionFieldsGroup section="land" title="権利・土地" note="登記や境界など、分からなくて当然の項目です。「わからない」のままでも掲載できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>}
+          <ConditionFieldsGroup exclude={isRentDraft(draft) ? [] : VERIFIED_FIELDS} section="building" title="建物の状態" note="分からない項目は「わからない」を選べば大丈夫です。問い合わせのときに一緒に確認できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>
+          {!isRentDraft(draft) && <VerificationFields values={draft.verifications} onChange={(verifications) => update({ verifications })} propertyType={draft.propertyType}/>}
+          {!isRentDraft(draft) && <ConditionFieldsGroup exclude={VERIFIED_FIELDS} section="land" title="権利・土地" note="登記や境界など、分からなくて当然の項目です。「わからない」のままでも掲載できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>}
           {!isRentDraft(draft) && <><Field label="残置物の撤去費用（任意）" hint="価格とは別の費用。分かる範囲で。例：買主負担 約30万円 / 売主が撤去"><input maxLength={300} value={draft.removalCostNote} onChange={(e) => update({ removalCostNote: e.target.value })} placeholder="例：売主が撤去します"/></Field>
           <Field label="その他の条件付き費用（任意）" hint="引き取りの条件として発生する費用など"><input maxLength={500} value={draft.otherCostNote} onChange={(e) => update({ otherCostNote: e.target.value })} placeholder="例：農地転用の手続き費用は買主負担"/></Field></>}
           <Field label="接道・交通"><input value={draft.access} onChange={(e) => update({ access: e.target.value })} placeholder="例：南側4m公道に接道、駅から車15分"/></Field>

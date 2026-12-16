@@ -7,11 +7,12 @@ import { AvailabilityBadge, StatusBadge } from "../../components/ui";
 import { CAT, STATUS_LABELS } from "../../domain/constants";
 import { money } from "../../domain/format";
 import type { Property, Status } from "../../domain/types";
-import { decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
+import { STATUS_INFO, STATUS_ORDER, VERIFY_ITEMS } from "../../domain/verification";
+import { adminVerify, decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
-const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", "ownership-verified": "所有権・売却権限を確認", "ownership-cleared": "所有権確認を取り消し", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
+const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", "expert-verified": "専門家の確認を登録", "ownership-verified": "所有権・売却権限を確認", "ownership-cleared": "所有権確認を取り消し", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
 
 /** 審査：自動チェックの結果を見て、公開承認・修正依頼・却下・掲載停止などを行う。 */
 export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: { token: string; properties: AdminProperty[]; onUpdated: (property: Property) => void; onDelete: (property: Property) => void; toast: (message: string) => void }) {
@@ -56,6 +57,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
           <button onClick={() => setOpenHistory((current) => current === property.id ? "" : property.id)}>審査履歴</button>
           <button onClick={() => onDelete(property)}>削除</button>
         </div>
+        <ExpertVerifyForm token={token} property={property} onUpdated={onUpdated} toast={toast}/>
         {openHistory === property.id && <ol className="review-history">{(property.reviewHistory || []).map((entry, i) => <li key={i}>{dateText(entry.at)} · {ACTION_LABELS[entry.action] || entry.action}（{entry.by === "admin" ? "運営者" : "掲載者"}）{entry.note ? ` · ${entry.note}` : ""}</li>)}</ol>}
       </>}
     </div></article>)}</div>}
@@ -117,4 +119,24 @@ export function AuditPanel({ auditLog }: { auditLog: NonNullable<AdminData["audi
   return <section className="admin-panel"><h2>操作履歴</h2>
     {auditLog.length === 0 ? <div className="empty-state compact-empty">記録はありません。</div> : <div className="table-wrap"><table><thead><tr><th>日時</th><th>操作</th><th>対象</th><th>内容</th></tr></thead><tbody>{auditLog.map((entry) => <tr key={entry.id}><td>{dateText(entry.at)}</td><td>{entry.action}</td><td><small>{entry.target}</small></td><td>{entry.detail}</td></tr>)}</tbody></table></div>}
   </section>;
+}
+
+/** 専門家（宅建士・役所・測量など）の確認を、資料を見たうえで運営者が登録する。 */
+function ExpertVerifyForm({ token, property, onUpdated, toast }: { token: string; property: Property; onUpdated: (property: Property) => void; toast: (message: string) => void }) {
+  const [form, setForm] = useState({ key: "rebuild", status: "ok", basis: "", date: "", by: "", note: "" });
+  const save = async () => {
+    try { const updated = await adminVerify(token, property.id, form); onUpdated(updated); toast("専門家の確認を登録しました。"); setForm({ ...form, basis: "", date: "", by: "", note: "" }); }
+    catch (reason) { toast(reason instanceof Error ? reason.message : "登録できませんでした。"); }
+  };
+  return <details className="expert-verify"><summary>専門家の確認を登録</summary>
+    <div className="expert-verify-grid">
+      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })}>{VERIFY_ITEMS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+      <label>状態<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_INFO[status].label}</option>)}</select></label>
+      <label>確認根拠<input value={form.basis} onChange={(e) => setForm({ ...form, basis: e.target.value })} placeholder="例：建築計画概要書・役所での聞き取り"/></label>
+      <label>確認日<input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}/></label>
+      <label>確認者<input value={form.by} onChange={(e) => setForm({ ...form, by: e.target.value })} placeholder="例：宅建士 山田"/></label>
+      <label>備考<input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })}/></label>
+    </div>
+    <button type="button" onClick={() => void save()}>登録する</button>
+  </details>;
 }

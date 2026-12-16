@@ -113,7 +113,7 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
     const cell = (v: unknown) => { const t = String(v ?? ""); return /[",\n\r]/.test(t) || /^[=+\-@]/.test(t) ? `"${(/^[=+\-@]/.test(t) ? "'" : "") + t.replace(/"/g, '""')}"` : t; };
     const lines = rows.map((p) => [p.id, p.realEstateId, p.title, STATUS_LABELS[statusOf(p)], p.availability === "paused" ? "一時停止" : "受付中", CAT[p.category], listPrice(p), p.prefecture, p.municipality, p.views || 0, p.likes || 0, p.talkCount || 0, p.talkUnread || 0, dateText(p.expiresAt), dateText(p.createdAt)].map(cell).join(","));
     const url = URL.createObjectURL(new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a"); link.href = url; link.download = `akimatch_my_listings_${new Date().toISOString().slice(0, 10)}.csv`; link.click();
+    const link = document.createElement("a"); link.href = url; link.download = `ouchi-keijiban_my_listings_${new Date().toISOString().slice(0, 10)}.csv`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const submitClaim = async (event: React.FormEvent) => {

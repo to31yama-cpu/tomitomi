@@ -6,8 +6,8 @@
     { "id": "space", "label": "土地・駐車場・倉庫", "hint": "貸地・月極駐車場・倉庫・畑など", "group": "rent", "priceLabel": "賃料", "unit": "月", "types": ["駐車場", "土地", "倉庫", "畑・農地", "資材置き場", "その他"] },
     { "id": "free", "label": "無償譲渡", "hint": "0円で譲渡", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
     { "id": "owner-pays", "label": "有償譲渡", "hint": "0円で譲渡し、所有者が引取り・撤去費用などを負担", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
-    { "id": "bargain", "label": "格安売却", "hint": "格安で売却（目安300万円以下）", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
-    { "id": "paid-transfer", "label": "通常売却", "hint": "通常の価格で売却", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] }
+    { "id": "bargain", "label": "通常売買", "hint": "価格をつけて売る", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] },
+    { "id": "paid-transfer", "label": "通常売買", "hint": "価格をつけて売る", "group": "sale", "priceLabel": "価格", "unit": "", "types": ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"] }
   ],
   "features": [
     { "id": "pet-ok", "label": "ペット相談可", "for": ["rent", "share", "short-term"] },
