@@ -70,7 +70,7 @@ export function ConditionFieldsGroup({ section, values, onChange, hasBuilding, t
   const fields = CONDITION_FIELDS.filter((field) => field.section === section && (hasBuilding || !field.building) && !exclude.includes(field.key));
   if (!fields.length) return null;
   const body = fields.map((field) => field.key === "buildingState"
-    ? <Field key={field.key} label={field.label}><select value={values.buildingState || ""} onChange={(e) => onChange("buildingState", e.target.value)}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? UNKNOWN_CHOICE : state}</option>)}</select></Field>
+    ? <Field key={field.key} label={field.label}><select id="cond-buildingState" value={values.buildingState || ""} onChange={(e) => onChange("buildingState", e.target.value)}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? UNKNOWN_CHOICE : state}</option>)}</select></Field>
     : <Field key={field.key} label={field.label}><ChoiceInput id={`cond-${field.key}`} value={values[field.key] || ""} choices={conditionChoices(field)} placeholder={field.placeholder} onChange={(value) => onChange(field.key, value)}/></Field>);
   if (!title) return <>{body}</>;
   return <fieldset className="condition-group span-two"><legend>{title}</legend>{note && <p className="condition-note">{note}</p>}<div className="form-grid">{body}</div></fieldset>;

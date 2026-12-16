@@ -29,6 +29,7 @@ export type ListingDraft = {
   description: string; buildingState: string; gas: string; boundary: string; leftovers: string; registry: string;
   roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
   floors: string; floorTilt: string; exteriorWall: string; roofCondition: string; plumbing: string; repairNeed: string; roadAccess: string;
+  roadWidth: string; roadDirection: string; setback: string; legalRestrictions: string; repairHistory: string; electricity: string;
   removalCostNote: string; otherCostNote: string; imageLabels: Record<string, string>;
   verifications: NonNullable<Property["verifications"]>;
   /** 会話形式で聞いた「この物件のいいところ」。紹介文の下書きに使う（サーバーには送らない） */
@@ -56,6 +57,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
   floors: "", floorTilt: "", exteriorWall: "", roofCondition: "", plumbing: "", repairNeed: "", roadAccess: "",
+  roadWidth: "", roadDirection: "", setback: "", legalRestrictions: "", repairHistory: "", electricity: "",
   removalCostNote: "", otherCostNote: "", imageLabels: {}, verifications: {},
   appeal: "", importSource: "", realEstateId: "",
   listingGroup: "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
@@ -248,7 +250,7 @@ export function draftFromProperty(p: Property, posterType: PosterType): ListingD
     rights: p.rights, disclosure: p.disclosure, handover: p.handover, zoning: p.zoning, taxAmount: p.taxAmount,
     selectionPriority: p.selectionPriority, preferredUse: p.preferredUse, specialNoteTags: p.specialNoteTags || [], images: [],
     description: text(p.description), buildingState: text(p.buildingState), gas: text(p.gas), boundary: text(p.boundary), leftovers: text(p.leftovers),
-    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, verifications: { ...(p.verifications || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
+    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), roadWidth: text(p.roadWidth), roadDirection: text(p.roadDirection), setback: text(p.setback), legalRestrictions: text(p.legalRestrictions), repairHistory: text(p.repairHistory), electricity: text(p.electricity), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, verifications: { ...(p.verifications || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
     managementFeeText: rent ? yen(p.managementFee) : "", depositText: rent ? yen(p.deposit) : "", keyMoneyText: rent ? yen(p.keyMoney) : "", otherInitialCostText: rent ? yen(p.otherInitialCost) : "",
     initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", rentUnit: p.rentUnit || "月",
     walkMinutesText: p.walkMinutes ? String(p.walkMinutes) : "", features: p.features || [],

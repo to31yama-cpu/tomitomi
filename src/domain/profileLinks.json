@@ -1,0 +1,14 @@
+{
+  "max": 10,
+  "platforms": [
+    { "id": "website", "label": "公式ホームページ", "domains": [] },
+    { "id": "instagram", "label": "Instagram", "domains": ["instagram.com"] },
+    { "id": "x", "label": "X", "domains": ["x.com", "twitter.com"] },
+    { "id": "youtube", "label": "YouTube", "domains": ["youtube.com", "youtu.be"] },
+    { "id": "tiktok", "label": "TikTok", "domains": ["tiktok.com"] },
+    { "id": "facebook", "label": "Facebook", "domains": ["facebook.com", "fb.com", "fb.me"] },
+    { "id": "line", "label": "LINE", "domains": ["line.me", "lin.ee"] },
+    { "id": "linkedin", "label": "LinkedIn", "domains": ["linkedin.com"] },
+    { "id": "other", "label": "その他", "domains": [] }
+  ]
+}

@@ -12,6 +12,7 @@ import {
 import { Messenger } from "../TalksPage";
 import { MyListings } from "./MyListings";
 import { MyNotifications } from "./MyNotifications";
+import { ProfileLinksEditor } from "./ProfileLinksEditor";
 import { PREFECTURES } from "../../domain/constants";
 
 type Tab = "listings" | "talks" | "notifications" | "favorites" | "account";
@@ -85,6 +86,8 @@ function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: 
         <button className="button button-dark" onClick={() => void run(() => updateProfile({ profile }), "公開プロフィールを保存しました。")}>保存</button>
       </div>
     </div>
+
+    <ProfileLinksEditor isBusiness={user.accountType === "company"} toast={toast}/>
 
     <div className="form-card">
       <div className="form-section-head"><h2>通知</h2><p>トークに新着メッセージが届いたら、登録メールアドレスに「新着メッセージがあります」とお知らせします（メッセージの内容は載せません）。</p></div>

@@ -1,7 +1,7 @@
 // サンプル物件の架空の掲載者。サーバー（API）がない環境でも、物件→掲載者プロフィールの流れを試せるようにする。
 import type { OwnerLink, Property, PublicProfile } from "./types";
 
-type SamplePoster = OwnerLink & { badges: string[]; area: string; since: string; bio: string; companyName: string; properties: string[]; replyRate: number | null };
+type SamplePoster = OwnerLink & { badges: string[]; area: string; since: string; bio: string; companyName: string; properties: string[]; replyRate: number | null; links?: { id: string; platform: string; url: string; displayName: string }[] };
 
 const POSTERS: SamplePoster[] = [
   { id: "sample-a", name: "さとやまの家守り", business: false, badges: ["メール確認済み", "本人確認済み"], area: "茨城県", since: "2025-04", companyName: "", replyRate: 92,
@@ -9,7 +9,11 @@ const POSTERS: SamplePoster[] = [
     properties: ["sample-1", "sample-4", "sample-5", "sample-9", "sample-10"] },
   { id: "sample-b", name: "ひだまり住まい相談室", business: true, badges: ["メール確認済み", "宅建業者確認済み"], area: "東京都", since: "2025-09", companyName: "ひだまり住まい相談室（架空）", replyRate: 100,
     bio: "初期費用をおさえた賃貸を全国から集めて掲載しています（架空の事業者です）。敷金・礼金0や家具付きのお部屋が中心です。",
-    properties: ["sample-11", "sample-13", "sample-15", "sample-18"] },
+    properties: ["sample-11", "sample-13", "sample-15", "sample-18"],
+    links: [
+      { id: "00000000-0000-4000-8000-000000000001", platform: "website", url: "https://example.com/", displayName: "ひだまり住まい相談室（架空のサイト）" },
+      { id: "00000000-0000-4000-8000-000000000002", platform: "instagram", url: "https://www.instagram.com/example", displayName: "お部屋の写真（架空）" },
+    ] },
   { id: "sample-c", name: "水戸の古家オーナー", business: false, badges: ["メール確認済み"], area: "茨城県", since: "2026-02", companyName: "", replyRate: null,
     bio: "相続した家と土地を手放したくて登録しました（架空のサンプルです）。",
     properties: ["sample-2", "sample-3", "sample-6", "sample-7", "sample-8"] },
@@ -45,5 +49,6 @@ export function sampleProfile(id: string, properties: Property[]): PublicProfile
     profile: { id: poster.id, name: poster.name, business: poster.business, companyName: poster.companyName, licenseNumber: "", badges: poster.badges, since: poster.since, area: poster.area, bio: poster.bio },
     stats: { active: listings.filter((p) => p.status === "public").length, sold: listings.filter((p) => p.status === "sold").length, reply: poster.replyRate === null ? null : { total: 6, within24h: poster.replyRate } },
     listings,
+    links: poster.links || [],
   };
 }

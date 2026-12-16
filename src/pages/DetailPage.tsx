@@ -11,6 +11,7 @@ import { problemTagsOf } from "../domain/conditionFields";
 import { areaPath } from "../domain/areas";
 import { showsVerification } from "../domain/verification";
 import { VerificationSection } from "../components/Verification";
+import { CompletenessSummary } from "../components/Completeness";
 import { ConditionSection } from "../components/ConditionSection";
 import { ProblemTagGroups } from "../components/SpecialNoteTags";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
@@ -95,6 +96,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
           : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>}
         {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる ↓</a>}
+        <CompletenessSummary property={property}/>
         {rent && <section className="detail-card rent-terms">
           <h2>賃貸の条件</h2>
           <div className="rent-total">

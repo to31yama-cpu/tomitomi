@@ -5,6 +5,7 @@ import { currentStore } from "../store.mjs";
 import { badgesOf } from "../auth.mjs";
 import { effectiveStatus, LISTED_STATUSES, publicProperty } from "../validation.mjs";
 import { ownerLink, profileCard, profileVisible, replyStats } from "../profiles.mjs";
+import { publicLinks } from "../profileLinks.mjs";
 
 export const profileRoutes = [
   { method: "GET", path: /^\/api\/profiles\/([A-Za-z0-9_-]{6,40})$/, handler: ({ request, response, params }) => {
@@ -25,6 +26,6 @@ export const profileRoutes = [
       sold: all.filter((p) => p.status === "sold").length,
       reply: replyStats(store, user),
     };
-    return sendJson(response, 200, { profile: profileCard(user), stats, listings });
+    return sendJson(response, 200, { profile: profileCard(user), stats, listings, links: publicLinks(store, user) });
   } },
 ];

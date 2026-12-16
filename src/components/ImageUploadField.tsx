@@ -95,7 +95,7 @@ function PhotoGuide({ labels, images, hasBuilding }: { labels: Record<string, st
   const taken = new Set(images.map((image) => labels[image]).filter(Boolean));
   const items = PHOTO_GUIDE.filter((item) => hasBuilding || !item.building);
   const done = items.filter((item) => taken.has(item.label)).length;
-  return <div className="photo-guide" aria-label="撮影ガイド">
+  return <div className="photo-guide" id="photo-guide" aria-label="撮影ガイド">
     <div className="photo-guide-head"><b>撮影ガイド</b><span>{done} / {items.length} 撮影済み</span></div>
     <ul>{items.map((item) => <li key={item.label} className={taken.has(item.label) ? "is-done" : ""}><span aria-hidden="true">{taken.has(item.label) ? "✓" : "○"}</span>{item.label}{item.hint && <small>{item.hint}</small>}</li>)}</ul>
     <small className="muted">写真を選んだら、写真の下で「どこの写真？」を選ぶとチェックが付きます。全部そろっていなくても掲載できます。</small>

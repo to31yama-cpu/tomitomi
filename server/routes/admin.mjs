@@ -41,6 +41,8 @@ export const adminRoutes = [
       // トークは件数と状態だけ。内容は運営者にも表示しない（通報されたメッセージだけ個別に確認できる）。
       talks: (store.talks || []).map((talk) => talkSummary(talk, store.chatMessages || [])),
       users: store.users.filter((user) => !user.deletedAt).map((user) => ({ ...userView(user), identity: user.identity || { status: "none" }, suspended: Boolean(user.suspendedAt), propertyCount: store.properties.filter((property) => property.ownerUserId === user.id).length })),
+      // 事業者の外部リンク（登録者と通報の有無つき）
+      profileLinks: (store.profileLinks || []).map((link) => { const owner = owners.get(link.userId); return { ...link, ownerName: owner?.company?.name || owner?.name || "", ownerEmail: owner?.email || "", profileId: owner?.profileId || "", reported: store.reports.filter((r) => r.kind === "link" && r.linkId === link.id && !r.handled).length }; }),
       outbox: store.outbox.slice(0, 100),
       auditLog: store.auditLog.slice(0, 300),
     });

@@ -5,7 +5,7 @@ import path from "node:path";
 import { dataFile, uploadedImagePattern, uploadsDirectory } from "./config.mjs";
 import { decryptText, encryptText } from "./encryption.mjs";
 
-const COLLECTIONS = ["users", "sessions", "emailTokens", "outbox", "auditLog", "attachments"];
+const COLLECTIONS = ["users", "sessions", "emailTokens", "outbox", "auditLog", "attachments", "profileLinks"];
 const emptyStore = () => ({ version: 1, properties: [], inquiries: [], wishes: [], reports: [], talks: [], chatMessages: [], ...Object.fromEntries(COLLECTIONS.map((key) => [key, []])) });
 
 /** 旧方式（連絡先開示の申請）の記録をトークに変換する。見送り済みは終了したトーク、それ以外は進行中のトークになる。連絡先は引き継がない。 */

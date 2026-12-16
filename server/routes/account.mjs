@@ -267,6 +267,7 @@ export const accountRoutes = [
       for (const property of next.properties) if (property.ownerUserId === user.id && !["sold", "closed", "rejected"].includes(property.status)) property.status = "closed";
       for (const talk of next.talks) if ((talk.requesterUserId === user.id || talk.ownerUserId === user.id) && talk.status === "open") { talk.status = "closed"; talk.closedAt = new Date().toISOString(); }
       next.sessions = next.sessions.filter((session) => session.userId !== user.id);
+      next.profileLinks = (next.profileLinks || []).filter((link) => link.userId !== user.id);
     });
     await endSession(request, response);
     return sendJson(response, 200, { ok: true });

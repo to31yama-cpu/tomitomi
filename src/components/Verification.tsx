@@ -50,7 +50,7 @@ export function VerificationFields({ values, onChange, propertyType }: { values:
     <p className="condition-note">分からなければ「未確認」のままで大丈夫です。役所や専門家に確認した項目は「確認済み」を選んでください。専門家の確認として表示されるのは、運営者が資料を確認した項目だけです。</p>
     {items.map((item) => {
       const entry = values[item.key] || { status: "unconfirmed" as VerifyStatus };
-      return <div key={item.key} className="verify-field">
+      return <div key={item.key} id={`verify-${item.key}`} className="verify-field">
         <div className="verify-field-head"><b>{item.label}</b>
           <div className="choice-chips" role="radiogroup" aria-label={`${item.label}の確認状況`}>{statusesFor(item.key).map((status) => <button type="button" key={status} role="radio" aria-checked={entry.status === status} className={"choice-chip vchip is-" + status + (entry.status === status ? " is-on" : "")} onClick={() => set(item.key, { status })}>{statusText(item.key, status).icon} {status === "unconfirmed" ? "未確認・わからない" : statusText(item.key, status).label}</button>)}</div>
         </div>

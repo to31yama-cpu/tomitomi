@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { isAllowedImageReference } from "../domain/images";
 import { CAT, CATEGORY_HINTS, SALE_ONLY, PREFECTURES, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "../domain/constants";
-import { missingForPublic, missingRecommended, normalizeDraft, rentMoneyOf } from "../domain/listingDraft";
+import { missingForPublic, normalizeDraft, rentMoneyOf } from "../domain/listingDraft";
+import { CompletenessEditor } from "./Completeness";
 import { featuresFor, isRent, KINDS, RENT_CATEGORIES } from "../domain/rent";
 import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price";
 import type { Availability, Category, Property } from "../domain/types";
@@ -38,6 +39,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     floors: initial.floors || "", floorTilt: initial.floorTilt || "", exteriorWall: initial.exteriorWall || "", roofCondition: initial.roofCondition || "", plumbing: initial.plumbing || "", repairNeed: initial.repairNeed || "", roadAccess: initial.roadAccess || "",
     removalCostNote: initial.removalCostNote || "", otherCostNote: initial.otherCostNote || "",
     verifications: { ...(initial.verifications || {}) },
+    roadWidth: initial.roadWidth || "", roadDirection: initial.roadDirection || "", setback: initial.setback || "", legalRestrictions: initial.legalRestrictions || "", repairHistory: initial.repairHistory || "", electricity: initial.electricity || "",
   });
   const building = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(form.propertyType);
   const setCondition = (key: ConditionKey, value: string) => setForm((old) => ({ ...old, [key]: value }));
@@ -45,7 +47,6 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
   const contributionEnabled = !rent && parsePriceText(form.priceText) === 0;
   const suggestion = suggestDealCategory(parsePriceText(form.priceText), contributionEnabled && form.ownerContributionText.trim() ? parsePriceText(form.ownerContributionText) : 0);
   const asDraft = normalizeDraft({ ...form, listingGroup: rent ? form.category : "sale" } as Parameters<typeof normalizeDraft>[0]);
-  const toAdd = [...missingForPublic(asDraft), ...missingRecommended(asDraft)];
   const save = () => {
     if (!form.title.trim() || !form.municipality.trim()) { setError("タイトルと市町村を入力してください。"); return; }
     const price = parsePriceText(form.priceText);
@@ -75,9 +76,10 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
   return <div className="form-card">
     <div className="form-section-head"><h2>掲載内容の編集</h2><p>変更はサーバーに保存され、運営者の確認後に再公開されます。</p></div>
     {error && <div className="error-box" role="alert">{error}</div>}
-    {toAdd.length > 0 && <div className="missing-box"><b>追加するとよい項目</b><p>{toAdd.join("、")}</p></div>}
+    {missingForPublic(asDraft).length > 0 && <div className="missing-box"><b>本公開までに入れてほしい項目</b><p>{missingForPublic(asDraft).join("、")}</p></div>}
+    <CompletenessEditor property={{ ...form, imageLabels: initial.imageLabels || {}, price: parsePriceText(form.priceText) ?? undefined } as unknown as Record<string, unknown>} onJump={(field) => { const el = document.getElementById(field) || document.getElementById("f-" + field); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }}/>
     <div className="form-grid">
-      <Field label="タイトル" required><input maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
+      <Field label="タイトル" required><input id="f-title" maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></Field>
       <Field label="都道府県"><select value={form.prefecture} onChange={(e) => setForm({ ...form, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
       <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
       {rent ? <>
@@ -101,25 +103,25 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="駅・バス停から徒歩（分）"><input inputMode="numeric" value={form.walkMinutesText} onChange={(e) => setForm({ ...form, walkMinutesText: e.target.value })}/></Field>
       {featuresFor(rent ? form.category : "free").length > 0 && <fieldset className="feature-picker span-two"><legend>こだわり条件</legend><div className="choice-chips">{featuresFor(rent ? form.category : "free").map((feature) => <button type="button" key={feature.id} aria-pressed={form.features.includes(feature.id)} className={form.features.includes(feature.id) ? "is-selected" : ""} onClick={() => setForm({ ...form, features: form.features.includes(feature.id) ? form.features.filter((x) => x !== feature.id) : [...form.features, feature.id] })}>{feature.label}</button>)}</div></fieldset>}
       <Field label="物件種別"><select value={form.propertyType} onChange={(e) => setForm({ ...form, propertyType: e.target.value })}><option>戸建て</option><option>古民家</option><option>土地</option><option>空き地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
-      <Field label="間取り"><input value={form.floorPlan} onChange={(e) => setForm({ ...form, floorPlan: e.target.value })}/></Field>
-      <Field label="構造"><input value={form.structure} onChange={(e) => setForm({ ...form, structure: e.target.value })}/></Field>
-      <Field label="築年"><input value={form.builtYear} onChange={(e) => setForm({ ...form, builtYear: e.target.value })}/></Field>
-      <Field label="建物面積（㎡）"><input type="number" min="0" value={form.buildingArea} onChange={(e) => setForm({ ...form, buildingArea: e.target.value })}/></Field>
-      <Field label="土地面積（㎡）"><input type="number" min="0" value={form.landArea} onChange={(e) => setForm({ ...form, landArea: e.target.value })}/></Field>
+      <Field label="間取り"><input id="f-floorPlan" value={form.floorPlan} onChange={(e) => setForm({ ...form, floorPlan: e.target.value })}/></Field>
+      <Field label="構造"><input id="f-structure" value={form.structure} onChange={(e) => setForm({ ...form, structure: e.target.value })}/></Field>
+      <Field label="築年"><input id="f-builtYear" value={form.builtYear} onChange={(e) => setForm({ ...form, builtYear: e.target.value })}/></Field>
+      <Field label="建物面積（㎡）"><input id="f-buildingArea" type="number" min="0" value={form.buildingArea} onChange={(e) => setForm({ ...form, buildingArea: e.target.value })}/></Field>
+      <Field label="土地面積（㎡）"><input id="f-landArea" type="number" min="0" value={form.landArea} onChange={(e) => setForm({ ...form, landArea: e.target.value })}/></Field>
       <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option><option>わからない</option></select></Field>
       <Field label="問い合わせ受付状況"><select value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
       <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option><option>わからない</option></select></Field>
       <Field label="条件で重視すること"><select value={form.selectionPriority} onChange={(e) => setForm({ ...form, selectionPriority: e.target.value as keyof typeof SELECTION_PRIORITY_LABELS })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
       <Field label="希望する活用方法"><input maxLength={1000} value={form.preferredUse} onChange={(e) => setForm({ ...form, preferredUse: e.target.value })}/></Field>
-      <Field label="用途地域"><input value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
-      <Field label="駐車場"><input value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>
-      <Field label="交通・アクセス"><input value={form.access} onChange={(e) => setForm({ ...form, access: e.target.value })}/></Field>
+      <Field label="用途地域"><input id="f-zoning" value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
+      <Field label="駐車場"><input id="f-parking" value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>
+      <Field label="交通・アクセス"><input id="f-access" value={form.access} onChange={(e) => setForm({ ...form, access: e.target.value })}/></Field>
       <Field label="修繕の目安"><input value={form.repairs} onChange={(e) => setForm({ ...form, repairs: e.target.value })}/></Field>
       <Field label="権利に関する情報"><input value={form.rights} onChange={(e) => setForm({ ...form, rights: e.target.value })}/></Field>
       <Field label="掲載者名"><input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })}/></Field>
       <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
       <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
-      <div className="span-two"><Field label="物件説明"><textarea rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
+      <div className="span-two"><Field label="物件説明"><textarea id="f-description" rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
       <Field label="町名・番地（非公開）" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>
       <ConditionFieldsGroup section="basic" values={form} onChange={setCondition} hasBuilding={building}/>
       <ConditionFieldsGroup exclude={rent ? [] : VERIFIED_FIELDS} section="building" title="建物の状態" values={form} onChange={setCondition} hasBuilding={building}/>

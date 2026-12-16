@@ -1,4 +1,4 @@
-import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, ProfileSettings, Property, PublicProfile, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
+import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, ProfileLink, ProfileSettings, Property, PublicProfile, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
 export type AdminProperty = Property & { checks?: ReviewCheck[]; owner?: { id: string; email: string; name: string; badges: string[] } | null; reviewHistory?: { at: string; action: string; by: string; note: string }[] };
@@ -8,6 +8,7 @@ export type AdminData = {
   properties: AdminProperty[]; inquiries: Inquiry[]; reports: AdminReport[]; talks?: TalkSummary[]; users?: AdminUser[];
   outbox?: { id: string; to: string; subject: string; text: string; createdAt: string; delivered: boolean }[];
   auditLog?: { id: string; at: string; actor: string; action: string; target: string; detail: string }[];
+  profileLinks?: (ProfileLink & { userId: string; ownerName: string; ownerEmail: string; profileId: string; reported: number; createdAt: string })[];
 };
 
 export class ApiRequestError extends Error {
@@ -221,3 +222,10 @@ export const markNotificationsSeen = () => request<{ ok: true }>("/api/me/notifi
 /** 運営者：専門家による確認を登録する（掲載者の申告とは区別して表示）。 */
 export const adminVerify = async (token: string, id: string, body: { key: string; status: string; basis: string; date: string; by: string; note: string }): Promise<Property> =>
   (await request<{ property: Property }>(`/api/admin/properties/${encodeURIComponent(id)}/verification`, { method: "POST", body: JSON.stringify(body) }, token)).property;
+
+/** 事業者の公式サイト・SNSリンク（本人の一覧・まとめて保存）。 */
+export const getMyLinks = (): Promise<{ links: ProfileLink[]; allowed: boolean }> => request("/api/me/links");
+export const saveMyLinks = (links: ProfileLink[]): Promise<{ links: ProfileLink[]; warnings: string[] }> => request("/api/me/links", { method: "PUT", body: JSON.stringify({ links }) });
+export const reportProfileLink = (profileId: string, linkId: string, reason: string) => request(`/api/profiles/${encodeURIComponent(profileId)}/links/${encodeURIComponent(linkId)}/report`, { method: "POST", body: JSON.stringify({ reason }) });
+export const adminLinkVisibility = (token: string, id: string, hidden: boolean) => request(`/api/admin/links/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ hidden }) }, token);
+export const adminDeleteLink = (token: string, id: string) => request(`/api/admin/links/${encodeURIComponent(id)}`, { method: "DELETE" }, token);

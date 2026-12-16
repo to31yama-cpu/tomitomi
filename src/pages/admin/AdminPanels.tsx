@@ -8,7 +8,8 @@ import { CAT, STATUS_LABELS } from "../../domain/constants";
 import { money } from "../../domain/format";
 import type { Property, Status } from "../../domain/types";
 import { statusesFor, statusText, VERIFY_ITEMS, type VerifyKey } from "../../domain/verification";
-import { adminVerify, decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
+import { completenessOf } from "../../domain/completeness";
+import { adminDeleteLink, adminLinkVisibility, adminVerify, decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
@@ -36,7 +37,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
         <option value="rejected">掲載見送り（{counts("rejected")}）</option><option value="closed">掲載終了（{counts("closed")}）</option><option value="all">すべて（{properties.length}）</option>
       </select></div>
     <p className="tiny muted">自動チェックは審査の補助です。所有権や売却権限を証明するものではありません。相続・代理・共有名義などは、必要に応じて追加資料（登記事項証明書・委任状・相続関係資料・共有者の同意資料）の提出を掲載者に依頼してください。</p>
-    {rows.length === 0 ? <div className="empty-state compact-empty">該当する物件はありません。</div> : <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row review-row"><Cover property={property}/><div className="admin-row-main">
+    {rows.length === 0 ? <div className="empty-state compact-empty">該当する物件はありません。</div> : <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row review-row"><Cover property={property}/><div className="admin-row-main"><span className="cmp-chip">充実度 {completenessOf(property as unknown as Record<string, unknown>).percent}%</span>
       <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional">仮掲載・情報不足</span>}{property.liveEdit && <span className="status status-provisional">公開中に変更あり（事後確認）</span>}{property.importSource && <span className="status status-provisional" title={property.importSource}>取り込み：{/^https?:/.test(property.importSource) ? new URL(property.importSource).hostname : property.importSource}</span>}<AvailabilityBadge availability={property.availability}/>{property.negotiating && <span className="status">交渉中</span>}</div>
       <span>{property.prefecture} {property.municipality}{property.detailAddress ? `（詳細住所：${property.detailAddress}）` : ""} · {CAT[property.category]} · {listPrice(property)}{property.ownerContribution > 0 ? ` · 引取り費用 ${money(property.ownerContribution)}` : ""}</span>
       <small>{property.isSample ? "架空サンプル" : property.owner ? <>掲載者 {property.owner.name || "（表示名なし）"}（{property.owner.email}） <Badges badges={property.owner.badges}/></> : `以前の方式の掲載 · ${property.contactName}`} · 申請 {dateText(property.createdAt)}{property.expiresAt ? ` · 期限 ${dateText(property.expiresAt)}` : ""} · 閲覧 {property.views}</small>
@@ -139,4 +140,44 @@ function ExpertVerifyForm({ token, property, onUpdated, toast }: { token: string
     </div>
     <button type="button" onClick={() => void save()}>登録する</button>
   </details>;
+}
+
+/** 事業者の外部リンク：登録URL・登録者・通報の数。非表示・削除ができる。 */
+export function LinksPanel({ token, links, toast, onChanged }: { token: string; links: NonNullable<AdminData["profileLinks"]>; toast: (message: string) => void; onChanged: () => void }) {
+  const [onlyReported, setOnlyReported] = useState(false);
+  const rows = links.filter((link) => !onlyReported || link.reported > 0).sort((a, b) => b.reported - a.reported || String(b.createdAt).localeCompare(String(a.createdAt)));
+  const act = async (run: () => Promise<unknown>, message: string) => { try { await run(); toast(message); onChanged(); } catch (reason) { toast(reason instanceof Error ? reason.message : "操作できませんでした。"); } };
+  return <section className="admin-panel">
+    <h2>外部リンク（事業者の公式サイト・SNS）</h2>
+    <label className="filter-check"><input type="checkbox" checked={onlyReported} onChange={(e) => setOnlyReported(e.target.checked)}/>通報があるものだけ</label>
+    {rows.length === 0 ? <div className="empty-state compact-empty">該当する外部リンクはありません。</div> : <div className="admin-list">{rows.map((link) => <article key={link.id} className="admin-row">
+      <div className="admin-row-main">
+        <b>{link.platform} ・ <a href={link.url} target="_blank" rel="noopener noreferrer nofollow">{link.url}</a></b>
+        <small>{link.ownerName}（{link.ownerEmail}）・{link.isPublic ? "公開" : "非公開"}{link.hiddenByAdmin ? "・運営が非表示中" : ""}{link.reported ? `・未対応の通報 ${link.reported}件` : ""}</small>
+      </div>
+      <div className="admin-actions">
+        <button onClick={() => void act(() => adminLinkVisibility(token, link.id, !link.hiddenByAdmin), link.hiddenByAdmin ? "表示に戻しました。" : "非表示にしました。")}>{link.hiddenByAdmin ? "表示に戻す" : "非表示にする"}</button>
+        <button onClick={() => void act(() => adminDeleteLink(token, link.id), "削除しました。")}>削除</button>
+      </div>
+    </article>)}</div>}
+  </section>;
+}
+
+/** 物件情報の充実度：分布と、充実度の低い物件（足りない項目つき）。 */
+export function CompletenessPanel({ properties }: { properties: AdminProperty[] }) {
+  const rows = properties.filter((p) => ["public", "pending", "revision"].includes(p.status)).map((p) => ({ p, c: completenessOf(p as unknown as Record<string, unknown>) })).sort((a, b) => a.c.percent - b.c.percent);
+  const buckets = [[0, 39], [40, 59], [60, 79], [80, 100]].map(([lo, hi]) => ({ label: `${lo}〜${hi}%`, count: rows.filter((r) => r.c.percent >= lo && r.c.percent <= hi).length }));
+  const max = Math.max(1, ...buckets.map((b) => b.count));
+  const average = rows.length ? Math.round(rows.reduce((sum, r) => sum + r.c.percent, 0) / rows.length) : 0;
+  return <section className="admin-panel">
+    <h2>物件情報の充実度</h2>
+    <p className="muted small">掲載中・審査中・修正依頼中の{rows.length}件。平均 {average}%。充実度は入力の量の目安で、情報の正確さを示すものではありません。</p>
+    <ul className="cmp-dist">{buckets.map((b) => <li key={b.label}><span>{b.label}</span><i style={{ width: `${(b.count / max) * 100}%` }}/><b>{b.count}件</b></li>)}</ul>
+    <h3>充実度の低い物件</h3>
+    {rows.length === 0 ? <div className="empty-state compact-empty">対象の物件はありません。</div> : <div className="admin-list">{rows.slice(0, 50).map(({ p, c }) => <article key={p.id} className="admin-row"><div className="admin-row-main">
+      <b>{c.percent}%　{p.title}</b>
+      <small>{p.prefecture}{p.municipality}・{p.owner?.email || "以前の方式の掲載"}</small>
+      <small>未入力：{c.missing.slice(0, 8).map((i) => i.label).join("・")}{c.missing.length > 8 ? ` ほか${c.missing.length - 8}件` : ""}</small>
+    </div></article>)}</div>}
+  </section>;
 }

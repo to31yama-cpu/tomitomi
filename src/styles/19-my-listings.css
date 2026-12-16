@@ -327,3 +327,60 @@
   .deck-cover .cover-large, .deck-cover .cover { height: 210px; min-height: 0; }
   .deck-body h2 { font-size: 19px; }
 }
+
+/* ---- 公式サイト・SNS（事業者） ---- */
+.link-icon { flex: none; color: var(--green-dark); }
+.profile-links { grid-column: 1 / -1; padding-top: 14px; border-top: 1px dashed var(--line); }
+.profile-links h2 { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.profile-links ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 0 0 6px; padding: 0; list-style: none; }
+.profile-links li { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.profile-links li a { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: inherit; }
+.profile-links li a span { display: grid; min-width: 0; }
+.profile-links li a b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-links li a small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-links li a i { margin-left: auto; font-style: normal; color: var(--muted); }
+.profile-link-report { flex: none; border: 0; background: none; color: #a39b8f; font-size: 11px; cursor: pointer; text-decoration: underline; }
+.link-editor { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.link-editor li { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; }
+.link-editor li.is-hidden { border-color: #eec0b3; }
+.link-editor input:not([type="checkbox"]), .link-editor select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; }
+.link-editor-top { display: flex; align-items: center; gap: 8px; }
+.link-editor-top select { flex: 1; }
+.link-editor-order { display: flex; gap: 4px; }
+.link-editor-order button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.link-editor-order button:disabled { opacity: .35; cursor: default; }
+.link-editor-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.link-editor-error { color: #a3311b; font-size: 12px; }
+.link-editor-warn, .link-editor-warnings { color: #8a6412; font-size: 12px; }
+.link-editor-warnings { margin: 8px 0 0; padding-left: 18px; }
+.link-editor-bottom .filter-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* ---- 物件情報の充実度 ---- */
+.cmp-card { display: grid; gap: 8px; }
+.cmp-card.is-owner { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf9; }
+.cmp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cmp-head b, .cmp-head h2 { margin: 0; font-size: 15px; }
+.cmp-head strong { font-size: 26px; color: var(--green-dark); line-height: 1; }
+.cmp-head strong small { font-size: 14px; margin-left: 1px; }
+.cmp-bar { height: 8px; border-radius: 999px; background: #efe8dd; overflow: hidden; }
+.cmp-bar span { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .cmp-bar span { transition: none; } }
+.cmp-note, .cmp-message { margin: 0; font-size: 13px; color: #5b5246; }
+.cmp-toggle { justify-self: start; padding: 0; border: 0; background: none; color: var(--green-dark); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cmp-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin: 2px 0; padding: 0; list-style: none; font-size: 13px; }
+.cmp-cats li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dotted var(--line); }
+.cmp-cats b { font-weight: 700; }
+.cmp-cats .is-full b { color: #2f6b3a; } .cmp-cats .is-partial b { color: #8a6412; } .cmp-cats .is-empty b { color: #a3311b; }
+.cmp-missing b { display: block; margin-bottom: 4px; font-size: 13px; }
+.cmp-missing ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cmp-missing button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12.5px; cursor: pointer; }
+.cmp-missing button:hover { border-color: var(--green); }
+.cmp-missing em { margin-left: 4px; padding: 0 4px; border-radius: 3px; background: #fbe3d9; color: #9a3a1b; font-size: 10px; font-style: normal; font-weight: 700; }
+.cmp-unknown { margin: 0; font-size: 12px; color: #6f6a62; }
+.cmp-disclaimer { color: #8a8378; font-size: 11px; }
+.cmp-details summary { cursor: pointer; color: var(--green-dark); font-size: 13px; font-weight: 700; }
+.cmp-details p { margin: 6px 0 0; font-size: 13px; line-height: 1.7; }
+.cmp-chip { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 999px; background: #e6efe7; color: #2f4d38; font-size: 11px; font-weight: 700; }
+.cmp-dist { display: grid; gap: 6px; margin: 10px 0 16px; padding: 0; list-style: none; }
+.cmp-dist li { display: grid; grid-template-columns: 6em 1fr 4em; align-items: center; gap: 8px; font-size: 13px; }
+.cmp-dist i { display: block; height: 10px; border-radius: 4px; background: var(--green); min-width: 2px; }

@@ -4,8 +4,10 @@ import { Badges } from "../components/LoginRequired";
 import { PropertyRow } from "../components/PropertyCard";
 import { Breadcrumbs } from "../components/ui";
 import { CAT } from "../domain/constants";
-import type { Property, PublicProfile } from "../domain/types";
-import { getPublicProfile } from "../lib/api";
+import type { ProfileLink, Property, PublicProfile } from "../domain/types";
+import { getPublicProfile, reportProfileLink } from "../lib/api";
+import { LinkIcon } from "../components/LinkIcon";
+import linkDefinitions from "../domain/profileLinks.json";
 import { setPageTitle } from "../lib/pageTitle";
 import { isSampleProfileId, sampleProfile } from "../domain/sampleProfiles";
 
@@ -90,6 +92,7 @@ export function ProfilePage({ id, go, properties, favorites, toggleFavorite }: {
         <p>{bio}</p>
         {longBio && <button className="text-link" onClick={() => setBioOpen(!bioOpen)} aria-expanded={bioOpen}>{bioOpen ? "閉じる" : "もっと見る"}</button>}
       </div>}
+      {(data.links || []).length > 0 && <ProfileLinks profileId={profile.id} links={data.links || []} sample={isSampleProfileId(id)}/>}
       <p className="profile-note">問い合わせは、各物件のページの「トークで問い合わせる」からどうぞ。連絡先の交換はトークの中で、必要になってから行えます。</p>
     </section>
 
@@ -112,5 +115,24 @@ export function ProfilePage({ id, go, properties, favorites, toggleFavorite }: {
         <ul className="board-list">{pageRows.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>
         {totalPages > 1 && <nav className="pagination" aria-label="この掲載者の物件のページ"><span>{currentPage} / {totalPages}ページ</span><button className="button button-outline" disabled={currentPage <= 1} onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}>← 前へ</button><button className="button button-outline" disabled={currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}>次へ →</button></nav>}
       </>}
+  </div>;
+}
+
+/** 公式サイト・SNS（事業者が登録したもの）。別タブで開き、リンク先の情報は渡さない。 */
+function ProfileLinks({ profileId, links, sample }: { profileId: string; links: ProfileLink[]; sample: boolean }) {
+  const [reported, setReported] = useState<string[]>([]);
+  const label = (platform: string) => linkDefinitions.platforms.find((p) => p.id === platform)?.label || "リンク";
+  const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  const report = async (link: ProfileLink) => {
+    if (sample) { setReported([...reported, link.id]); return; }
+    try { await reportProfileLink(profileId, link.id, "不適切な外部リンク"); setReported([...reported, link.id]); } catch { /* 通報できなかったときは何もしない */ }
+  };
+  return <div className="profile-links">
+    <h2>公式サイト・SNS</h2>
+    <ul>{links.map((link) => <li key={link.id}>
+      <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc"><LinkIcon platform={link.platform}/><span><b>{link.displayName || label(link.platform)}</b><small>{label(link.platform)} ・ {host(link.url)}</small></span><i aria-hidden="true">↗</i></a>
+      <button type="button" className="profile-link-report" disabled={reported.includes(link.id)} onClick={() => void report(link)}>{reported.includes(link.id) ? "通報しました" : "通報"}</button>
+    </li>)}</ul>
+    <small className="muted">外部サイトの内容は、おうち掲示板では確認していません。</small>
   </div>;
 }

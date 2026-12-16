@@ -31,6 +31,8 @@ export type Property = {
   roofLeak?: string; termite?: string; rebuild?: string; inheritanceRegistration?: string; buildingState?: string;
   /** 仕様書 v0.4：階数・建物の状態・接道（いずれも「わからない」を選べる） */
   floors?: string; floorTilt?: string; exteriorWall?: string; roofCondition?: string; plumbing?: string; repairNeed?: string; roadAccess?: string;
+  /** 充実度の仕様で追加：前面道路の幅・接道方向・セットバック・法令上の制限・修繕履歴・電気 */
+  roadWidth?: string; roadDirection?: string; setback?: string; legalRestrictions?: string; repairHistory?: string; electricity?: string;
   /** 価格とは別の費用（掲載者申告・自由記入） */
   removalCostNote?: string; otherCostNote?: string;
   /** 写真ごとの撮影箇所（写真のURL → 「外観」「キッチン」など） */
@@ -120,7 +122,10 @@ export type PublicProfile = {
   profile: { id: string; name: string; business: boolean; companyName: string; licenseNumber: string; badges: string[]; since: string; area: string; bio: string };
   stats: { active: number; sold: number; reply: { total: number; within24h: number } | null };
   listings: Property[];
+  /** 事業者の公式サイト・SNS（公開分だけ） */
+  links?: ProfileLink[];
 };
+export type ProfileLink = { id: string; platform: string; url: string; displayName: string; isPublic?: boolean; sortOrder?: number; hiddenByAdmin?: boolean };
 export type AuthState = { user: Member | null; googleEnabled: boolean; mailConfigured: boolean; devTools: boolean };
 export type Attachment = { id: string; name: string; type: string; size: number };
 /** 会員のトーク一覧の1件。 */

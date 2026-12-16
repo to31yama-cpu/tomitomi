@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CAT, CATEGORY_HINTS, SALE_ONLY } from "../../domain/constants";
-import { CONFIRM_ROWS, categoryOf, isRentDraft, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit } from "../../domain/listingDraft";
+import { CompletenessEditor } from "../../components/Completeness";
+import { CONFIRM_ROWS, categoryOf, isRentDraft, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit, toSubmission } from "../../domain/listingDraft";
 import type { Category } from "../../domain/types";
 import { ErrorBox, type DraftProps } from "./shared";
 
@@ -44,9 +45,9 @@ export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: Dra
         : <div className="missing-box">
           <b>{forPublic.length ? "仮掲載として送信できます" : "本公開に必要な項目がそろっています"}</b>
           {forPublic.length > 0 && <p>本公開までに入れてほしい項目：{forPublic.join("、")}</p>}
-          {recommended.length > 0 && <p>入れると見つけてもらいやすくなる項目：{recommended.join("、")}</p>}
           {(forPublic.length > 0 || recommended.length > 0) && <p className="muted">送信後も「掲載内容の管理」から追加・修正できます。</p>}
         </div>}
+      <CompletenessEditor property={toSubmission(draft)}/>
 
       <div className="confirm-list">{rows.map((row) => <div key={row.label}><small>{row.label}</small><b>{row.value}</b></div>)}</div>
       <label className="consent"><input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })}/><span>所有者本人、または掲載の許可を得て掲載していることを確認しました。写真と文章は自分で撮影・作成したもの、または使用の許可を得たもので、他の不動産サイト等から無断で転載していません。掲載内容と権利関係を確認し、入力内容と写真が試作サーバーに保存されること、連絡先は運営者だけが確認し検討者には表示されないこと、検討者とのやり取りはサイト内のトークで行うことに同意します。運営者は媒介・代理・交渉・契約締結を行いません。</span></label>
