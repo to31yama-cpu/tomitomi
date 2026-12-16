@@ -7,7 +7,7 @@ import { AvailabilityBadge, StatusBadge } from "../../components/ui";
 import { CAT, STATUS_LABELS } from "../../domain/constants";
 import { money } from "../../domain/format";
 import type { Property, Status } from "../../domain/types";
-import { STATUS_INFO, STATUS_ORDER, VERIFY_ITEMS } from "../../domain/verification";
+import { statusesFor, statusText, VERIFY_ITEMS, type VerifyKey } from "../../domain/verification";
 import { adminVerify, decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -130,8 +130,8 @@ function ExpertVerifyForm({ token, property, onUpdated, toast }: { token: string
   };
   return <details className="expert-verify"><summary>専門家の確認を登録</summary>
     <div className="expert-verify-grid">
-      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })}>{VERIFY_ITEMS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
-      <label>状態<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_INFO[status].label}</option>)}</select></label>
+      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value, status: form.status === "conditional" && !["rebuild", "roadAccess"].includes(e.target.value) ? "ok" : form.status })}>{VERIFY_ITEMS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+      <label>状態<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{statusesFor(form.key as VerifyKey).map((status) => <option key={status} value={status}>{statusText(form.key, status).label}</option>)}</select></label>
       <label>確認根拠<input value={form.basis} onChange={(e) => setForm({ ...form, basis: e.target.value })} placeholder="例：建築計画概要書・役所での聞き取り"/></label>
       <label>確認日<input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}/></label>
       <label>確認者<input value={form.by} onChange={(e) => setForm({ ...form, by: e.target.value })} placeholder="例：宅建士 山田"/></label>

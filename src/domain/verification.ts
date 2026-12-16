@@ -3,13 +3,13 @@
 import type { Property } from "./types";
 
 export type VerifyKey = "rebuild" | "roadAccess" | "water" | "sewer" | "roofLeak" | "boundary";
-export type VerifyStatus = "ok" | "ng" | "unconfirmed" | "investigating";
+export type VerifyStatus = "ok" | "conditional" | "ng" | "unconfirmed" | "investigating";
 export type VerifySource = "self" | "expert";
 export type VerifyEntry = { status: VerifyStatus; source?: VerifySource; basis?: string; date?: string; by?: string; note?: string };
 
-export const VERIFY_ITEMS: { key: VerifyKey; label: string; short: string; building?: boolean; detail?: boolean }[] = [
-  { key: "rebuild", label: "再建築可否", short: "再建築", detail: true },
-  { key: "roadAccess", label: "接道状況", short: "接道" },
+export const VERIFY_ITEMS: { key: VerifyKey; label: string; short: string; building?: boolean; detail?: boolean; conditional?: boolean }[] = [
+  { key: "rebuild", label: "再建築可否", short: "再建築", detail: true, conditional: true },
+  { key: "roadAccess", label: "接道状況", short: "接道", conditional: true },
   { key: "water", label: "上水道", short: "上水道" },
   { key: "sewer", label: "下水道", short: "下水道" },
   { key: "roofLeak", label: "雨漏り", short: "雨漏り", building: true },
@@ -19,11 +19,27 @@ export const VERIFY_KEYS = VERIFY_ITEMS.map((item) => item.key);
 
 export const STATUS_INFO: Record<VerifyStatus, { label: string; short: string; icon: string }> = {
   ok: { label: "確認済み・問題なし", short: "問題なし", icon: "✓" },
+  conditional: { label: "確認済み・条件付きで可", short: "条件付き可", icon: "△" },
   ng: { label: "確認済み・問題あり", short: "問題あり", icon: "!" },
   unconfirmed: { label: "未確認", short: "未確認", icon: "?" },
   investigating: { label: "調査中", short: "調査中", icon: "…" },
 };
-export const STATUS_ORDER: VerifyStatus[] = ["unconfirmed", "investigating", "ok", "ng"];
+export const STATUS_ORDER: VerifyStatus[] = ["unconfirmed", "investigating", "ok", "conditional", "ng"];
+/** 項目ごとに選べる状態（「条件付きで可」はセットバックなどがある再建築・接道だけ）。 */
+export const statusesFor = (key: VerifyKey) => STATUS_ORDER.filter((status) => status !== "conditional" || VERIFY_ITEMS.find((item) => item.key === key)?.conditional);
+/** 項目に合わせた言い方（再建築は「問題あり」ではなく「再建築不可」）。 */
+const ITEM_WORDS: Partial<Record<VerifyKey, Partial<Record<VerifyStatus, { label: string; short: string; icon?: string }>>>> = {
+  rebuild: {
+    ok: { label: "確認済み・再建築可", short: "可" },
+    conditional: { label: "確認済み・条件付きで再建築可", short: "条件付き可" },
+    ng: { label: "確認済み・再建築不可", short: "不可", icon: "×" },
+  },
+  roadAccess: { conditional: { label: "確認済み・条件付き（セットバック等）", short: "条件付き" } },
+};
+export function statusText(key: VerifyKey | string, status: VerifyStatus): { label: string; short: string; icon: string } {
+  const words = ITEM_WORDS[key as VerifyKey]?.[status];
+  return { ...STATUS_INFO[status], ...(words || {}) };
+}
 export const SOURCE_LABEL: Record<VerifySource, string> = { self: "掲載者の申告", expert: "専門家が確認" };
 
 const isStatus = (value: unknown): value is VerifyStatus => typeof value === "string" && value in STATUS_INFO;
@@ -77,3 +93,15 @@ export function verificationTags(p: Partial<Property>): string[] {
 
 /** 売買・譲渡の物件か（確認状況を出す対象）。 */
 export const showsVerification = (p: Pick<Property, "category">) => ["free", "owner-pays", "bargain", "paid-transfer"].includes(p.category);
+
+/** 「出会う」などで見せる、かんたんな条件チェック（売買：確認状況の4項目）。 */
+export function quickChecks(p: Property): { key: string; label: string; status: VerifyStatus; text: string; expert: boolean }[] {
+  const items: { key: VerifyKey | "water-sewer"; label: string }[] = [{ key: "rebuild", label: "再建築" }, { key: "roadAccess", label: "接道" }, { key: "water-sewer", label: "上下水道" }];
+  if (verifyItemsFor(p).some((i) => i.key === "roofLeak")) items.push({ key: "roofLeak", label: "雨漏り" });
+  const card = cardVerifications(p);
+  return items.map((item) => {
+    if (item.key === "water-sewer") { const c = card.find((x) => x.key === "water-sewer") || { status: "unconfirmed" as VerifyStatus, source: "self" as VerifySource }; return { key: item.key, label: item.label, status: c.status, text: statusText("water", c.status).short, expert: c.source === "expert" }; }
+    const v = verificationOf(p, item.key);
+    return { key: item.key, label: item.label, status: v.status, text: statusText(item.key, v.status).short, expert: v.source === "expert" };
+  });
+}

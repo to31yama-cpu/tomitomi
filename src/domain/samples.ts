@@ -62,7 +62,7 @@ SAMPLE_PROPERTIES.push(
 const SAMPLE_VERIFICATIONS: Record<string, Property["verifications"]> = {
   "sample-1": { rebuild: { status: "ok", source: "expert", basis: "建築計画概要書（サンプル）", date: "2026-11-20", by: "宅建士（サンプル）" }, roadAccess: { status: "ok", source: "self", note: "南側4mの公道（サンプル）" }, water: { status: "ok", source: "self" }, sewer: { status: "investigating", source: "self", note: "浄化槽の状態を確認中（サンプル）" } },
   "sample-2": { rebuild: { status: "ng", source: "self", basis: "市役所で確認（サンプル）", date: "2026-10-02", by: "所有者本人（サンプル）", note: "接道2m未満" }, roadAccess: { status: "ng", source: "self" } },
-  "sample-3": { rebuild: { status: "investigating", source: "self" }, water: { status: "ok", source: "self" }, sewer: { status: "ok", source: "self" } },
+  "sample-3": { rebuild: { status: "conditional", source: "self", basis: "市役所で確認（サンプル）", by: "所有者本人（サンプル）", note: "セットバック約0.5mが必要" }, water: { status: "ok", source: "self" }, sewer: { status: "ok", source: "self" } },
   "sample-7": { rebuild: { status: "ok", source: "self", basis: "所有者が役所で確認（サンプル）", by: "所有者本人（サンプル）" }, roadAccess: { status: "investigating", source: "self" } },
 };
 for (const property of SAMPLE_PROPERTIES) if (SAMPLE_VERIFICATIONS[property.id]) property.verifications = SAMPLE_VERIFICATIONS[property.id];

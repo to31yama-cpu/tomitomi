@@ -94,7 +94,8 @@ export const adminRoutes = [
     if (!VERIFY_KEYS.includes(body.key)) return sendJson(response, 400, { error: "項目を選んでください。" });
     const entry = expertVerification(body);
     if (!entry) return sendJson(response, 400, { error: "状態を選んでください。" });
-    if (["ok", "ng"].includes(entry.status) && (!entry.basis || !entry.by)) return sendJson(response, 400, { error: "確認済みにするときは、確認根拠と確認者を入力してください。" });
+    if (entry.status === "conditional" && !["rebuild", "roadAccess"].includes(body.key)) return sendJson(response, 400, { error: "「条件付き」は再建築・接道だけで選べます。" });
+    if (["ok", "conditional", "ng"].includes(entry.status) && (!entry.basis || !entry.by)) return sendJson(response, 400, { error: "確認済みにするときは、確認根拠と確認者を入力してください。" });
     const updated = await changeStore((next) => {
       const property = next.properties.find((item) => item.id === id);
       if (!property) return null;

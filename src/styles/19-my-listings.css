@@ -249,3 +249,20 @@
 .expert-verify summary { cursor: pointer; color: var(--green-dark); }
 .expert-verify-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 8px 0; }
 .expert-verify-grid label { display: grid; gap: 2px; }
+
+/* 条件付きで可（セットバック等）：オレンジ */
+.vbadge.is-conditional { color: #9a4a06; border-color: #f0c79c; background: #fff3e6; } .vbadge.is-conditional i { background: #e07b12; }
+.vchip.is-on.is-conditional { background: #e07b12; border-color: #e07b12; }
+
+/* 「出会う」のかんたん条件チェック */
+.quick-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.quick-checks li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; background: #f6f3ed; color: #4a453f; }
+.quick-checks .quick-dot { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 700; color: #fff; background: #a39b8f; }
+.quick-checks .quick-label { color: inherit; opacity: .8; }
+.quick-checks b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-checks em { margin-left: auto; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font-style: normal; font-size: 10px; font-weight: 700; }
+.quick-checks .is-ok { background: #eef7ef; color: #2f6b3a; } .quick-checks .is-ok .quick-dot { background: #3f8a4c; }
+.quick-checks .is-ng { background: #fdf0ec; color: #a3311b; } .quick-checks .is-ng .quick-dot { background: #c2462a; }
+.quick-checks .is-conditional { background: #fff3e6; color: #9a4a06; } .quick-checks .is-conditional .quick-dot { background: #e07b12; }
+.quick-checks .is-unconfirmed { background: #fdf8e6; color: #7a5a06; } .quick-checks .is-unconfirmed .quick-dot { background: #c99a17; }
+.quick-checks .is-investigating { background: #eef3fb; color: #24508a; } .quick-checks .is-investigating .quick-dot { background: #3b6db3; }

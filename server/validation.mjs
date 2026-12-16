@@ -114,7 +114,9 @@ const PRIVATE_FIELDS = ["detailAddress", "importSource", "realEstateId", "liveEd
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
 /** 確認状況の項目と状態。src/domain/verification.ts と合わせる。 */
 export const VERIFY_KEYS = ["rebuild", "roadAccess", "water", "sewer", "roofLeak", "boundary"];
-const VERIFY_STATUSES = new Set(["ok", "ng", "unconfirmed", "investigating"]);
+const VERIFY_STATUSES = new Set(["ok", "conditional", "ng", "unconfirmed", "investigating"]);
+/** 「条件付きで可」（セットバックなど）を選べる項目 */
+const CONDITIONAL_KEYS = new Set(["rebuild", "roadAccess"]);
 const cleanVerifyEntry = (raw) => {
   if (!raw || typeof raw !== "object" || !VERIFY_STATUSES.has(raw.status)) return null;
   const date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : "";
@@ -131,7 +133,7 @@ export function cleanVerifications(value, existing = {}) {
   for (const key of VERIFY_KEYS) {
     const entry = cleanVerifyEntry(source[key]);
     const before = existing?.[key];
-    if (!entry) continue;
+    if (!entry || (entry.status === "conditional" && !CONDITIONAL_KEYS.has(key))) continue;
     if (entry.status === "unconfirmed" && !entry.basis && !entry.date && !entry.by && !entry.note) continue;
     result[key] = { ...entry, source: before?.source === "expert" && sameVerify(before, entry) ? "expert" : "self" };
   }

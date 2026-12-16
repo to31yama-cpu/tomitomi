@@ -1,12 +1,13 @@
 import { listPrice } from "../domain/rent";
-import { problemTagsOf } from "../domain/conditionFields";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type TransitionEvent } from "react";
 import { CAT } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Category, Property } from "../domain/types";
 import { Breadcrumbs, CategoryTag, PropertyStats } from "../components/ui";
 import { Cover } from "../components/PropertyCard";
-import { SpecialNoteBadges } from "../components/SpecialNoteTags";
+import { QuickChecks } from "../components/Verification";
+import { showsVerification } from "../domain/verification";
+import { initialCost } from "../domain/rent";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
 /*
@@ -53,7 +54,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const municipalities = [...new Set(properties.map((property) => property.municipality).filter(Boolean))];
   const propertyTypes = [...new Set(properties.map((property) => property.propertyType).filter(Boolean))];
   const filtered = properties.filter((property) =>
-    (filterCategory === "all" || property.category === filterCategory) &&
+    (filterCategory === "all" || property.category === filterCategory || (filterCategory === "paid-transfer" && property.category === "bargain")) &&
     (filterMunicipality === "all" || property.municipality === filterMunicipality) &&
     (filterType === "all" || property.propertyType === filterType) &&
     (filterMaxPrice === "all" || property.price <= Number(filterMaxPrice)));
@@ -218,17 +219,15 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
         <h2>{item.title}</h2>
         <strong className="deck-price">{listPrice(item)}</strong><PropertyStats views={item.views} likes={item.likes} className="deck-stats"/>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
         <div className="feed-post-conditions deck-conditions">
+          {showsVerification(item)
+            ? <QuickChecks property={item}/>
+            : <RentChecks property={item}/>}
           <div className="feed-condition-row" aria-label="物件の条件">
             {item.propertyType && <span className="feed-condition-chip">{item.propertyType}</span>}
             {item.floorPlan && <span className="feed-condition-chip">間取り {item.floorPlan}</span>}
             {item.landArea && <span className="feed-condition-chip">土地 {item.landArea}㎡</span>}
             {item.buildingArea && <span className="feed-condition-chip">建物 {item.buildingArea}㎡</span>}
             {item.occupancy && <span className="feed-condition-chip">{item.occupancy}</span>}
-          </div>
-          <div className="feed-condition-row feed-condition-row-notes">
-            {problemTagsOf(item).length
-              ? <SpecialNoteBadges tags={problemTagsOf(item)} limit={4} compact/>
-              : <><span className="feed-condition-chip is-soft">引渡し {item.handover || "相談"}</span>{item.parking && <span className="feed-condition-chip is-soft">{item.parking.includes("なし") ? "駐車場なし" : "駐車場あり"}</span>}</>}
           </div>
         </div>
         <p className="deck-condition">{item.condition}</p>
@@ -246,7 +245,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     <div className="discover-filters" aria-label="表示する家の条件">
       <div className="discover-filter-chips">
         <button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
-        {(Object.entries(CAT) as [Category, string][]).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
+        {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain").map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
       </div>
       <select aria-label="市町村" value={filterMunicipality} onChange={(event) => changeFilter(() => setFilterMunicipality(event.target.value))}>
         <option value="all">市町村：すべて</option>
@@ -288,3 +287,22 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     <div className="discover-notice">掲載例は架空サンプル</div>
   </div>;
 }
+
+/** 賃貸の「出会う」カード：うれしい条件を緑、当てはまらない大事な条件を赤で短く見せる。 */
+function RentChecks({ property }: { property: Property }) {
+  const features = property.features || [];
+  const checks: { label: string; tone: "ok" | "ng" | "plain" }[] = [];
+  if (property.category !== "space") {
+    const paid = Number(property.deposit) > 0 || Number(property.keyMoney) > 0;
+    checks.push({ label: paid ? "敷金・礼金あり" : "敷金・礼金なし", tone: paid ? "plain" : "ok" });
+    checks.push({ label: initialCost(property) === 0 ? "初期費用0円" : `初期費用 ${Math.round(initialCost(property) / 1000) / 10}万円`, tone: initialCost(property) === 0 ? "ok" : "plain" });
+  }
+  if (features.includes("pet-ok")) checks.push({ label: "ペット相談可", tone: "ok" });
+  if (features.includes("no-guarantor")) checks.push({ label: "保証人不要", tone: "ok" });
+  if (property.parking) checks.push({ label: hasParkingText(property.parking) ? "駐車場あり" : "駐車場なし", tone: hasParkingText(property.parking) ? "ok" : "ng" });
+  if (!checks.length) return null;
+  return <ul className="quick-checks is-rent" aria-label="条件">{checks.slice(0, 4).map((check) => <li key={check.label} className={"is-" + check.tone}>
+    <span className="quick-dot" aria-hidden="true">{check.tone === "ok" ? "✓" : check.tone === "ng" ? "×" : "・"}</span><b>{check.label}</b>
+  </li>)}</ul>;
+}
+const hasParkingText = (text: string) => Boolean(text.trim()) && !/^(なし|無し|無|不可|ありません)/.test(text.trim()) && !text.includes("なし");
