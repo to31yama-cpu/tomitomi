@@ -266,3 +266,64 @@
 .quick-checks .is-conditional { background: #fff3e6; color: #9a4a06; } .quick-checks .is-conditional .quick-dot { background: #e07b12; }
 .quick-checks .is-unconfirmed { background: #fdf8e6; color: #7a5a06; } .quick-checks .is-unconfirmed .quick-dot { background: #c99a17; }
 .quick-checks .is-investigating { background: #eef3fb; color: #24508a; } .quick-checks .is-investigating .quick-dot { background: #3b6db3; }
+
+/* ---- 表示の見直し（2026-12） ---- */
+/* 確認状況バッジは小さく。色・記号・文字がそろっていれば小さくても読める */
+.vbadges { gap: 3px; margin: 4px 0 0; }
+.vbadge { gap: 3px; padding: 1px 6px 1px 2px; font-size: 11px; line-height: 1.45; }
+.vbadge i { width: 13px; height: 13px; font-size: 8.5px; }
+.vbadge b { font-weight: 600; }
+.vbadge em { padding: 0 3px; font-size: 9px; border-radius: 3px; }
+.vbadge.is-compact { font-size: 10.5px; padding-right: 5px; }
+.verify-row .vbadge { font-size: 12px; padding: 2px 8px 2px 3px; }
+.verify-row .vbadge i { width: 15px; height: 15px; font-size: 9.5px; }
+.quick-checks { gap: 4px; margin: 8px 0 2px; }
+.quick-checks li { gap: 5px; padding: 4px 8px; border-radius: 8px; font-size: 11.5px; }
+.quick-checks .quick-dot { width: 15px; height: 15px; font-size: 9px; }
+.quick-checks em { font-size: 9px; padding: 0 3px; }
+
+/* 間取り・建物面積を一覧で目立たせる */
+.board-spec { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 1px 0 2px; font-size: 13px; color: #4a453f; }
+.board-spec .is-key { font-weight: 700; color: #2f3a33; }
+.board-spec span:not(:last-child)::after { content: "・"; margin-left: 4px; color: #b3aa9d; font-weight: 400; }
+.fact-row span { font-size: 11px; padding: 3px 7px; border-radius: 4px; }
+.fact-row span.is-key { background: #e6efe7; color: #2f4d38; font-weight: 700; }
+.feed-condition-chip { font-size: 11px; padding: 3px 8px; }
+.feed-condition-chip.is-key { background: #e6efe7; color: #2f4d38; }
+@media (max-width: 720px) {
+  .feed-condition-chip, .feed-condition-row-notes .note-badge, .feed-condition-row-notes .note-badge-lead { font-size: 10.5px; padding: 2px 7px; }
+  /* 一覧の行：いいねと日付を右上に置き、下の余白をなくす */
+  .board-row { position: relative; }
+  .board-main { padding-right: 36px; min-width: 0; }
+  .board-side { position: absolute; top: 10px; right: 10px; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .board-spec { font-size: 12.5px; }
+}
+
+/* 物件ページ */
+.gallery-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.detail-head .availability-badge { margin-right: 8px; }
+.detail-head .verify-badges, .detail-head .badges { margin-left: 4px; }
+.mobile-inquiry-link { display: none; }
+@media (max-width: 720px) {
+  .mobile-inquiry-link { display: block; margin: 10px 0 4px; padding: 12px; border-radius: 12px; background: #e87556; color: #fff; text-align: center; font-weight: 700; font-size: 14px; }
+}
+.condition-value { font-size: 14px; font-weight: 600; text-align: right; }
+.condition-empty { margin: 10px 0 0; font-size: 12px; color: #8a8378; line-height: 1.7; }
+.condition-empty span { font-weight: 700; }
+.condition-empty small { margin-left: 4px; }
+
+/* プロフィール */
+.profile-bio p { font-size: 15px; line-height: 1.8; }
+.profile-stats span { max-width: 6.5em; line-height: 1.35; }
+
+/* 市町村から地図で探す：ほかの入力欄と同じ見た目に */
+.municipality-map select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; max-width: 100%; }
+
+/* ホームの投稿：保存ボタンは文字リンクに */
+.feed-post-actions .feed-save { font-size: 12px; font-weight: 700; color: var(--green-dark); background: none; border: 0; }
+
+/* 出会う：スマホでは写真を少し低くして、条件チェックまで最初から見えるように */
+@media (max-width: 720px) {
+  .deck-cover .cover-large, .deck-cover .cover { height: 210px; min-height: 0; }
+  .deck-body h2 { font-size: 19px; }
+}

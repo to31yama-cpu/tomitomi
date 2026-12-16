@@ -58,7 +58,7 @@
   .submit-choices { grid-template-columns: 1fr; }
   .confirm-list { grid-template-columns: 1fr; }
   .confirm-list > div { grid-template-columns: 7.5em 1fr; }
-  .submit-flow li { font-size: 9px; }
+  .submit-flow li { font-size: 10.5px; }
   .convo-messages { max-height: 380px; }
 }
 
@@ -89,7 +89,7 @@
 
 /* タブの件数バッジ（お気に入り数・トークの未読数） */
 .social-nav-item, .mobile-social-nav a { position: relative; }
-.nav-count { position: absolute; top: -4px; right: 50%; transform: translateX(16px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: #e87556; color: #fff; font-size: 9px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fffdf9; }
+.nav-count { position: absolute; top: -4px; right: 50%; transform: translateX(16px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: #e87556; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fffdf9; }
 
 /* 会員・ログイン・マイページ（仕様書 v0.2） */
 .login-required { display: flex; flex-direction: column; gap: 8px; padding: 16px; margin: 12px 0; border: 1px solid #f0ded0; border-radius: 16px; background: #fffaf5; font-size: 12px; line-height: 1.8; }
@@ -101,7 +101,7 @@
 .google-button { gap: 8px; }
 .google-button span { font-weight: 800; color: #4285f4; }
 .verify-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; }
-.verify-badge { padding: 2px 8px; border-radius: 999px; background: #eef3ee; color: #3d5f42; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.verify-badge { padding: 2px 8px; border-radius: 999px; background: #eef3ee; color: #3d5f42; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 .verify-badge.is-identity { background: #e6f2e2; }
 .verify-badge.is-company { background: #e7eef5; color: #3c5a74; }
 .mypage-tabs { margin: 14px 0 16px; }
@@ -123,12 +123,12 @@
 .chat-attach input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .chat-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .chat-file { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: #fff; border: 1px solid #efdfd1; color: var(--ink); font-size: 11px; }
-.chat-file small { color: var(--muted); font-size: 9px; }
+.chat-file small { color: var(--muted); font-size: 10.5px; }
 .chat-file-image img { display: block; max-width: 180px; max-height: 140px; border-radius: 10px; border: 1px solid #efdfd1; }
 .chat-pending-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .chat-pending-files span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; background: #f3e9dc; font-size: 10px; }
 .chat-pending-files button { border: 0; background: transparent; cursor: pointer; font-size: 12px; }
-.chat-report { display: block; margin-top: 2px; font-size: 9px; color: var(--muted); }
+.chat-report { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); }
 .chat-message.is-mine .chat-files { justify-content: flex-end; }
 
 /* 運営画面：審査 */
@@ -173,7 +173,7 @@
 .cost-grid .cost-check { flex-direction: row; align-items: center; gap: 8px; font-size: 11px; line-height: 1.6; }
 .cost-grid .span-two { grid-column: 1 / -1; }
 .cost-hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
-.cost-disclaimer { margin: 12px 0 0; color: #8a8076; font-size: 9px; line-height: 1.8; }
+.cost-disclaimer { margin: 12px 0 0; color: #8a8076; font-size: 10.5px; line-height: 1.8; }
 @media (max-width: 600px) { .cost-grid { grid-template-columns: 1fr; } .cost-total { align-items: flex-start; width: 100%; } }
 
 /* 会話形式の掲載（自由入力の読み取り・進み具合・紹介文づくり） */
@@ -230,7 +230,7 @@
 .import-done { margin-top: 14px; }
 .import-done p { margin: 4px 0 0; font-size: 11px; }
 .import-photos { margin-top: 16px; }
-.import-image-name { display: none; position: absolute; inset: auto 4px 4px; color: #6e6359; font-size: 9px; word-break: break-all; }
+.import-image-name { display: none; position: absolute; inset: auto 4px 4px; color: #6e6359; font-size: 10.5px; word-break: break-all; }
 .import-images label.is-broken img { visibility: hidden; }
 .import-images label.is-broken .import-image-name { display: block; }
 .import-images label.is-broken::after { content: "プレビューなし"; position: absolute; top: 40%; left: 0; right: 0; color: #9b8f83; font-size: 10px; text-align: center; }

@@ -219,16 +219,16 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
         <h2>{item.title}</h2>
         <strong className="deck-price">{listPrice(item)}</strong><PropertyStats views={item.views} likes={item.likes} className="deck-stats"/>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
         <div className="feed-post-conditions deck-conditions">
+          <div className="feed-condition-row" aria-label="物件の条件">
+            {item.propertyType && <span className="feed-condition-chip">{item.propertyType}</span>}
+            {item.floorPlan && <span className="feed-condition-chip is-key">間取り {item.floorPlan}</span>}
+            {item.buildingArea && <span className="feed-condition-chip is-key">建物 {item.buildingArea}㎡</span>}
+            {item.landArea && <span className="feed-condition-chip">土地 {item.landArea}㎡</span>}
+            {item.occupancy && <span className="feed-condition-chip">{item.occupancy}</span>}
+          </div>
           {showsVerification(item)
             ? <QuickChecks property={item}/>
             : <RentChecks property={item}/>}
-          <div className="feed-condition-row" aria-label="物件の条件">
-            {item.propertyType && <span className="feed-condition-chip">{item.propertyType}</span>}
-            {item.floorPlan && <span className="feed-condition-chip">間取り {item.floorPlan}</span>}
-            {item.landArea && <span className="feed-condition-chip">土地 {item.landArea}㎡</span>}
-            {item.buildingArea && <span className="feed-condition-chip">建物 {item.buildingArea}㎡</span>}
-            {item.occupancy && <span className="feed-condition-chip">{item.occupancy}</span>}
-          </div>
         </div>
         <p className="deck-condition">{item.condition}</p>
         <button className="deck-detail" tabIndex={behind ? -1 : undefined} onClick={behind ? undefined : () => go("/properties/" + item.id)}>この家をもう少し見る　→</button>

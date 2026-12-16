@@ -1,6 +1,6 @@
 import { isRent, listPrice } from "../domain/rent";
 import { problemTagsOf } from "../domain/conditionFields";
-import { showsVerification } from "../domain/verification";
+import { showsVerification, withoutVerifiedTags } from "../domain/verification";
 import { CardVerifications } from "./Verification";
 import { useState } from "react";
 import { RentSummary } from "./RentSummary";
@@ -18,13 +18,22 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
     <div className="property-body">
       <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}>{favorite ? "♥" : "♡"}</button></div></div>
       <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
-      <div className="fact-row"><span>{property.propertyType}</span>{property.floorPlan && <span>{property.floorPlan}</span>}{property.landArea && <span>土地 {property.landArea}㎡</span>}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}{property.buildingArea && isRent(property.category) && <span>{property.buildingArea}㎡</span>}</div>
+      <div className="fact-row"><span>{property.propertyType}</span>{specOf(property).map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}</div>
       <RentSummary property={property}/>
       {showsVerification(property) && !property.summaryOnly && <CardVerifications property={property}/>}
-      <SpecialNoteBadges tags={problemTagsOf(property)} limit={3} compact/>
+      <SpecialNoteBadges tags={showsVerification(property) ? withoutVerifiedTags(problemTagsOf(property)) : problemTagsOf(property)} limit={3} compact/>
       <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る　→</Link></div>
     </div>
   </article>;
+}
+
+/** 一覧で大事な広さ・間取り（間取りと建物面積を強調）。 */
+export function specOf(p: Property): { label: string; key?: boolean }[] {
+  return [
+    p.floorPlan ? { label: p.floorPlan, key: true } : null,
+    p.buildingArea ? { label: `建物${p.buildingArea}㎡`, key: true } : null,
+    p.landArea && !isRent(p.category) ? { label: `土地${p.landArea}㎡` } : null,
+  ].filter((x): x is { label: string; key?: boolean } => Boolean(x));
 }
 
 /** 掲示板型の1行（写真・金額・場所・要点を詰めて、たくさん見比べられるように）。 */
@@ -34,7 +43,7 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
   const image = (property.images || [])[0];
   const posted = property.publishedAt || property.createdAt;
   const date = posted ? new Date(posted) : null;
-  const facts = [property.propertyType, property.floorPlan, property.buildingArea && isRent(property.category) ? `${property.buildingArea}㎡` : "", !isRent(property.category) && property.landArea ? `土地${property.landArea}㎡` : ""].filter(Boolean);
+  const spec = specOf(property);
   const to = "/properties/" + property.id;
   return <li className={"board-row" + (property.summaryOnly || property.status === "sold" || property.status === "expired" ? " is-closed" : "")}>
     <a href={to} className="board-thumb" onClick={(event) => { event.preventDefault(); go(to); }} tabIndex={-1} aria-hidden="true">
@@ -46,7 +55,8 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       <div className="board-tags"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/>{property.listingRole === "business" && <span className="poster-badge">事業者</span>}</div>
       <Link go={go} to={to} className="board-title">{property.title}</Link>
       <p className="board-price"><b>{listPrice(property)}</b>{property.ownerContribution > 0 && <small>＋所有者負担 {money(property.ownerContribution)}</small>}</p>
-      <p className="board-meta">{property.prefecture}{property.municipality}{facts.length > 0 && <> ・ {facts.join(" / ")}</>}</p>
+      {spec.length > 0 && <p className="board-spec">{spec.map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}</p>}
+      <p className="board-meta">{property.prefecture}{property.municipality} ・ {property.propertyType}</p>
       <RentSummary property={property} limit={2}/>
       {showsVerification(property) && !property.summaryOnly && property.status !== "sold" && <CardVerifications property={property}/>}
     </div>

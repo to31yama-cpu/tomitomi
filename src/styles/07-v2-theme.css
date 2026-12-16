@@ -45,7 +45,7 @@ body { background: var(--cream); }
 .tag-free { background: #eaf2e5; color: #527455; }
 .tag-bargain { background: #fff0df; color: #a85f43; }
 .tag-paid-transfer { background: #e7f1f5; color: #4f7182; }
-.tag-sample { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #f5f0e6; color: #84745f; font-size: 9px; }
+.tag-sample { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #f5f0e6; color: #84745f; font-size: 10.5px; }
 .favorite { width: 37px; height: 37px; border-radius: 50%; border-color: #f0ded0; background: #fffaf5; color: #d47b60; }
 .favorite.is-favorite { background: #fff0eb; color: #e16e55; }
 .page-wrap { padding-top: 27px; }
@@ -92,9 +92,9 @@ body { background: var(--cream); }
 .deck-actions { display: flex; justify-content: center; align-items: center; gap: 27px; margin-top: 18px; }
 .deck-actions button { width: 62px; height: 62px; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 1px solid #efdfd1; border-radius: 50%; background: #fffdf9; box-shadow: 0 7px 22px rgba(93,73,54,.10); font-size: 27px; transition: transform .15s ease; }
 .deck-actions button:hover { transform: scale(1.08); }
-.deck-actions button span { margin-top: -2px; font-size: 8px; font-weight: 700; }
+.deck-actions button span { margin-top: -2px; font-size: 10px; font-weight: 700; }
 .deck-pass { color: #829080; }
 .deck-like { color: #e87556; }
 .deck-position { min-width: 50px; color: var(--muted); text-align: center; font-size: 10px; }
-.deck-swipe-hint { margin: 12px 0 4px; color: #9b8f83; text-align: center; font-size: 9px; }
+.deck-swipe-hint { margin: 12px 0 4px; color: #9b8f83; text-align: center; font-size: 10.5px; }
 .deck-feedback { min-height: 20px; margin: 8px 0; color: var(--green); text-align: center; font-size: 11px; font-weight: 700; }

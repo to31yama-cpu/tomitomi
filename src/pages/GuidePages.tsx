@@ -7,7 +7,7 @@ export function GuidePage({ go, owners }: { go: (to: string) => void; owners: bo
     : [["01", "エリア・条件を検索", "都道府県、物件種別、価格、土地面積などから探します。並び替えや条件保存もできます。"], ["02", "詳細と費用を確認", "掲載内容を読み、現地・権利・法令・修繕費を自分で確認します。気になる物件は「いいね」で保存できます。"], ["03", "掲載者とトーク", "物件ページから掲載者にメッセージを送り、サイト内のトークでやり取りします。契約条件や手続きは当事者が専門家へ確認します。"]];
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: owners ? "譲りたい方へ" : "探している方へ" }]} />
-    <PageIntro kicker={owners ? "FOR HOME OWNERS" : "FOR FINDERS"} title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・有償譲渡・通常売買の物件情報を、エリアや条件から探せます。"}/>
+    <PageIntro kicker="" title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・有償譲渡・通常売買の物件情報を、エリアや条件から探せます。"}/>
     <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>
     <div className="guide-steps">{steps.map((s) => <div key={s[0]}><span>{s[0]}</span><h2>{s[1]}</h2><p>{s[2]}</p></div>)}</div>
     <LegalNotice/>
@@ -46,7 +46,7 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
     <PageIntro kicker="KNOWLEDGE" title="空き家と地域の読みもの" text="利用者が判断するときに役立つテーマの記事例です。法律・税務などは専門家へご確認ください。"/>
     <section className="resource-checklist" aria-labelledby="resource-checklist-title">
       <div className="resource-checklist-head">
-        <div><span className="resource-kicker">FREE RESOURCE</span><h2 id="resource-checklist-title">掲載前の準備チェックリスト</h2><p>必要書類と確認事項をまとめました。印刷するか、印刷画面からPDFとして保存できます。</p></div>
+        <div><h2 id="resource-checklist-title">掲載前の準備チェックリスト</h2><p>必要書類と確認事項をまとめました。印刷するか、印刷画面からPDFとして保存できます。</p></div>
         <button type="button" className="button button-outline resource-checklist-no-print" onClick={printChecklist}>印刷・PDF保存　↗</button>
       </div>
       <div className="resource-checklist-columns">

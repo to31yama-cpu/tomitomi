@@ -80,7 +80,7 @@ details.chat-note p { margin: 4px 0 0; line-height: 1.7; }
   .messenger { height: calc(100dvh - 230px); }
   .talks-page-head h1 { font-size: 22px; }
 }
-.chat-report { padding: 0; border: 0; background: transparent; color: #b8aca0; font-size: 9px; cursor: pointer; }
+.chat-report { padding: 0; border: 0; background: transparent; color: #b8aca0; font-size: 10.5px; cursor: pointer; }
 .chat-report:hover { color: #b23c24; text-decoration: underline; }
 .talk-row.is-unread .talk-row-name { font-size: 14px; }
 .talk-row.is-unread::before { content: ""; flex-shrink: 0; align-self: center; width: 8px; height: 8px; margin-right: -4px; border-radius: 999px; background: #e87556; }

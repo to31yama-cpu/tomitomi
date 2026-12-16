@@ -94,7 +94,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   };
   return <div className="wrap page-wrap listings-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "探す" }]} />
-    <div className="page-heading"><div><div className="kicker">全国の家・部屋・土地の掲示板</div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "家・部屋・土地"}を探す</h1><p>家賃・初期費用・駅からの距離・こだわり条件で、細かく絞り込めます。</p></div><Link go={go} to="/submit" className="button button-dark">無料で投稿する　→</Link></div>
+    <div className="page-heading"><div><div className="kicker">全国の家・部屋・土地の掲示板</div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "家・部屋・土地"}を探す</h1><p>{f.group === "sale" ? "価格・間取り・広さのほか、再建築や接道などの確認状況でも探せます。" : f.group ? "家賃・初期費用・駅からの距離・こだわり条件で、細かく絞り込めます。" : "売買・賃貸のどちらも、価格・間取り・広さや細かな条件で絞り込めます。"}</p></div><Link go={go} to="/submit" className="button button-dark">無料で投稿する　→</Link></div>
     <nav className="group-tabs" aria-label="種類">{GROUP_TABS.map((tab) => <button key={tab.id} type="button" className={f.group === tab.id ? "is-active" : ""} aria-pressed={f.group === tab.id} onClick={() => pickGroup(tab.id)}>{tab.label}<small>{groupCounts[tab.id] ?? 0}</small></button>)}</nav>
     <div className="quick-chips" aria-label="よく使う条件">
       {f.group !== "sale" && f.group !== "space" && <>

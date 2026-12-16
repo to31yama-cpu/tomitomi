@@ -1,5 +1,7 @@
 import { GROUP_TABS, isRent, listPrice, shortYen } from "../domain/rent";
 import { AreaLinks } from "./AreaPage";
+import { CardVerifications } from "../components/Verification";
+import { withoutVerifiedTags } from "../domain/verification";
 import { problemTagsOf } from "../domain/conditionFields";
 import { useState, type FormEvent } from "react";
 import { PREFECTURES } from "../domain/constants";
@@ -93,10 +95,10 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
 function FeedPost({ property, go, favorite, toggleFavorite }: { property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void }) {
   const detail = () => go("/properties/" + property.id);
   return <article className="feed-post">
-    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "おうち掲示板掲載例" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
+    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "掲載例（サンプル）" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
     <div className="feed-photo" onClick={detail} role="button" tabIndex={0} aria-label={`${property.title}の詳細を見る`} onKeyDown={(event) => { if (event.key === "Enter") detail(); }}><Cover property={property} large/></div>
     <div className="feed-post-content">
-      <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-comment" onClick={detail} aria-label="詳細・トークを見る">▢</button><button type="button" className="feed-save" onClick={() => toggleFavorite(property.id)}>{favorite ? "保存済み" : "保存"}</button></div>
+      <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-save" onClick={detail}>詳しく見る</button></div>
       <PropertyStats views={property.views} likes={property.likes} className="feed-post-stats"/>
       <div className="feed-post-tags"><CategoryTag category={property.category}/>{property.isSample && <span className="tag tag-sample">掲載例</span>}{property.ownerContribution > 0 && <span className="contribution-chip">所有者負担あり</span>}</div>
       <p className="feed-post-price">{listPrice(property)}{property.ownerContribution > 0 && <small>　所有者の費用負担目安 {money(property.ownerContribution)}</small>}</p>
@@ -104,15 +106,16 @@ function FeedPost({ property, go, favorite, toggleFavorite }: { property: Proper
       <div className="feed-post-conditions">
         <div className="feed-condition-row" aria-label="物件の条件">
           {property.propertyType && <span className="feed-condition-chip">{property.propertyType}</span>}
-          {property.floorPlan && <span className="feed-condition-chip">間取り {property.floorPlan}</span>}
+          {property.floorPlan && <span className="feed-condition-chip is-key">間取り {property.floorPlan}</span>}
+          {property.buildingArea && <span className="feed-condition-chip is-key">建物 {property.buildingArea}㎡</span>}
           {property.landArea && <span className="feed-condition-chip">土地 {property.landArea}㎡</span>}
-          {property.buildingArea && <span className="feed-condition-chip">建物 {property.buildingArea}㎡</span>}
           {property.occupancy && !isRent(property.category) && <span className="feed-condition-chip">{property.occupancy}</span>}
         </div>
         {isRent(property.category) || (property.features || []).length ? <RentSummary property={property} limit={4}/> : null}
         {!isRent(property.category) && <div className="feed-condition-row feed-condition-row-notes">
-          {problemTagsOf(property).length
-            ? <SpecialNoteBadges tags={problemTagsOf(property)} limit={4} compact/>
+          <CardVerifications property={property}/>
+          {withoutVerifiedTags(problemTagsOf(property)).length
+            ? <SpecialNoteBadges tags={withoutVerifiedTags(problemTagsOf(property))} limit={3} compact/>
             : <><span className="feed-condition-chip is-soft">引渡し {property.handover || "相談"}</span>{property.parking && <span className="feed-condition-chip is-soft">{property.parking.includes("なし") ? "駐車場なし" : "駐車場あり"}</span>}</>}
         </div>}
       </div>

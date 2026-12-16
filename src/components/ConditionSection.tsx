@@ -15,11 +15,12 @@ export function ConditionSection({ title, id, property, section, lead, extra = [
     <div className="condition-head"><h2 id={`${id}-title`}>{title}</h2><span className="muted small">{answered} / {rows.length} 項目に回答</span></div>
     {lead && <p className="muted small">{lead}</p>}
     <dl className="condition-list">
-      {rows.map((row) => <div key={row.label} className={"condition-row is-" + row.tone}>
+      {rows.filter((row) => row.tone !== "empty").map((row) => <div key={row.label} className={"condition-row is-" + row.tone}>
         <dt>{row.label}</dt>
         <dd><span className="condition-value">{row.text}</span>{TONE_LABEL[row.tone] && <span className="condition-flag">{TONE_LABEL[row.tone]}</span>}</dd>
       </div>)}
       {extra.filter(([, value]) => value).map(([label, value]) => <div key={label} className="condition-row is-plain"><dt>{label}</dt><dd><span className="condition-value">{value}</span></dd></div>)}
     </dl>
+    {rows.some((row) => row.tone === "empty") && <p className="condition-empty"><span>未入力：</span>{rows.filter((row) => row.tone === "empty").map((row) => row.label).join("・")}<small>（トークで確認できます）</small></p>}
   </section>;
 }

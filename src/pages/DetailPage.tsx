@@ -94,6 +94,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる">×</button></div>}
         {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
           : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>}
+        {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる ↓</a>}
         {rent && <section className="detail-card rent-terms">
           <h2>賃貸の条件</h2>
           <div className="rent-total">
@@ -139,7 +140,6 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
             {property.ownerContribution > 0 && <Info label="所有者の費用負担（引き取り費用など）" value={money(property.ownerContribution)}/>}
             <Info label="残置物の撤去費用" value={property.removalCostNote || ""}/>
             <Info label="その他の条件付き費用" value={property.otherCostNote || ""}/>
-            <Info label="固定資産税" value={property.taxAmount || ""}/>
           </div>
           <p className="muted small">金額はすべて掲載者の申告です。登記・税金・仲介手数料などは別にかかることがあります。契約前に必ず確認してください。</p>
         </section>}
@@ -166,7 +166,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         <div className="report-row"><span>掲載情報に不備を見つけましたか？</span><button className="text-link" onClick={() => setReportOpen(!reportOpen)}>掲載内容を報告</button></div>
         {reportOpen && (reportSent ? <div className="success-box">{reportMessage ? `このブラウザーに保存しました。${reportMessage}` : "掲載報告を受け付け、運営画面に保存しました。"}</div> : <form className="detail-card report-form" onSubmit={submitReport}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>写真・文章の無断転載（権利侵害）</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
         <div className="detail-actions-row">
-          <button className="button button-outline" onClick={() => go("/listings")}>一覧へ戻る　←</button>
+          <button className="button button-outline" onClick={() => go("/listings")}>← 一覧へ戻る</button>
           <button className="button button-outline" onClick={print}>印刷する</button>
           <button className="button button-outline" onClick={share}>共有する</button>
         </div>

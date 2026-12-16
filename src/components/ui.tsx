@@ -30,9 +30,11 @@ export function Breadcrumbs({ items, go }: { items: BreadcrumbItem[]; go?: (to: 
 export function LegalNotice({ small = false }: { small?: boolean }) { return <div className={"legal-note" + (small ? " legal-note-small" : "")}><strong>取引に関するご注意</strong><span>{LEGAL}</span></div>; }
 export function SampleNote() { return <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>; }
 export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{CAT[category]}</span>; }
-export function SectionTitle({ kicker, title, text }: { kicker: string; title: string; text?: string }) { return <div className="section-title"><div className="kicker">{kicker}</div><h2>{title}</h2>{text && <p>{text}</p>}</div>; }
+/** 英字の大文字だけの見出しラベル（「MY PAGE」など）は飾りなので出さない。日本語の補足ラベルだけ表示する。 */
+const showKicker = (kicker: string) => Boolean(kicker) && !/^[A-Z0-9 &]+$/.test(kicker);
+export function SectionTitle({ kicker, title, text }: { kicker: string; title: string; text?: string }) { return <div className="section-title">{showKicker(kicker) && <div className="kicker">{kicker}</div>}<h2>{title}</h2>{text && <p>{text}</p>}</div>; }
 export function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) { return <label className="field"><span className="field-label">{label}{required && <b>必須</b>}</span>{children}{hint && <small>{hint}</small>}</label>; }
-export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro"><div className="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p>{children}</div>; }
+export function PageIntro({ kicker, title, text, children }: { kicker: string; title: string; text: string; children?: ReactNode }) { return <div className="page-intro">{showKicker(kicker) && <div className="kicker">{kicker}</div>}<h1>{title}</h1><p>{text}</p>{children}</div>; }
 export function StatusBadge({ status }: { status: Status }) { return <span className={"status status-" + status}>{STATUS_LABELS[status] ?? status}</span>; }
 export function AvailabilityBadge({ availability }: { availability?: Availability }) { const value = availability || "open"; const labels: Record<Availability, string> = { open: "問い合わせ受付中", paused: "受付一時停止", closed: "受付終了" }; return <span className={"availability-badge availability-" + value}>{labels[value]}</span>; }
 export function FormSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) { return <section className="form-section"><div className="form-section-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{children}</section>; }

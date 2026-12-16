@@ -47,10 +47,11 @@ const isStatus = (value: unknown): value is VerifyStatus => typeof value === "st
 /** 掲載者が以前の質問で答えた内容（あれば）。確認状況とは別に「掲載者の回答」として見せる。 */
 export function legacyAnswer(p: Partial<Property>, key: VerifyKey): string {
   const v = (value: unknown) => typeof value === "string" ? value.trim() : "";
-  if (key === "rebuild") return v(p.rebuild);
-  if (key === "roadAccess") return v(p.roadAccess);
+  const tags = Array.isArray(p.specialNoteTags) ? p.specialNoteTags : [];
+  if (key === "rebuild") return v(p.rebuild) || (tags.includes("no-rebuild") ? "再建築不可" : "");
+  if (key === "roadAccess") return v(p.roadAccess) || (tags.includes("road-access-check") ? "接道に問題あり" : "");
   if (key === "roofLeak") return v(p.roofLeak);
-  if (key === "boundary") return v(p.boundary);
+  if (key === "boundary") return v(p.boundary) || (tags.includes("boundary-unconfirmed") ? "未確定" : "");
   return v(p.utilities);
 }
 
@@ -105,3 +106,7 @@ export function quickChecks(p: Property): { key: string; label: string; status: 
     return { key: item.key, label: item.label, status: v.status, text: statusText(item.key, v.status).short, expert: v.source === "expert" };
   });
 }
+
+/** 一覧で確認状況のバッジと重なる問題点タグ（バッジのほうを見せる）。 */
+const VERIFIED_TAGS = new Set(["no-rebuild", "road-access-check", "boundary-unconfirmed", "roof-leak", "utilities-check"]);
+export const withoutVerifiedTags = (tags: string[]) => tags.filter((id) => !VERIFIED_TAGS.has(id));

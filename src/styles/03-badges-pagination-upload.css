@@ -1,7 +1,7 @@
 /* 受付状況バッジ、ページ送り、写真アップロード、エリアリンク */
 .skip-link { position: fixed; z-index: 1000; left: 12px; top: 12px; padding: 10px 14px; transform: translateY(-160%); background: var(--ink); color: #fff; }
 .skip-link:focus { transform: translateY(0); }
-.availability-badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 8px; border-radius: 20px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.availability-badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 8px; border-radius: 20px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 .availability-open { color: #2e6548; background: #e4eee4; }
 .availability-paused { color: #755c2e; background: #f3ecd9; }
 .availability-closed { color: #6e7672; background: #e9eae6; }
@@ -14,7 +14,7 @@
 .pagination button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 760px) {
   .results-top, .results-controls { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .card-top .availability-badge { font-size: 8px; }
+  .card-top .availability-badge { font-size: 10px; }
   .pagination { flex-wrap: wrap; }
 }
 .image-upload-panel { padding: 12px; margin: -2px 0 15px; border: 1px dashed #cbd3c8; background: #fbfaf6; }
@@ -24,9 +24,9 @@
 .image-upload-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px; }
 .image-upload-preview { min-width: 0; }
 .image-upload-preview img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); background: #eeeee8; }
-.image-upload-preview .button { width: 100%; margin-top: 5px; padding: 7px 4px; font-size: 9px; }
+.image-upload-preview .button { width: 100%; margin-top: 5px; padding: 7px 4px; font-size: 10.5px; }
 @media (max-width: 640px) { .image-upload-controls { align-items: flex-start; flex-direction: column; } }
-.area-section { padding-top: 52px; }.area-note { margin: -9px 0 17px; color: var(--muted); font-size: 10px; }.area-quick-links { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }.area-quick-links button { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); background: var(--paper); text-align: left; transition: .18s; }.area-quick-links button:hover { border-color: #9cae9c; transform: translateY(-2px); }.area-quick-links button span { color: var(--green); font: 600 14px var(--serif); }.area-quick-links button small { color: var(--muted); font-size: 9px; }
+.area-section { padding-top: 52px; }.area-note { margin: -9px 0 17px; color: var(--muted); font-size: 10px; }.area-quick-links { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }.area-quick-links button { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); background: var(--paper); text-align: left; transition: .18s; }.area-quick-links button:hover { border-color: #9cae9c; transform: translateY(-2px); }.area-quick-links button span { color: var(--green); font: 600 14px var(--serif); }.area-quick-links button small { color: var(--muted); font-size: 10.5px; }
 @media (max-width: 760px) { .area-quick-links { grid-template-columns: repeat(2,1fr); } }
 
 
