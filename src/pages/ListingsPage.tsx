@@ -128,7 +128,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
           <Field label="譲渡のかたち"><select value={f.category} onChange={(e) => put("category", e.target.value)}><option value="">すべて</option>{SALE_ONLY.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>
           <Field label="現況"><select value={f.occupancy} onChange={(e) => put("occupancy", e.target.value)}><option value="">すべて</option>{OCCUPANCY_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>
           <div className="filter-range"><Field label="土地（㎡以上）"><input type="number" min="0" value={f.minLand} onChange={(e) => put("minLand", e.target.value)} placeholder="下限なし"/></Field><Field label="土地（㎡以下）"><input type="number" min="0" value={f.maxLand} onChange={(e) => put("maxLand", e.target.value)} placeholder="上限なし"/></Field></div>
-          <Field label="建物の状態"><select value={f.buildingState} onChange={(e) => put("buildingState", e.target.value)}><option value="">指定しない</option>{BUILDING_STATES.map((state) => <option key={state}>{state}</option>)}</select></Field>
+          <Field label="建物の状態"><select value={f.buildingState} onChange={(e) => put("buildingState", e.target.value)}><option value="">指定しない</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? "わからない" : state}</option>)}</select></Field>
           <SpecialNoteTagPicker legend="特記事項タグ（すべて含む物件）" value={tagList(f.tags)} onChange={(tags) => put("tags", tags.join(","))} hint={false}/>
         </details>}
         <button className="button button-outline button-full" onClick={saveSearch}>☆ この条件を保存</button>

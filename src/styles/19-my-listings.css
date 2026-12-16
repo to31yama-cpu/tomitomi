@@ -111,3 +111,21 @@
 .poster-strip .verify-badges { margin: 0; }
 .poster-strip-go { margin-left: auto; color: var(--green); font-size: 13px; font-weight: 700; white-space: nowrap; }
 @media (max-width: 720px) { .poster-strip { display: grid; grid-template-columns: auto 1fr; } .poster-strip .verify-badges, .poster-strip-go { grid-column: 1 / -1; margin-left: 0; } .poster-strip-go { padding-top: 6px; border-top: 1px dashed var(--line); } }
+
+/* 物件ページ下部の「掲載者について」 */
+.owner-section .owner-card { align-items: center; margin: 8px 0 18px; }
+.owner-card-go { margin-left: auto; color: var(--green); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.owner-section .owner-others-head h3 { margin: 0; font-size: 16px; }
+@media (max-width: 720px) { .owner-section .owner-card { flex-wrap: wrap; } .owner-card-go { margin-left: 58px; } }
+
+/* 「わからない」：選択肢・表示 */
+.choice-input { display: flex; flex-direction: column; gap: 8px; }
+.choice-input > input { order: 2; }
+.choice-input .choice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-chip { min-height: 34px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-size: 13px; cursor: pointer; }
+.choice-chip.is-on { border-color: var(--green); background: var(--green); color: #fff; }
+.choice-chip.is-unknown { border-style: dashed; color: var(--muted); }
+.choice-chip.is-unknown.is-on { border-style: solid; background: #6f6a62; border-color: #6f6a62; color: #fff; }
+.choice-chips button.is-unknown { border-style: dashed; }
+.info-item.is-unknown em { display: block; margin-top: 2px; font-style: normal; font-size: 11px; color: var(--muted); }
+.unknown-value { display: inline-block; padding: 1px 9px; border: 1px dashed #a39b8f; border-radius: 999px; color: #6f6a62; font-size: 13px; font-weight: 700; background: #faf6ef; }

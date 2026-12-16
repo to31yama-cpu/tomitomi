@@ -6,7 +6,6 @@ import type { Inquiry, Property, Report } from "../domain/types";
 import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
 import { Cover, PropertyCard } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
-import { CostEstimate } from "../components/CostEstimate";
 import { Badges } from "../components/LoginRequired";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
 import type { Auth } from "../app/useAuth";
@@ -65,13 +64,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.prefecture} ${property.municipality}` }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/>{!owner && <Badges badges={property.ownerBadges}/>}
-        {owner && <a className="poster-strip" href={`/users/${owner.id}`} onClick={openOwner}>
-          <span className={"profile-avatar is-tiny" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
-          <span className="poster-strip-name"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b></span>
-          <Badges badges={ownerBadges}/>
-          <span className="poster-strip-go">プロフィール・ほかの物件 {ownerListings.length}件 ›</span>
-        </a>}</div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={ownerBadges}/></div>
       <div className="detail-head-actions">
         <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
       </div>
@@ -120,7 +113,6 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           {property.notes && <p className="detail-description">{property.notes}</p>}
           {property.disclosure && <div className="extra-info"><Info label="告知事項" value={property.disclosure}/></div>}
         </section>
-        {!rent && <CostEstimate property={property} onAskOwner={acceptingInquiries ? () => { const box = document.querySelector(".inquiry-card"); box?.scrollIntoView({ behavior: "smooth", block: "start" }); (box?.querySelector("textarea") as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); } : undefined}/>}
         <section className="detail-card">
           <h2>所在地と資料</h2>
           <div className="approx-location">
@@ -141,19 +133,23 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <button className="button button-outline" onClick={print}>印刷する</button>
           <button className="button button-outline" onClick={share}>共有する</button>
         </div>
-        {owner && ownerOthers.length > 0 && <section className="detail-card similar-section owner-others">
-          <div className="owner-others-head"><h2>この掲載者のほかの物件</h2><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
-          <div className="card-grid similar-grid">{ownerOthers.slice(0, 4).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div>
+        {owner && <section className="detail-card owner-section" aria-labelledby="owner-section-title">
+          <h2 id="owner-section-title">掲載者について</h2>
+          <a className="owner-card" href={`/users/${owner.id}`} onClick={openOwner}>
+            <span className={"profile-avatar is-small" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
+            <span className="owner-card-body"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b><Badges badges={ownerBadges}/></span>
+            <span className="owner-card-go">プロフィールを見る ›</span>
+          </a>
+          {ownerOthers.length > 0 && <>
+            <div className="owner-others-head"><h3>この掲載者のほかの物件</h3><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
+            <div className="card-grid similar-grid">{ownerOthers.slice(0, 4).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div>
+          </>}
         </section>}
         {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><div className="card-grid similar-grid">{similar.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div></section>}
       </div>
       <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
           <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
-          {owner && <a className="owner-card" href={`/users/${owner.id}`} onClick={openOwner}>
-            <span className={"profile-avatar is-small" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
-            <span className="owner-card-body"><small>掲載者</small><b>{owner.name}</b><Badges badges={ownerBadges}/><span className="owner-card-link">プロフィールと掲載中の物件（{ownerListings.length}件）を見る</span></span>
-          </a>}
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>
       </aside>

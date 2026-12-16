@@ -12,7 +12,7 @@ import { ContactFields } from "./ContactFields";
 import { LocationFields } from "./LocationFields";
 import { PriceFields } from "./PriceFields";
 import { BUILDING_STATES } from "../../domain/filters";
-import { ChoiceInput, DETAIL_CHOICES, ErrorBox, OCCUPANCY_OPTIONS, Section, typesFor, type DraftProps } from "./shared";
+import { ChoiceInput, DETAIL_CHOICES, ErrorBox, HANDOVER_OPTIONS, OCCUPANCY_OPTIONS, Section, typesFor, type DraftProps } from "./shared";
 
 const STEP_LABELS = ["基本情報", "物件情報", "条件・写真"];
 
@@ -62,10 +62,10 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
       {step === 1 && <Section title="物件情報" subtitle="分かる範囲で入力してください。あとから追加・修正できます。">
         <div className="form-grid">
           <Field label="タイトル" hint={`未入力なら「${titleOf({ ...draft, title: "" })}」になります。`}><input maxLength={120} value={draft.title} onChange={(e) => update({ title: e.target.value })} placeholder="例：庭付き平屋、駅まで徒歩圏"/></Field>
-          <Field label="建物の状態"><select value={draft.buildingState} onChange={(e) => update({ buildingState: e.target.value })}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state}>{state}</option>)}</select></Field>
+          <Field label="建物の状態"><select value={draft.buildingState} onChange={(e) => update({ buildingState: e.target.value })}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? "わからない" : state}</option>)}</select></Field>
           <Field label="町名・番地（非公開）" hint="一般には公開されません。運営者の確認用で、必要に応じてトークで相手に伝えます。"><input maxLength={200} value={draft.detailAddress} onChange={(e) => update({ detailAddress: e.target.value })} placeholder="例：大字○○ 123-4" autoComplete="off"/></Field>
           <Field label="間取り"><input value={draft.floorPlan} onChange={(e) => update({ floorPlan: e.target.value })} placeholder="例：4DK"/></Field>
-          <Field label="構造"><input value={draft.structure} onChange={(e) => update({ structure: e.target.value })} placeholder="例：木造2階建て"/></Field>
+          <Field label="構造"><ChoiceInput id="structure" value={draft.structure} choices={DETAIL_CHOICES.structure} onChange={(structure) => update({ structure })} placeholder="例：木造2階建て"/></Field>
           <Field label="築年月"><input value={draft.builtYear} onChange={(e) => update({ builtYear: e.target.value })} placeholder="例：1980年4月、昭和55年頃"/></Field>
           <Field label="建物面積（㎡）"><input type="number" min="0" value={draft.buildingArea} onChange={(e) => update({ buildingArea: e.target.value })}/></Field>
           <Field label="土地面積（㎡）"><input type="number" min="0" value={draft.landArea} onChange={(e) => update({ landArea: e.target.value })}/></Field>
@@ -80,7 +80,7 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
           <div className="span-two"><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage}/></div>
           <FeaturePicker draft={draft} update={update}/>
           <Field label="問い合わせ受付状況"><select value={draft.availability} onChange={(e) => update({ availability: e.target.value })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
-          <Field label="引渡し"><select value={draft.handover} onChange={(e) => update({ handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option></select></Field>
+          <Field label="引渡し"><select value={draft.handover} onChange={(e) => update({ handover: e.target.value })}>{HANDOVER_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>
           <Field label="条件で重視すること"><select value={draft.selectionPriority} onChange={(e) => update({ selectionPriority: e.target.value })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
           <Field label="希望する活用方法（任意）"><input maxLength={1000} value={draft.preferredUse} onChange={(e) => update({ preferredUse: e.target.value })} placeholder="例：居住用、地域活動、店舗など"/></Field>
           <Field label="固定資産税（目安）"><input value={draft.taxAmount} onChange={(e) => update({ taxAmount: e.target.value })} placeholder="例：年間 約4万円"/></Field>

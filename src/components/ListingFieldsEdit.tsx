@@ -115,7 +115,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
       <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
       <div className="span-two"><Field label="物件説明"><textarea rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
-      <Field label="建物の状態"><select value={form.buildingState} onChange={(e) => setForm({ ...form, buildingState: e.target.value })}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state}>{state}</option>)}</select></Field>
+      <Field label="建物の状態"><select value={form.buildingState} onChange={(e) => setForm({ ...form, buildingState: e.target.value })}><option value="">選択してください</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? "わからない" : state}</option>)}</select></Field>
       <Field label="町名・番地（非公開）" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>
       {([["gas", "ガス"], ["boundary", "境界確定状況"], ["leftovers", "残置物の有無"], ["roofLeak", "雨漏り"], ["termite", "シロアリ被害"], ["rebuild", "再建築の可否"], ["inheritanceRegistration", "相続登記の状況"]] as const).map(([key, label]) =>
         <Field key={key} label={label}><ChoiceInput id={`edit-${key}`} value={form[key]} choices={DETAIL_CHOICES[key]} onChange={(value) => setForm({ ...form, [key]: value })}/></Field>)}

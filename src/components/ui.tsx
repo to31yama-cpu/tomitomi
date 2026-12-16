@@ -1,3 +1,4 @@
+import { isUnknownValue } from "../domain/unknown";
 import type { MouseEvent, ReactNode } from "react";
 import { CAT, LEGAL, SAMPLE_TEXT, STATUS_LABELS } from "../domain/constants";
 import type { Availability, Category, Status } from "../domain/types";
@@ -39,4 +40,7 @@ export function FormSection({ title, subtitle, children }: { title: string; subt
 export function PropertyStats({ views, likes, className = "" }: { views?: number; likes?: number; className?: string }) {
   return <span className={"property-stats " + className}><span aria-label={`閲覧数 ${views ?? 0}`}><i aria-hidden="true">👁</i>{views ?? 0}</span><span aria-label={`いいね ${likes ?? 0}`}><i aria-hidden="true">♥</i>{likes ?? 0}</span></span>;
 }
-export function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>; }
+export function Info({ label, value }: { label: string; value: string }) {
+  if (isUnknownValue(value)) return <div className="info-item is-unknown"><small>{label}</small><b><span className="unknown-value" title="掲載者も把握していない項目です。トークで相談・確認できます。">わからない</span></b><em>掲載者も未確認。トークで相談できます</em></div>;
+  return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>;
+}

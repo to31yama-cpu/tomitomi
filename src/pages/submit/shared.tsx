@@ -2,6 +2,7 @@
 import { kindOf } from "../../domain/rent";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { ListingDraft } from "../../domain/listingDraft";
+import { isUnknownValue } from "../../domain/unknown";
 
 export type DraftProps = { draft: ListingDraft; update: (patch: Partial<ListingDraft>) => void };
 
@@ -16,16 +17,20 @@ export const GROUP_CHOICES: { value: ListingDraft["listingGroup"]; icon: string;
   { value: "short-term", icon: "📅", label: "短期で貸す", hint: "マンスリー・ウィークリー" },
   { value: "space", icon: "🅿", label: "土地・駐車場・倉庫を貸す", hint: "月極駐車場・貸地・倉庫・畑" },
 ];
-export const OCCUPANCY_OPTIONS = ["空き家", "居住中", "賃貸中", "その他"];
+/** 「わからない」：素人の掲載者が分からない項目で止まらないよう、選ぶ項目にはすべてこの選択肢を用意する。 */
+export const UNKNOWN_CHOICE = "わからない";
+export const OCCUPANCY_OPTIONS = ["空き家", "居住中", "賃貸中", "その他", UNKNOWN_CHOICE];
+export const HANDOVER_OPTIONS = ["相談", "即時", "相続整理後", "解体後", UNKNOWN_CHOICE];
 /** 詳細情報の選択肢（自由入力もできる）。 */
 export const DETAIL_CHOICES: Record<string, string[]> = {
-  roofLeak: ["なし", "あり", "過去にあり（修繕済み）", "不明"],
-  termite: ["なし", "あり", "過去にあり（駆除済み）", "不明"],
-  rebuild: ["再建築可", "再建築不可", "要確認"],
-  inheritanceRegistration: ["相続登記済み", "相続登記未了", "相続ではない", "不明"],
-  boundary: ["確定済み", "未確定", "一部確定", "不明"],
-  leftovers: ["なし", "あり（処分予定）", "あり（そのまま引き渡し）", "相談"],
-  gas: ["都市ガス", "プロパンガス", "オール電化", "なし", "不明"],
+  roofLeak: ["なし", "あり", "過去にあり（修繕済み）", UNKNOWN_CHOICE],
+  termite: ["なし", "あり", "過去にあり（駆除済み）", UNKNOWN_CHOICE],
+  rebuild: ["再建築可", "再建築不可", UNKNOWN_CHOICE],
+  inheritanceRegistration: ["相続登記済み", "相続登記未了", "相続ではない", UNKNOWN_CHOICE],
+  boundary: ["確定済み", "未確定", "一部確定", UNKNOWN_CHOICE],
+  leftovers: ["なし", "あり（処分予定）", "あり（そのまま引き渡し）", "相談", UNKNOWN_CHOICE],
+  gas: ["都市ガス", "プロパンガス", "オール電化", "なし", UNKNOWN_CHOICE],
+  structure: ["木造", "鉄骨造", "鉄筋コンクリート造", UNKNOWN_CHOICE],
 };
 
 export const PRICE_EXAMPLES = ["0円", "50万円", "100万円", "500万円", "1,500万円"];
@@ -46,7 +51,13 @@ export function ErrorBox({ message }: { message: string }) {
   return message ? <div className="error-box" role="alert" ref={ref}>{message}</div> : null;
 }
 
-/** 選択肢から選べる入力欄（候補にない内容も入力できる）。 */
+/** 選択肢を押して選べる入力欄（候補にない内容も書ける）。「わからない」も必ず選べる。 */
 export function ChoiceInput({ id, value, choices, onChange, placeholder }: { id: string; value: string; choices: string[]; onChange: (value: string) => void; placeholder?: string }) {
-  return <><input value={value} list={`choices-${id}`} placeholder={placeholder ?? choices.join("・")} onChange={(e) => onChange(e.target.value)}/><datalist id={`choices-${id}`}>{choices.map((choice) => <option key={choice} value={choice}/>)}</datalist></>;
+  const options = choices.includes(UNKNOWN_CHOICE) ? choices : [...choices, UNKNOWN_CHOICE];
+  const picked = (choice: string) => value === choice || (choice === UNKNOWN_CHOICE && isUnknownValue(value));
+  return <div className="choice-input">
+    <input id={id} value={value} placeholder={placeholder ?? "選択肢にない場合は入力"} onChange={(e) => onChange(e.target.value)}/>
+    <div className="choice-chips" role="group" aria-label="選択肢">{options.map((choice) => <button type="button" key={choice} className={"choice-chip" + (choice === UNKNOWN_CHOICE ? " is-unknown" : "") + (picked(choice) ? " is-on" : "")} aria-pressed={picked(choice)} onClick={() => onChange(picked(choice) ? "" : choice)}>{choice}</button>)}</div>
+  </div>;
 }
+

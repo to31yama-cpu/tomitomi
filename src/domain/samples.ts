@@ -15,7 +15,7 @@ export function sample(id: string, title: string, city: string, category: Catego
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
     repairs: "専門家による点検を推奨", notes, rights: "サンプル情報。権利関係は未確認です。", disclosure: "サンプル情報。現地・法令・災害リスクを確認してください。",
     images: [1, 2, 3].map((n) => `/samples/${id}-${n}.svg`), contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 20, likes: sampleLikes(id),
-    handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし", selectionPriority: "reuse", preferredUse: "地域の暮らしや小規模事業での活用を希望（架空の条件）", specialNotes,
+    handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし", selectionPriority: "reuse", rebuild: "わからない", boundary: "わからない", roofLeak: "なし", preferredUse: "地域の暮らしや小規模事業での活用を希望（架空の条件）", specialNotes,
   };
 }
 
@@ -43,7 +43,7 @@ function rentSample(id: string, title: string, prefecture: string, city: string,
     images: terms.images === false ? [] : base.images, rentUnit: terms.rentUnit ?? "月",
     managementFee: terms.managementFee ?? 0, deposit: terms.deposit ?? 0, keyMoney: terms.keyMoney ?? 0, otherInitialCost: terms.otherInitialCost ?? 0,
     walkMinutes: terms.walkMinutes, features: terms.features ?? [], availableFrom: terms.availableFrom ?? "即入居可", contractTerm: terms.contractTerm ?? "2年（更新料なし）",
-    description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "",
+    description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "", rebuild: "", boundary: "", roofLeak: "",
   };
 }
 
