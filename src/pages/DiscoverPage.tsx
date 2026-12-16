@@ -7,7 +7,7 @@ import { Breadcrumbs, CategoryTag, PropertyStats } from "../components/ui";
 import { Cover } from "../components/PropertyCard";
 import { QuickChecks } from "../components/Verification";
 import { showsVerification } from "../domain/verification";
-import { initialCost } from "../domain/rent";
+import { initialCost, placeOf } from "../domain/rent";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
 /*
@@ -215,7 +215,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       <div className="deck-cover" aria-label={`${item.title}の詳細を見る`} onClick={behind ? undefined : openCard}><Cover property={item} large/></div>
       <div className="deck-body">
         <div className="deck-tags"><CategoryTag category={item.category}/>{item.isSample && <span className="tag tag-sample">掲載例</span>}</div>
-        <p className="deck-location">{item.prefecture} · {item.municipality}</p>
+        <p className="deck-location">{placeOf(item, " · ")}</p>
         <h2>{item.title}</h2>
         <strong className="deck-price">{listPrice(item)}</strong><PropertyStats views={item.views} likes={item.likes} className="deck-stats"/>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
         <div className="feed-post-conditions deck-conditions">

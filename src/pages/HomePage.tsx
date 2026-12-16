@@ -1,4 +1,4 @@
-import { GROUP_TABS, isRent, listPrice, shortYen } from "../domain/rent";
+import { GROUP_TABS, isRent, listPrice, shortYen, placeOf } from "../domain/rent";
 import { AreaLinks } from "./AreaPage";
 import { CardVerifications } from "../components/Verification";
 import { withoutVerifiedTags } from "../domain/verification";
@@ -95,7 +95,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
 function FeedPost({ property, go, favorite, toggleFavorite }: { property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void }) {
   const detail = () => go("/properties/" + property.id);
   return <article className="feed-post">
-    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "掲載例（サンプル）" : "掲載者"}</b><small>{property.prefecture} · {property.municipality}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
+    <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "掲載例（サンプル）" : "掲載者"}</b><small>{placeOf(property, " · ")}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
     <div className="feed-photo" onClick={detail} role="button" tabIndex={0} aria-label={`${property.title}の詳細を見る`} onKeyDown={(event) => { if (event.key === "Enter") detail(); }}><Cover property={property} large/></div>
     <div className="feed-post-content">
       <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-save" onClick={detail}>詳しく見る</button></div>

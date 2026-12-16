@@ -1,4 +1,4 @@
-import { isRent, listPrice } from "../domain/rent";
+import { isRent, listPrice, placeOf } from "../domain/rent";
 import { problemTagsOf } from "../domain/conditionFields";
 import { showsVerification, withoutVerifiedTags } from "../domain/verification";
 import { CardVerifications } from "./Verification";
@@ -17,7 +17,7 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   return <article className="property-card"><div className="cover-button" onClick={() => go("/properties/" + property.id)} role="button" tabIndex={0} aria-label={property.title} onKeyDown={(event) => { if (event.key === "Enter") go("/properties/" + property.id); }}><Cover property={property}/>{(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}</div>
     <div className="property-body">
       <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}>{favorite ? "♥" : "♡"}</button></div></div>
-      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{property.prefecture} {property.municipality}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
+      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{placeOf(property)}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
       <div className="fact-row"><span>{property.propertyType}</span>{specOf(property).map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}</div>
       <RentSummary property={property}/>
       {showsVerification(property) && !property.summaryOnly && <CardVerifications property={property}/>}
@@ -56,7 +56,7 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       <Link go={go} to={to} className="board-title">{property.title}</Link>
       <p className="board-price"><b>{listPrice(property)}</b>{property.ownerContribution > 0 && <small>＋所有者負担 {money(property.ownerContribution)}</small>}</p>
       {spec.length > 0 && <p className="board-spec">{spec.map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}</p>}
-      <p className="board-meta">{property.prefecture}{property.municipality} ・ {property.propertyType}</p>
+      <p className="board-meta">{placeOf(property, "")} ・ {property.propertyType}</p>
       <RentSummary property={property} limit={2}/>
       {showsVerification(property) && !property.summaryOnly && property.status !== "sold" && <CardVerifications property={property}/>}
     </div>

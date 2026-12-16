@@ -79,7 +79,7 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
       {step === 1 && <Section title="物件情報" subtitle="分かる範囲で入力してください。あとから追加・修正できます。">
         <div className="form-grid">
           <Field label="タイトル" hint={`未入力なら「${titleOf({ ...draft, title: "" })}」になります。`}><input id="f-title" maxLength={120} value={draft.title} onChange={(e) => update({ title: e.target.value })} placeholder="例：庭付き平屋、駅まで徒歩圏"/></Field>
-          <Field label="町名・番地（非公開）" hint="一般には公開されません。運営者の確認用で、必要に応じてトークで相手に伝えます。"><input maxLength={200} value={draft.detailAddress} onChange={(e) => update({ detailAddress: e.target.value })} placeholder="例：大字○○ 123-4" autoComplete="off"/></Field>
+          {draft.detailAddress && <Field label="詳しい住所（以前の入力・非公開）" hint="一般には公開されません。運営者の確認用で、必要に応じてトークで相手に伝えます。"><input maxLength={200} value={draft.detailAddress} onChange={(e) => update({ detailAddress: e.target.value })} placeholder="例：大字○○ 123-4" autoComplete="off"/></Field>}
           <Field label="間取り"><input id="f-floorPlan" value={draft.floorPlan} onChange={(e) => update({ floorPlan: e.target.value })} placeholder="例：4DK"/></Field>
           <Field label="構造"><ChoiceInput id="structure" value={draft.structure} choices={DETAIL_CHOICES.structure} onChange={(structure) => update({ structure })} placeholder="例：木造2階建て"/></Field>
           <ConditionFieldsGroup section="basic" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>

@@ -52,7 +52,6 @@ export const CONDITION_FIELDS: ConditionField[] = [
   { key: "gas", label: "ガス", section: "land", building: true, choices: ["都市ガス", "プロパンガス", "オール電化", "なし"] },
   { key: "inheritanceRegistration", label: "相続登記", section: "land", choices: ["相続登記済み", "相続登記未了", "相続ではない"], tone: match(/済み|相続ではない/, /未了/) },
   { key: "registry", label: "登記情報", section: "land", placeholder: "例：土地・建物とも単独名義" },
-  { key: "taxAmount", label: "固定資産税", section: "land", placeholder: "例：年間 約4万円" },
 ];
 
 export const NOT_APPLICABLE = "該当なし";

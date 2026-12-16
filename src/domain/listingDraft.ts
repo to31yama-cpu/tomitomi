@@ -29,6 +29,7 @@ export type ListingDraft = {
   description: string; buildingState: string; gas: string; boundary: string; leftovers: string; registry: string;
   roofLeak: string; termite: string; rebuild: string; inheritanceRegistration: string; detailAddress: string;
   floors: string; floorTilt: string; exteriorWall: string; roofCondition: string; plumbing: string; repairNeed: string; roadAccess: string;
+  publicArea: string; detailTown: string; detailChome: string; detailBanchi: string; detailBuilding: string;
   roadWidth: string; roadDirection: string; setback: string; legalRestrictions: string; repairHistory: string; electricity: string;
   removalCostNote: string; otherCostNote: string; imageLabels: Record<string, string>;
   verifications: NonNullable<Property["verifications"]>;
@@ -57,6 +58,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   description: "", buildingState: "", gas: "", boundary: "", leftovers: "", registry: "",
   roofLeak: "", termite: "", rebuild: "", inheritanceRegistration: "", detailAddress: "",
   floors: "", floorTilt: "", exteriorWall: "", roofCondition: "", plumbing: "", repairNeed: "", roadAccess: "",
+  publicArea: "", detailTown: "", detailChome: "", detailBanchi: "", detailBuilding: "",
   roadWidth: "", roadDirection: "", setback: "", legalRestrictions: "", repairHistory: "", electricity: "",
   removalCostNote: "", otherCostNote: "", imageLabels: {}, verifications: {},
   appeal: "", importSource: "", realEstateId: "",
@@ -145,6 +147,7 @@ export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 export function validateDraftForSubmit(draft: ListingDraft): string {
   if (!draft.prefecture.trim()) return "物件の都道府県を選んでください。";
   if (!draft.municipality.trim()) return "物件の市区町村を入力してください。";
+  if (publicAreaProblem(draft.publicArea)) return publicAreaProblem(draft.publicArea);
   if (!draft.propertyType) return "物件種別を選んでください。";
   if (priceOf(draft) === null) return isRentDraft(draft) ? "家賃・賃料を「3万円」のように入力してください。" : "希望価格を「100万円」「0円」のように入力してください。";
   if (isRentDraft(draft)) {
@@ -206,13 +209,14 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "引取り費用など（所有者負担）", value: (d) => { if (!canEnterContribution(d)) return ""; const c = contributionOf(d); return c ? formatYen(c) : "なし"; } },
   { label: "掲載者の立場", value: (d) => listingRoleLabel(d.listingRole) },
   { label: "物件説明", value: (d) => d.description },
-  { label: "詳細住所（非公開）", value: (d) => d.detailAddress },
+  { label: "公開する地域", value: (d) => [d.prefecture, d.municipality, d.publicArea].filter(Boolean).join(" ") },
+  { label: "詳しい住所（非公開）", value: (d) => [d.detailTown, d.detailChome, d.detailBanchi, d.detailBuilding].filter(Boolean).join(" ") || d.detailAddress },
   { label: "取り込み元（非公開）", value: (d) => d.importSource },
   { label: "建物の状態", value: (d) => d.buildingState },
   { label: "間取り", value: (d) => d.floorPlan }, { label: "構造", value: (d) => d.structure }, { label: "築年", value: (d) => d.builtYear },
   { label: "建物面積（㎡）", value: (d) => d.buildingArea }, { label: "土地面積（㎡）", value: (d) => d.landArea },
   { label: "建物・土地の状態", value: (d) => d.condition }, { label: "現況", value: (d) => d.occupancy },
-  { label: "引渡し", value: (d) => d.handover }, { label: "用途地域", value: (d) => d.zoning }, { label: "税額の目安", value: (d) => d.taxAmount },
+  { label: "引渡し", value: (d) => d.handover }, { label: "用途地域", value: (d) => d.zoning },
   { label: "駐車場", value: (d) => d.parking }, { label: "設備・ライフライン", value: (d) => d.utilities }, { label: "交通・アクセス", value: (d) => d.access },
   { label: "修繕の目安", value: (d) => d.repairs }, { label: "権利に関する情報", value: (d) => d.rights }, { label: "告知事項", value: (d) => d.disclosure },
   { label: "ガス", value: (d) => d.gas }, { label: "境界確定", value: (d) => d.boundary }, { label: "残置物", value: (d) => d.leftovers },
@@ -250,9 +254,12 @@ export function draftFromProperty(p: Property, posterType: PosterType): ListingD
     rights: p.rights, disclosure: p.disclosure, handover: p.handover, zoning: p.zoning, taxAmount: p.taxAmount,
     selectionPriority: p.selectionPriority, preferredUse: p.preferredUse, specialNoteTags: p.specialNoteTags || [], images: [],
     description: text(p.description), buildingState: text(p.buildingState), gas: text(p.gas), boundary: text(p.boundary), leftovers: text(p.leftovers),
-    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), roadWidth: text(p.roadWidth), roadDirection: text(p.roadDirection), setback: text(p.setback), legalRestrictions: text(p.legalRestrictions), repairHistory: text(p.repairHistory), electricity: text(p.electricity), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, verifications: { ...(p.verifications || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
+    registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), publicArea: text(p.publicArea), detailTown: text(p.detailTown), detailChome: text(p.detailChome), detailBanchi: text(p.detailBanchi), detailBuilding: text(p.detailBuilding), roadWidth: text(p.roadWidth), roadDirection: text(p.roadDirection), setback: text(p.setback), legalRestrictions: text(p.legalRestrictions), repairHistory: text(p.repairHistory), electricity: text(p.electricity), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, verifications: { ...(p.verifications || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
     managementFeeText: rent ? yen(p.managementFee) : "", depositText: rent ? yen(p.deposit) : "", keyMoneyText: rent ? yen(p.keyMoney) : "", otherInitialCostText: rent ? yen(p.otherInitialCost) : "",
     initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", rentUnit: p.rentUnit || "月",
     walkMinutesText: p.walkMinutes ? String(p.walkMinutes) : "", features: p.features || [],
   });
 }
+
+/** 公開用の地域に番地などの数字が入っていないか（入っていればエラー文）。 */
+export const publicAreaProblem = (value: string) => /[0-9０-９]|丁目|番地|番|号/.test(value || "") ? "公開する地域は「森の里」のように町名・エリア名までにしてください。丁目・番地は下の「詳しい住所（非公開）」へ。" : "";

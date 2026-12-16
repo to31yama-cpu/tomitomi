@@ -1,5 +1,6 @@
 // マイページ「掲載した物件」：たくさん掲載している人（不動産会社・大家さん）向けの管理画面。
 // 状況ごとの件数・要対応の洗い出し・検索と並び替え・まとめて操作・複製して新規掲載・CSVの書き出し。
+import { completenessOf } from "../../domain/completeness";
 import { useEffect, useMemo, useState } from "react";
 import { PropertyStats, StatusBadge } from "../../components/ui";
 import { CAT, STATUS_LABELS } from "../../domain/constants";
@@ -162,7 +163,7 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
               <div className="my-badges"><StatusBadge status={status}/>{status === "public" && item.availability === "paused" && <span className="status status-expired">受付停止中</span>}{item.negotiating && status === "public" && <span className="status status-pending">交渉中</span>}{item.liveEdit && <span className="tiny muted">変更は運営者の確認待ち</span>}{flags.map((f) => <span key={f} className="my-flag">{f}</span>)}</div>
               <button type="button" className="my-title" onClick={() => go(done ? `/properties/${encodeURIComponent(item.id)}` : `/mypage/properties/${encodeURIComponent(item.id)}`)}>{item.title}</button>
               <p className="my-meta">{CAT[item.category]}・<b>{listPrice(item)}</b>・{item.prefecture}{item.municipality}{item.realEstateId ? `・ID ${item.realEstateId}` : ""}</p>
-              <p className="my-meta"><PropertyStats views={item.views} likes={item.likes}/>　トーク {item.talkCount || 0}件{(item.talkUnread || 0) > 0 && <button className="text-link my-unread" onClick={() => go("/mypage?tab=talks")}>未読 {item.talkUnread}</button>}
+              <p className="my-meta"><span className={"cmp-chip" + (completenessOf(item as unknown as Record<string, unknown>).percent < 50 ? " is-low" : "")} title="物件情報の充実度（掲載者だけに表示）">充実度 {completenessOf(item as unknown as Record<string, unknown>).percent}%</span> <PropertyStats views={item.views} likes={item.likes}/>　トーク {item.talkCount || 0}件{(item.talkUnread || 0) > 0 && <button className="text-link my-unread" onClick={() => go("/mypage?tab=talks")}>未読 {item.talkUnread}</button>}
                 {status === "public" && left !== null && <span className={left <= 7 ? "expiry is-soon" : "expiry"}>　期限 {dateText(item.expiresAt)}（あと{left}日）</span>}</p>
               {item.reviewNote && ["revision", "rejected", "hidden"].includes(status) && <div className="review-note"><b>運営者からのメモ</b><p>{item.reviewNote}</p></div>}
               <div className="talk-actions">

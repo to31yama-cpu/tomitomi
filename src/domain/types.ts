@@ -32,6 +32,8 @@ export type Property = {
   /** 仕様書 v0.4：階数・建物の状態・接道（いずれも「わからない」を選べる） */
   floors?: string; floorTilt?: string; exteriorWall?: string; roofCondition?: string; plumbing?: string; repairNeed?: string; roadAccess?: string;
   /** 充実度の仕様で追加：前面道路の幅・接道方向・セットバック・法令上の制限・修繕履歴・電気 */
+  /** 公開用の地域（町名・エリア名まで）と、詳しい住所（非公開：町名・丁目・番地・建物名） */
+  publicArea?: string; detailTown?: string; detailChome?: string; detailBanchi?: string; detailBuilding?: string;
   roadWidth?: string; roadDirection?: string; setback?: string; legalRestrictions?: string; repairHistory?: string; electricity?: string;
   /** 価格とは別の費用（掲載者申告・自由記入） */
   removalCostNote?: string; otherCostNote?: string;

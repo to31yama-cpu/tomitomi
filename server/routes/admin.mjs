@@ -3,7 +3,7 @@ import { adminPassword, allowedAvailability, allowedInquiryStatus, allowedProper
 import { clientIp, readJson, sendJson } from "../http.mjs";
 import { allowRequest, issueAdminToken, passwordMatches, revokeAdminToken, tokenFor } from "../security.mjs";
 import { changeStore, cleanupOrphanUploads, currentStore } from "../store.mjs";
-import { adminProperty, cleanText, VERIFY_KEYS, expertVerification } from "../validation.mjs";
+import { adminProperty, cleanText, VERIFY_KEYS, ANSWER_VERIFY_KEYS, expertVerification } from "../validation.mjs";
 import { appendAudit } from "../audit.mjs";
 import { badgesOf, userView } from "../auth.mjs";
 import { runListingJobs, runRetentionJobs } from "../jobs.mjs";
@@ -93,20 +93,23 @@ export const adminRoutes = [
   { method: "POST", path: /^\/api\/admin\/properties\/([^/]+)\/verification$/, handler: async ({ request, response, params }) => {
     const id = decodeURIComponent(params[1]);
     const body = await readJson(request);
-    if (!VERIFY_KEYS.includes(body.key)) return sendJson(response, 400, { error: "項目を選んでください。" });
-    const entry = expertVerification(body);
+    const answerKey = ANSWER_VERIFY_KEYS.includes(body.key);
+    if (!VERIFY_KEYS.includes(body.key) && !answerKey) return sendJson(response, 400, { error: "項目を選んでください。" });
+    const entry = expertVerification(answerKey ? { ...body, status: "ok" } : body);
     if (!entry) return sendJson(response, 400, { error: "状態を選んでください。" });
     if (entry.status === "conditional" && !["rebuild", "roadAccess"].includes(body.key)) return sendJson(response, 400, { error: "「条件付き」は再建築・接道だけで選べます。" });
     if (["ok", "conditional", "ng"].includes(entry.status) && (!entry.basis || !entry.by)) return sendJson(response, 400, { error: "確認済みにするときは、確認根拠と確認者を入力してください。" });
     const updated = await changeStore((next) => {
       const property = next.properties.find((item) => item.id === id);
       if (!property) return null;
-      property.verifications = { ...(property.verifications || {}), [body.key]: entry };
+      if (answerKey && !property[body.key]) return { error: "掲載者の回答がない項目は確認済みにできません。" };
+      property.verifications = { ...(property.verifications || {}), [body.key]: answerKey ? { ...entry, answer: property[body.key] } : entry };
       property.reviewHistory = [...(property.reviewHistory || []), { at: new Date().toISOString(), action: "expert-verified", by: "admin", note: `${body.key}：${entry.status}（${entry.by}）` }];
       appendAudit(next, { actor: "admin", action: "property.verification", target: id, detail: `${body.key}:${entry.status}` });
       return property;
     });
     if (!updated) return sendJson(response, 404, { error: "物件が見つかりません。" });
+    if (updated.error) return sendJson(response, 400, { error: updated.error });
     return sendJson(response, 200, { property: adminProperty(updated) });
   } },
 

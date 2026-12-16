@@ -18,9 +18,9 @@ export const VERIFY_ITEMS: { key: VerifyKey; label: string; short: string; build
 export const VERIFY_KEYS = VERIFY_ITEMS.map((item) => item.key);
 
 export const STATUS_INFO: Record<VerifyStatus, { label: string; short: string; icon: string }> = {
-  ok: { label: "確認済み・問題なし", short: "問題なし", icon: "✓" },
-  conditional: { label: "確認済み・条件付きで可", short: "条件付き可", icon: "△" },
-  ng: { label: "確認済み・問題あり", short: "問題あり", icon: "!" },
+  ok: { label: "問題なし", short: "問題なし", icon: "✓" },
+  conditional: { label: "条件付きで可", short: "条件付き可", icon: "△" },
+  ng: { label: "問題あり", short: "問題あり", icon: "!" },
   unconfirmed: { label: "未確認", short: "未確認", icon: "?" },
   investigating: { label: "調査中", short: "調査中", icon: "…" },
 };
@@ -30,17 +30,25 @@ export const statusesFor = (key: VerifyKey) => STATUS_ORDER.filter((status) => s
 /** 項目に合わせた言い方（再建築は「問題あり」ではなく「再建築不可」）。 */
 const ITEM_WORDS: Partial<Record<VerifyKey, Partial<Record<VerifyStatus, { label: string; short: string; icon?: string }>>>> = {
   rebuild: {
-    ok: { label: "確認済み・再建築可", short: "可" },
-    conditional: { label: "確認済み・条件付きで再建築可", short: "条件付き可" },
-    ng: { label: "確認済み・再建築不可", short: "不可", icon: "×" },
+    ok: { label: "再建築可能", short: "可" },
+    conditional: { label: "条件付きで再建築可能", short: "条件付き可" },
+    ng: { label: "再建築不可", short: "不可", icon: "×" },
   },
-  roadAccess: { conditional: { label: "確認済み・条件付き（セットバック等）", short: "条件付き" } },
+  roadAccess: { conditional: { label: "条件付き（セットバック等）", short: "条件付き" } },
 };
 export function statusText(key: VerifyKey | string, status: VerifyStatus): { label: string; short: string; icon: string } {
   const words = ITEM_WORDS[key as VerifyKey]?.[status];
   return { ...STATUS_INFO[status], ...(words || {}) };
 }
-export const SOURCE_LABEL: Record<VerifySource, string> = { self: "掲載者の申告", expert: "専門家が確認" };
+/** 情報の出どころ。「確認済み」は運営者が根拠（資料など）を確認したときだけ。 */
+export const SOURCE_LABEL: Record<VerifySource, string> = { self: "掲載者申告", expert: "確認済み" };
+/** 回答の項目のうち、運営者が根拠を確認して「確認済み」にできるもの（仕様 v2 の9章）。 */
+export const ANSWER_VERIFY_KEYS = ["setback", "termite", "buildingState"] as const;
+/** 回答の項目が運営者の確認済みか（回答が変わっていれば確認済みではない）。 */
+export function answerConfirmed(p: Partial<Property>, key: string): boolean {
+  const entry = (p.verifications as Record<string, VerifyEntry & { answer?: string }> | undefined)?.[key];
+  return Boolean(entry && entry.source === "expert" && entry.answer !== undefined && entry.answer === String((p as Record<string, unknown>)[key] ?? ""));
+}
 
 const isStatus = (value: unknown): value is VerifyStatus => typeof value === "string" && value in STATUS_INFO;
 

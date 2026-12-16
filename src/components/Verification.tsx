@@ -8,8 +8,8 @@ import type { Property } from "../domain/types";
 export function VerifyBadge({ itemKey, label, status, source, compact = false }: { itemKey: string; label: string; status: VerifyStatus; source?: VerifySource; compact?: boolean }) {
   const info = statusText(itemKey, status);
   const expert = source === "expert" && CONFIRMED.includes(status);
-  return <span className={"vbadge is-" + status + (compact ? " is-compact" : "")} title={`${label}：${info.label}${expert ? "（専門家が確認）" : CONFIRMED.includes(status) ? "（掲載者の申告）" : ""}`}>
-    <i aria-hidden="true">{info.icon}</i>{label}<b>{compact ? info.short : info.label}</b>{expert && <em>専門家</em>}
+  return <span className={"vbadge is-" + status + (compact ? " is-compact" : "")} title={`${label}：${info.label}${expert ? "（確認済み）" : CONFIRMED.includes(status) ? "（掲載者申告）" : ""}`}>
+    <i aria-hidden="true">{info.icon}</i>{label}<b>{compact ? info.short : info.label}</b>{expert && <em>確認済</em>}
   </span>;
 }
 
@@ -24,14 +24,14 @@ export function VerificationSection({ property }: { property: Property }) {
   const items = verifyItemsFor(property);
   return <section className="detail-card verify-section" aria-labelledby="verify-title">
     <h2 id="verify-title">確認状況</h2>
-    <p className="muted small">「掲載者の申告」は掲載者自身の確認、「専門家が確認」は宅建士・役所・測量などの資料で確かめた内容です。登録のない項目は「未確認」と表示します。</p>
+    <p className="muted small">「掲載者申告」は掲載者が自分で答えた内容、「確認済み」は運営者が資料などの根拠を確認した内容です。登録のない項目は「未確認」と表示します。</p>
     <ul className="verify-list">{items.map((item) => {
       const v = verificationOf(property, item.key);
       const answer = legacyAnswer(property, item.key);
       const details: [string, string][] = [["確認根拠", v.basis || ""], ["確認日", v.date ? v.date.replace(/-/g, "/") : ""], ["確認者", v.by || ""], ["備考", v.note || ""]].filter(([, value]) => value) as [string, string][];
       return <li key={item.key} className="verify-item">
         <div className="verify-row"><span className="verify-label">{item.label}</span><VerifyBadge itemKey={item.key} label="" status={v.status} source={v.source}/></div>
-        <p className="verify-meta">{v.registered && CONFIRMED.includes(v.status) ? SOURCE_LABEL[v.source] : v.registered ? "掲載者の申告" : "登録なし"}{!v.registered && answer ? ` ・ 掲載者の回答：${answer}（未確認）` : ""}</p>
+        <p className="verify-meta">{v.registered && CONFIRMED.includes(v.status) ? (v.source === "expert" ? "確認済み（運営者が根拠を確認）" : SOURCE_LABEL.self) : v.registered ? SOURCE_LABEL.self : "登録なし"}{!v.registered && answer ? ` ・ 掲載者の回答：${answer}（未確認）` : ""}</p>
         {details.length > 0 && <dl className="verify-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       </li>;
     })}</ul>
@@ -47,7 +47,7 @@ export function VerificationFields({ values, onChange, propertyType }: { values:
   };
   return <fieldset className="condition-group verify-fields span-two">
     <legend>確認状況</legend>
-    <p className="condition-note">分からなければ「未確認」のままで大丈夫です。役所や専門家に確認した項目は「確認済み」を選んでください。専門家の確認として表示されるのは、運営者が資料を確認した項目だけです。</p>
+    <p className="condition-note">分からなければ「未確認・わからない」のままで大丈夫です。ここで選んだ内容は「掲載者申告」として表示されます。「確認済み」と表示されるのは、運営者が資料などの根拠を確認した項目だけです。</p>
     {items.map((item) => {
       const entry = values[item.key] || { status: "unconfirmed" as VerifyStatus };
       return <div key={item.key} id={`verify-${item.key}`} className="verify-field">
@@ -59,7 +59,7 @@ export function VerificationFields({ values, onChange, propertyType }: { values:
             <Field label="確認根拠"><input id={`verify-${item.key}-basis`} maxLength={200} value={entry.basis || ""} onChange={(e) => set(item.key, { basis: e.target.value })} placeholder="例：市役所の建築指導課で接道を確認"/></Field>
             <Field label="確認日"><input id={`verify-${item.key}-date`} type="date" value={entry.date || ""} onChange={(e) => set(item.key, { date: e.target.value })}/></Field>
             <Field label="確認者"><input id={`verify-${item.key}-by`} maxLength={60} value={entry.by || ""} onChange={(e) => set(item.key, { by: e.target.value })} placeholder="例：所有者本人 / ○○不動産"/></Field>
-            <Field label="備考"><input id={`verify-${item.key}-note`} maxLength={300} value={entry.note || ""} onChange={(e) => set(item.key, { note: e.target.value })} placeholder={entry.status === "conditional" ? "例：セットバック約0.5mが必要" : "例：私道の持分あり"}/></Field>
+            <Field label={entry.status === "conditional" ? "条件の内容" : "備考"}><input id={`verify-${item.key}-note`} maxLength={300} value={entry.note || ""} onChange={(e) => set(item.key, { note: e.target.value })} placeholder={entry.status === "conditional" ? "例：セットバック約0.5mが必要" : "例：私道の持分あり"}/></Field>
           </div>
           : (entry.status !== "unconfirmed" || entry.note) && <Field label="備考（任意）"><input id={`verify-${item.key}-note`} maxLength={300} value={entry.note || ""} onChange={(e) => set(item.key, { note: e.target.value })} placeholder={item.key === "roadAccess" ? (entry.status === "conditional" ? "例：セットバックが必要" : "例：南側4mの公道") : item.key === "water" ? "例：公営水道" : item.key === "sewer" ? "例：浄化槽" : ""}/></Field>}
       </div>;
@@ -72,7 +72,7 @@ export function QuickChecks({ property }: { property: Property }) {
   const checks = quickChecks(property);
   return <ul className="quick-checks" aria-label="確認状況">{checks.map((check) => <li key={check.key} className={"is-" + check.status}>
     <span className="quick-dot" aria-hidden="true">{statusText(check.key === "water-sewer" ? "water" : check.key, check.status).icon}</span>
-    <span className="quick-label">{check.label}</span><b>{check.text}</b>{check.expert && CONFIRMED.includes(check.status) && <em>専門家</em>}
+    <span className="quick-label">{check.label}</span><b>{check.text}</b>{check.expert && CONFIRMED.includes(check.status) && <em>確認済</em>}
   </li>)}</ul>;
 }
 

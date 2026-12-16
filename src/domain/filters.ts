@@ -114,7 +114,8 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (!isPublic(p)) return false;
     if (f.availability && (p.availability || "open") !== f.availability) return false;
     if (f.prefecture && p.prefecture !== f.prefecture) return false;
-    if (f.municipality && !p.municipality.includes(f.municipality)) return false;
+    // 市区町村・公開用の地域（町名・エリア名）で探せる。詳しい住所は検索に使わない
+    if (f.municipality && !p.municipality.includes(f.municipality) && !(p.publicArea || "").includes(f.municipality)) return false;
     if (f.group) { const tab = GROUP_TABS.find((t) => t.id === f.group); if (tab && !tab.categories.includes(p.category)) return false; }
     // 以前の「格安売却」は「通常売買」に含める
     if (f.category && p.category !== f.category && !(f.category === "paid-transfer" && p.category === "bargain")) return false;
@@ -150,7 +151,7 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.noTermite && !/^なし|駆除済/.test(p.termite || "")) return false;
     if (f.plumbingOk && !/^使える/.test(p.plumbing || "")) return false;
     if (words) {
-      const haystack = [p.title, p.municipality, p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, p.description, ...specialNoteLabels(tags), ...(p.features || []).map((id) => FEATURES.find((x) => x.id === id)?.label ?? ""), SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
+      const haystack = [p.title, p.municipality, p.publicArea || "", p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, p.description, ...specialNoteLabels(tags), ...(p.features || []).map((id) => FEATURES.find((x) => x.id === id)?.label ?? ""), SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
       if (!haystack.includes(words)) return false;
     }
     return true;

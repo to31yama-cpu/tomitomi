@@ -1,4 +1,4 @@
-import { featureLabel, initialCost, isRent, kindOf, listPrice, moveInTotal, walkMinutesOf } from "../domain/rent";
+import { featureLabel, initialCost, isRent, kindOf, listPrice, moveInTotal, walkMinutesOf, placeOf } from "../domain/rent";
 import { useEffect, useState } from "react";
 import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { money } from "../domain/format";
@@ -11,7 +11,7 @@ import { problemTagsOf } from "../domain/conditionFields";
 import { areaPath } from "../domain/areas";
 import { showsVerification } from "../domain/verification";
 import { VerificationSection } from "../components/Verification";
-import { CompletenessSummary } from "../components/Completeness";
+import { MissingInfoSection } from "../components/Completeness";
 import { ConditionSection } from "../components/ConditionSection";
 import { ProblemTagGroups } from "../components/SpecialNoteTags";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
@@ -65,7 +65,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const detailMap: Record<string, string> = {
     category: CAT[property.category], occupancy: property.occupancy, handover: property.handover,
     listingRole: ({ owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "法人・団体" } as Record<string, string>)[property.listingRole] ?? "未設定",
-    location: property.prefecture + " " + property.municipality + "（詳細住所は非公開）",
+    location: placeOf(property) + "（番地などの詳しい住所は非公開）",
     access: property.access, floorPlan: property.floorPlan,
     landArea: property.landArea ? property.landArea + "㎡" : "", buildingArea: property.buildingArea ? property.buildingArea + "㎡" : "",
     rights: property.rights, structure: property.structure, builtYear: property.builtYear ? (property.builtYear.endsWith("頃") ? property.builtYear : property.builtYear + "頃") : "",
@@ -80,7 +80,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.municipality}の物件`, to: areaPath(property.prefecture, property.municipality) }, { label: property.title }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={ownerBadges}/></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{placeOf(property)}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={ownerBadges}/></div>
       <div className="detail-head-actions">
         <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
       </div>
@@ -96,7 +96,6 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
           : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>}
         {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる ↓</a>}
-        <CompletenessSummary property={property}/>
         {rent && <section className="detail-card rent-terms">
           <h2>賃貸の条件</h2>
           <div className="rent-total">
@@ -145,6 +144,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           </div>
           <p className="muted small">金額はすべて掲載者の申告です。登記・税金・仲介手数料などは別にかかることがあります。契約前に必ず確認してください。</p>
         </section>}
+        <MissingInfoSection property={property}/>
         <section className="detail-card">
           <h2>物件について</h2>
           {property.description && <p className="detail-description">{property.description}</p>}
@@ -160,7 +160,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           </div>
           <div className="reference-docs">
             <b>参考資料として確認したいこと（お問い合わせ時にご相談ください）</b>
-            <ul><li>登記・権利関係（所有者・共有・抵当権などの確認）</li><li>固定資産税の直近納税額と本事業での税額目安</li><li>接道・法令上の制限（用途地域・建ぺい率など）</li><li>残置物の範囲と処分方法、ライフラインの復旧状況</li></ul>
+            <ul><li>登記・権利関係（所有者・共有・抵当権などの確認）</li><li>接道・法令上の制限（用途地域・建ぺい率など）</li><li>残置物の範囲と処分方法、ライフラインの復旧状況</li></ul>
             <small>本サイトは資料の保管・提供を行いません。最終的な判断の前に、宅建業者・司法書士・税理士等の専門家への確認が必要です。</small>
           </div>
         </section>

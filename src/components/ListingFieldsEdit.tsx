@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { isAllowedImageReference } from "../domain/images";
 import { CAT, CATEGORY_HINTS, SALE_ONLY, PREFECTURES, SELECTION_PRIORITY_LABELS, ZERO_PRICE_CATEGORIES } from "../domain/constants";
-import { missingForPublic, normalizeDraft, rentMoneyOf } from "../domain/listingDraft";
+import { missingForPublic, normalizeDraft, publicAreaProblem, rentMoneyOf } from "../domain/listingDraft";
 import { CompletenessEditor } from "./Completeness";
 import { featuresFor, isRent, KINDS, RENT_CATEGORIES } from "../domain/rent";
 import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price";
@@ -39,6 +39,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     floors: initial.floors || "", floorTilt: initial.floorTilt || "", exteriorWall: initial.exteriorWall || "", roofCondition: initial.roofCondition || "", plumbing: initial.plumbing || "", repairNeed: initial.repairNeed || "", roadAccess: initial.roadAccess || "",
     removalCostNote: initial.removalCostNote || "", otherCostNote: initial.otherCostNote || "",
     verifications: { ...(initial.verifications || {}) },
+    publicArea: initial.publicArea || "", detailTown: initial.detailTown || "", detailChome: initial.detailChome || "", detailBanchi: initial.detailBanchi || "", detailBuilding: initial.detailBuilding || "",
     roadWidth: initial.roadWidth || "", roadDirection: initial.roadDirection || "", setback: initial.setback || "", legalRestrictions: initial.legalRestrictions || "", repairHistory: initial.repairHistory || "", electricity: initial.electricity || "",
   });
   const building = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(form.propertyType);
@@ -49,6 +50,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
   const asDraft = normalizeDraft({ ...form, listingGroup: rent ? form.category : "sale" } as Parameters<typeof normalizeDraft>[0]);
   const save = () => {
     if (!form.title.trim() || !form.municipality.trim()) { setError("タイトルと市町村を入力してください。"); return; }
+    if (publicAreaProblem(form.publicArea)) { setError(publicAreaProblem(form.publicArea)); return; }
     const price = parsePriceText(form.priceText);
     if (price === null) { setError(rent ? "家賃・賃料を「3万円」のように入力してください。" : "希望価格を「100万円」「0円」のように入力してください。"); return; }
     const money: Record<string, number> = {};
@@ -122,7 +124,14 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="掲載者メール"><input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}/></Field>
       <Field label="掲載者電話"><input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}/></Field>
       <div className="span-two"><Field label="物件説明"><textarea id="f-description" rows={4} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}/></Field></div>
-      <Field label="町名・番地（非公開）" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>
+      <Field label="公開する地域（町名・エリア名まで）" hint={publicAreaProblem(form.publicArea) || "例：森の里（番地は書かない）"}><input id="f-publicArea" maxLength={40} value={form.publicArea} onChange={(e) => setForm({ ...form, publicArea: e.target.value })}/></Field>
+      <details className="condition-group span-two detail-address" open><summary>詳しい住所（非公開）</summary><div className="form-grid">
+        <Field label="町名"><input maxLength={60} value={form.detailTown} onChange={(e) => setForm({ ...form, detailTown: e.target.value })} autoComplete="off"/></Field>
+        <Field label="丁目"><input maxLength={20} value={form.detailChome} onChange={(e) => setForm({ ...form, detailChome: e.target.value })} autoComplete="off"/></Field>
+        <Field label="番地"><input maxLength={40} value={form.detailBanchi} onChange={(e) => setForm({ ...form, detailBanchi: e.target.value })} autoComplete="off"/></Field>
+        <Field label="建物名・部屋番号"><input maxLength={80} value={form.detailBuilding} onChange={(e) => setForm({ ...form, detailBuilding: e.target.value })} autoComplete="off"/></Field>
+        {form.detailAddress && <Field label="以前の入力" hint="一般には公開されません。"><input maxLength={200} value={form.detailAddress} onChange={(e) => setForm({ ...form, detailAddress: e.target.value })} autoComplete="off"/></Field>}
+      </div></details>
       <ConditionFieldsGroup section="basic" values={form} onChange={setCondition} hasBuilding={building}/>
       <ConditionFieldsGroup exclude={rent ? [] : VERIFIED_FIELDS} section="building" title="建物の状態" values={form} onChange={setCondition} hasBuilding={building}/>
       {!rent && <VerificationFields values={form.verifications} onChange={(verifications) => setForm((old) => ({ ...old, verifications }))} propertyType={form.propertyType}/>}

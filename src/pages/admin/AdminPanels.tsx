@@ -9,6 +9,7 @@ import { money } from "../../domain/format";
 import type { Property, Status } from "../../domain/types";
 import { statusesFor, statusText, VERIFY_ITEMS, type VerifyKey } from "../../domain/verification";
 import { completenessOf } from "../../domain/completeness";
+import { placeOf } from "../../domain/rent";
 import { adminDeleteLink, adminLinkVisibility, adminVerify, decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -39,7 +40,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
     <p className="tiny muted">自動チェックは審査の補助です。所有権や売却権限を証明するものではありません。相続・代理・共有名義などは、必要に応じて追加資料（登記事項証明書・委任状・相続関係資料・共有者の同意資料）の提出を掲載者に依頼してください。</p>
     {rows.length === 0 ? <div className="empty-state compact-empty">該当する物件はありません。</div> : <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row review-row"><Cover property={property}/><div className="admin-row-main"><span className="cmp-chip">充実度 {completenessOf(property as unknown as Record<string, unknown>).percent}%</span>
       <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional">仮掲載・情報不足</span>}{property.liveEdit && <span className="status status-provisional">公開中に変更あり（事後確認）</span>}{property.importSource && <span className="status status-provisional" title={property.importSource}>取り込み：{/^https?:/.test(property.importSource) ? new URL(property.importSource).hostname : property.importSource}</span>}<AvailabilityBadge availability={property.availability}/>{property.negotiating && <span className="status">交渉中</span>}</div>
-      <span>{property.prefecture} {property.municipality}{property.detailAddress ? `（詳細住所：${property.detailAddress}）` : ""} · {CAT[property.category]} · {listPrice(property)}{property.ownerContribution > 0 ? ` · 引取り費用 ${money(property.ownerContribution)}` : ""}</span>
+      <span>{placeOf(property)}{[property.detailTown, property.detailChome, property.detailBanchi, property.detailBuilding].some(Boolean) || property.detailAddress ? `（詳しい住所：${[property.detailTown, property.detailChome, property.detailBanchi, property.detailBuilding].filter(Boolean).join(" ") || property.detailAddress}）` : ""} · {CAT[property.category]} · {listPrice(property)}{property.ownerContribution > 0 ? ` · 引取り費用 ${money(property.ownerContribution)}` : ""}</span>
       <small>{property.isSample ? "架空サンプル" : property.owner ? <>掲載者 {property.owner.name || "（表示名なし）"}（{property.owner.email}） <Badges badges={property.owner.badges}/></> : `以前の方式の掲載 · ${property.contactName}`} · 申請 {dateText(property.createdAt)}{property.expiresAt ? ` · 期限 ${dateText(property.expiresAt)}` : ""} · 閲覧 {property.views}</small>
       {property.checks && property.checks.length > 0 && <ul className="review-checks">{property.checks.map((check, i) => <li key={i} className={"is-" + check.level}>{check.level === "error" ? "要対応" : check.level === "warn" ? "要確認" : "参考"}：{check.message}</li>)}</ul>}
       {!property.isSample && <>
@@ -126,13 +127,15 @@ export function AuditPanel({ auditLog }: { auditLog: NonNullable<AdminData["audi
 function ExpertVerifyForm({ token, property, onUpdated, toast }: { token: string; property: Property; onUpdated: (property: Property) => void; toast: (message: string) => void }) {
   const [form, setForm] = useState({ key: "rebuild", status: "ok", basis: "", date: "", by: "", note: "" });
   const save = async () => {
-    try { const updated = await adminVerify(token, property.id, form); onUpdated(updated); toast("専門家の確認を登録しました。"); setForm({ ...form, basis: "", date: "", by: "", note: "" }); }
+    try { const updated = await adminVerify(token, property.id, form); onUpdated(updated); toast("確認済みを登録しました。"); setForm({ ...form, basis: "", date: "", by: "", note: "" }); }
     catch (reason) { toast(reason instanceof Error ? reason.message : "登録できませんでした。"); }
   };
-  return <details className="expert-verify"><summary>専門家の確認を登録</summary>
+  return <details className="expert-verify"><summary>確認済みを登録（運営者が根拠を確認したとき）</summary>
     <div className="expert-verify-grid">
-      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value, status: form.status === "conditional" && !["rebuild", "roadAccess"].includes(e.target.value) ? "ok" : form.status })}>{VERIFY_ITEMS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
-      <label>状態<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{statusesFor(form.key as VerifyKey).map((status) => <option key={status} value={status}>{statusText(form.key, status).label}</option>)}</select></label>
+      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value, status: form.status === "conditional" && !["rebuild", "roadAccess"].includes(e.target.value) ? "ok" : form.status })}>{VERIFY_ITEMS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}<option value="setback">セットバック（回答を確認）</option><option value="termite">シロアリ被害（回答を確認）</option><option value="buildingState">建物の状態（回答を確認）</option></select></label>
+      {["setback", "termite", "buildingState"].includes(form.key)
+        ? <label>状態<span className="muted small">掲載者の回答「{String((property as unknown as Record<string, unknown>)[form.key] || "未回答")}」を確認済みにします</span></label>
+        : <label>状態<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{statusesFor(form.key as VerifyKey).map((status) => <option key={status} value={status}>{statusText(form.key, status).label}</option>)}</select></label>}
       <label>確認根拠<input value={form.basis} onChange={(e) => setForm({ ...form, basis: e.target.value })} placeholder="例：建築計画概要書・役所での聞き取り"/></label>
       <label>確認日<input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}/></label>
       <label>確認者<input value={form.by} onChange={(e) => setForm({ ...form, by: e.target.value })} placeholder="例：宅建士 山田"/></label>

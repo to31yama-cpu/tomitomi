@@ -21,7 +21,11 @@ export const MAX_PHOTOS = 20;
 
 export function cleanImages(value) {
   if (!Array.isArray(value)) return [];
+  const seen = new Set();
   return value.slice(0, MAX_PHOTOS).map((image) => cleanText(image, 2000)).filter((image) => {
+    // 同じ写真（同じURL）は1回だけ
+    if (seen.has(image)) return false;
+    seen.add(image);
     if (uploadedImagePattern.test(image)) return true;
     try { return new URL(image).protocol === "https:"; } catch { return false; }
   });
@@ -95,7 +99,9 @@ const PROPERTY_TEXT_FIELDS = [
   ["removalCostNote", 300], ["otherCostNote", 500],
   ["roadWidth", 60], ["roadDirection", 60], ["setback", 100], ["legalRestrictions", 300], ["repairHistory", 500], ["electricity", 60],
   // 町名・番地などの詳細住所（非公開。掲載者・運営者だけが見られる）
-  ["detailAddress", 200],
+  ["detailAddress", 200], ["detailTown", 60], ["detailChome", 20], ["detailBanchi", 40], ["detailBuilding", 80],
+  // 公開用の地域（町名・エリア名まで。番地は入れない）
+  ["publicArea", 40],
   // 取り込み元のURL（非公開。運営者が権利や重複を確認するため）
   ["importSource", 500],
   // 不動産ID（国土交通省のルール：不動産番号13桁-特定コード4桁）。重複掲載の確認に使う（非公開）
@@ -110,7 +116,7 @@ const wholeNumber = (value) => { const v = Math.round(Number(value)); return Num
 
 /** 一般公開しない項目（詳細住所・掲載者のアカウントや審査の記録）。 */
 /** 一般公開しない項目 */
-const PRIVATE_FIELDS = ["detailAddress", "importSource", "realEstateId", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
+const PRIVATE_FIELDS = ["detailAddress", "detailTown", "detailChome", "detailBanchi", "detailBuilding", "importSource", "realEstateId", "liveEdit", "ownerUserId", "reviewHistory", "reminders", "likedBy", "editCodeHash", "editCodeSalt", "editCodeAlgorithm", "contactName", "contactEmail", "contactPhone"];
 
 /** 掲載者が送った物件情報を検査し、保存用の値を作る。existing があれば未指定の項目はそれを引き継ぐ。 */
 /** 確認状況の項目と状態。src/domain/verification.ts と合わせる。 */
@@ -140,6 +146,8 @@ export function cleanVerifications(value, existing = {}) {
   }
   return result;
 }
+/** 回答の項目のうち、運営者が根拠を確認して「確認済み」にできるもの。回答が変わると確認済みは外れる。 */
+export const ANSWER_VERIFY_KEYS = ["setback", "termite", "buildingState"];
 /** 運営者が登録する専門家の確認。 */
 export function expertVerification(raw) {
   const entry = cleanVerifyEntry(raw);
@@ -173,6 +181,8 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   }
   const result = {};
   for (const [key, limit] of PROPERTY_TEXT_FIELDS) result[key] = cleanText(source[key] ?? existing[key] ?? "", limit);
+  // 公開用の地域に番地・号などの数字を入れない（詳細住所は別の欄に入れる）
+  if (/[0-9０-９]|丁目|番地|番|号/.test(result.publicArea)) throw httpError("公開する地域は「森の里」のように町名・エリア名までにしてください。丁目・番地は「詳しい住所（非公開）」に入れてください。", 400);
   result.category = category;
   result.listingRole = listingRole;
   result.price = Math.round(price);
@@ -186,7 +196,12 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   const features = Array.isArray(source.features ?? existing.features) ? (source.features ?? existing.features) : [];
   result.features = featureIds.filter((id) => features.includes(id));
   result.images = cleanImages(source.images ?? existing.images);
-  result.verifications = source.verifications !== undefined ? cleanVerifications(source.verifications, existing.verifications) : (existing.verifications || {});
+  result.verifications = source.verifications !== undefined ? cleanVerifications(source.verifications, existing.verifications) : Object.fromEntries(Object.entries(existing.verifications || {}).filter(([key]) => VERIFY_KEYS.includes(key)));
+  // 運営者が確認した回答は、回答が同じあいだだけ残す（掲載者は付けられない）
+  for (const key of ANSWER_VERIFY_KEYS) {
+    const before = existing.verifications?.[key];
+    if (before?.source === "expert" && before.answer === result[key]) result.verifications[key] = before;
+  }
   // 写真ごとの撮影箇所（掲載されている写真のぶんだけ、短い言葉で）
   const labels = source.imageLabels ?? existing.imageLabels;
   result.imageLabels = labels && typeof labels === "object" && !Array.isArray(labels)

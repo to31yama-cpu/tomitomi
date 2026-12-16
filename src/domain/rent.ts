@@ -60,3 +60,6 @@ export function listPrice(p: Pick<Property, "category" | "price" | "rentUnit">):
   const v = n(p.price);
   return v === 0 ? "0円" : new Intl.NumberFormat("ja-JP").format(v) + "円";
 }
+
+/** 公開してよい所在地（都道府県・市区町村・町名やエリア名まで）。詳しい住所は使わない。 */
+export const placeOf = (p: { prefecture: string; municipality: string; publicArea?: string }, sep = " ") => [p.prefecture, p.municipality + (p.publicArea ? sep + p.publicArea : "")].join(sep).trim();
