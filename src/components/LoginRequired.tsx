@@ -9,7 +9,7 @@ export function LoginRequired({ auth, go, next, need = "login", purpose }: { aut
   const nextParam = encodeURIComponent(next);
   if (!auth.user || need === "login") return <div className="login-required">
     <b>{purpose}には、会員登録（無料）とログインが必要です。</b>
-    <p>物件の検索・閲覧とお気に入りは、ログインしなくても使えます。登録すると、このブラウザーのお気に入りもアカウントに引き継がれます。</p>
+    <p>物件の検索・閲覧と「気になる」は、ログインしなくても使えます。登録すると、このブラウザーの「気になる」もアカウントに引き継がれます。</p>
     <div className="button-row"><button className="button button-dark" onClick={() => go(`/login?next=${nextParam}`)}>ログイン</button><button className="button button-outline" onClick={() => go(`/signup?next=${nextParam}`)}>会員登録（無料）</button></div>
   </div>;
   if (need === "email") return <div className="login-required">

@@ -1,4 +1,5 @@
-import { LuHeart } from "react-icons/lu";
+import { LuCircleAlert, LuHeart } from "react-icons/lu";
+import { unconfirmedCount } from "../domain/checklist";
 import { isRent, listPrice, placeOf } from "../domain/rent";
 import { problemTagsOf } from "../domain/conditionFields";
 import { showsVerification, withoutVerifiedTags } from "../domain/verification";
@@ -17,11 +18,12 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   const [popping, setPopping] = useState(false);
   return <article className="property-card"><div className="cover-button" onClick={() => go("/properties/" + property.id)} role="button" tabIndex={0} aria-label={property.title} onKeyDown={(event) => { if (event.key === "Enter") go("/properties/" + property.id); }}><Cover property={property}/>{(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}</div>
     <div className="property-body">
-      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button></div></div>
-      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{placeOf(property)}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
+      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "「気になる」から外す" : "「気になる」に追加"} title={favorite ? "「気になる」から外す" : "「気になる」に追加"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button></div></div>
+      <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{placeOf(property)}</p><PropertyStats views={property.views} likes={property.likes} sample={property.isSample} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
       <div className="fact-row"><span>{property.propertyType}</span>{specOf(property).map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}</div>
       <RentSummary property={property}/>
       {showsVerification(property) && !property.summaryOnly && <CardVerifications property={property}/>}
+      {!property.summaryOnly && <UnconfirmedChip property={property}/>}
       <SpecialNoteBadges tags={showsVerification(property) ? withoutVerifiedTags(problemTagsOf(property)) : problemTagsOf(property)} limit={3} compact/>
       <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る</Link></div>
     </div>
@@ -60,9 +62,10 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       <p className="board-meta">{placeOf(property, "")} ・ {property.propertyType}</p>
       <RentSummary property={property} limit={2}/>
       {showsVerification(property) && !property.summaryOnly && property.status !== "sold" && <CardVerifications property={property}/>}
+      {!property.summaryOnly && property.status !== "sold" && <UnconfirmedChip property={property}/>}
     </div>
     <div className="board-side">
-      <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "いいねを外す" : "いいね"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button>
+      <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "「気になる」から外す" : "「気になる」に追加"} title={favorite ? "「気になる」から外す" : "「気になる」に追加"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button>
       {date && !Number.isNaN(date.getTime()) && <time dateTime={posted}>{date.getMonth() + 1}/{date.getDate()}</time>}
     </div>
   </li>;
@@ -88,7 +91,7 @@ export function Cover({ property, large = false }: { property: Property; large?:
       setTouchX(null);
     }}>
     {images.length ? <img key={images[current]} src={images[current]} alt={property.title + " の画像" + (current + 1)} loading="lazy" decoding="async" onError={() => setFailed((all) => [...all, images[current]])}/> : <div className="cover-art"><div className="sun"></div><div className="hill hill-one"></div><div className="hill hill-two"></div><div className="house-shape"><span></span></div><div className="cover-caption"><span>{property.prefecture} · {property.municipality}</span><b>{property.propertyType}</b></div></div>}
-    {property.isSample && <span className="cover-sample">サンプル</span>}
+    {property.isSample && <span className="cover-sample">サンプルイラスト</span>}
     {images.length > 1 && <>
       <button type="button" className="cover-arrow cover-arrow-prev" onClick={move(-1)} onPointerDown={(event) => event.stopPropagation()} aria-label="前の画像"><span>‹</span></button>
       <button type="button" className="cover-arrow cover-arrow-next" onClick={move(1)} onPointerDown={(event) => event.stopPropagation()} aria-label="次の画像"><span>›</span></button>
@@ -98,3 +101,12 @@ export function Cover({ property, large = false }: { property: Property; large?:
   </div>;
 }
 
+
+/** 取引の前に確かめたい項目のうち、未確認の数（売買・譲渡だけ）。 */
+export function UnconfirmedChip({ property }: { property: Property }) {
+  const count = unconfirmedCount(property);
+  if (count === null) return null;
+  return <span className={"unconfirmed-chip" + (count ? "" : " is-none")} title="権利関係・境界・残置物・修繕履歴・雨漏りなどのうち、記載がない・わからない項目の数">
+    <LuCircleAlert className="icon" aria-hidden="true"/>{count ? `未確認 ${count}項目` : "未確認の項目なし"}
+  </span>;
+}

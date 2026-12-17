@@ -194,7 +194,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
       <h2>データ管理</h2>
       <p className="muted">申請、問い合わせ、報告はサーバーのJSONデータファイルにも保存されています。消去後の復元はできません。</p>
       <div className="admin-actions"><button onClick={exportData}>すべてのデータをJSONで出力</button><button onClick={() => exportCsv("properties")}>物件をCSVで出力</button><button onClick={() => exportCsv("inquiries")}>問い合わせをCSVで出力</button><button onClick={() => exportCsv("reports")}>掲載報告をCSVで出力</button><button onClick={() => void resetData()}>サーバーとブラウザーのデータを初期化</button></div>
-      <small className="muted">初期化するとサーバー上の利用者データと、このブラウザーのお気に入り・検索・履歴・下書きが消えます。架空の初期サンプルは残ります。</small>
+      <small className="muted">初期化するとサーバー上の利用者データと、このブラウザーの「気になる」・検索・履歴・下書きが消えます。架空の初期サンプルは残ります。</small>
     </section>}
   </div>;
 }

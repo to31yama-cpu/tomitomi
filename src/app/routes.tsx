@@ -12,6 +12,7 @@ import { HomePage } from "../pages/HomePage";
 import { ListingsPage } from "../pages/ListingsPage";
 import { DetailPage } from "../pages/DetailPage";
 import { SubmitPage } from "../pages/submit/SubmitPage";
+import { SubmitPreview } from "../pages/submit/SubmitPreview";
 import { ContactPage } from "../pages/ContactPage";
 import { FavoritesPage } from "../pages/FavoritesPage";
 import { DiscoverPage } from "../pages/DiscoverPage";
@@ -48,7 +49,7 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
   const area = path.startsWith("/area/") ? areaFromPath(path) : null;
   if (area) return <AreaPage key={path} prefecture={area.prefecture} municipality={area.municipality} properties={visible} go={go} favorites={favorites} toggleFavorite={toggleFavorite}/>;
   if (/^\/users\/[A-Za-z0-9_-]+$/.test(path)) return <ProfilePage key={path} id={path.slice("/users/".length)} go={go} properties={properties} favorites={favorites} toggleFavorite={toggleFavorite}/>;
-  if (path === "/submit" && auth.ready && !auth.user) return gate("物件の掲載（無料）");
+  if (path === "/submit" && auth.ready && !auth.user) return <SubmitPreview go={go} next={path + search}/>;
   if (path === "/submit" && auth.user && !auth.user.emailVerified) return gate("物件の掲載", "email");
   if (path === "/submit") return <SubmitPage go={go} search={search} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;
   if (path.startsWith("/manage/")) return <ManagePage id={decodeURIComponent(path.slice("/manage/".length))} properties={properties} updateProperty={m.updateProperty} onUploadImage={m.uploadImage} toast={toast}/>;

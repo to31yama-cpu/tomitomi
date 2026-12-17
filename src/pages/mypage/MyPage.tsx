@@ -1,5 +1,5 @@
 import { listPrice } from "../../domain/rent";
-// マイページ（仕様書 v0.2 の 11 章）：自分の物件・トーク・お気に入り・アカウント設定。
+// マイページ（仕様書 v0.2 の 11 章）：自分の物件・トーク・「気になる」・アカウント設定。
 import { useEffect, useState } from "react";
 import type { Auth } from "../../app/useAuth";
 import { Badges, LoginRequired } from "../../components/LoginRequired";

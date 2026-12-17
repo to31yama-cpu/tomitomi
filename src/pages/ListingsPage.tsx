@@ -2,7 +2,7 @@ import { LuBookmark, LuChevronDown, LuChevronUp, LuLayoutGrid, LuList, LuSliders
 import { useEffect, useMemo, useState } from "react";
 import { CAT, LISTED_STATUSES, PREFECTURES, SALE_ONLY } from "../domain/constants";
 import type { Filters, Property } from "../domain/types";
-import { activeFilterCount, applyFilters, BUILDING_STATES, emptyFilters, filtersFromSearch, SORT_OPTIONS, tagList } from "../domain/filters";
+import { activeFilterCount, applyFilters, BUILDING_STATES, emptyFilters, filtersFromSearch, MAIN_SORTS, relaxSuggestions, SORT_OPTIONS, tagList } from "../domain/filters";
 import { FEATURES, GROUP_TABS, KINDS, shortYen } from "../domain/rent";
 import { Breadcrumbs, Field, Link, SampleNote } from "../components/ui";
 import { PropertyCard, PropertyRow } from "../components/PropertyCard";
@@ -58,6 +58,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   const currentPage = Math.min(page, totalPages || 1);
   const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const count = activeFilterCount(f);
+  const suggestions = useMemo(() => filtered.length ? [] : relaxSuggestions(properties, f, (p) => LISTED_STATUSES.includes(p.status)), [filtered.length, properties, f]);
   const groupCounts = useMemo(() => Object.fromEntries(GROUP_TABS.map((tab) => [tab.id, applyFilters(properties, { ...f, group: tab.id, category: "" }, (p) => LISTED_STATUSES.includes(p.status)).length])), [properties, f]);
   const rentish = f.group !== "sale";
   const saleish = f.group === "sale" || f.group === "";
@@ -95,7 +96,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   };
   return <div className="wrap page-wrap listings-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "探す" }]} />
-    <div className="page-heading"><div><div className="kicker">全国の家・部屋・土地の掲示板</div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "家・部屋・土地"}を探す</h1><p>{f.group === "sale" ? "価格・間取り・広さのほか、再建築や接道などの確認状況でも探せます。" : f.group ? "家賃・初期費用・駅からの距離・こだわり条件で、細かく絞り込めます。" : "売買・賃貸のどちらも、価格・間取り・広さや細かな条件で絞り込めます。"}</p></div><Link go={go} to="/submit" className="button button-dark">無料で投稿する</Link></div>
+    <div className="page-heading"><div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "家・部屋・土地"}を探す</h1><p>条件で絞り込んで、一覧で見比べる。{f.group === "sale" ? "再建築や接道などの確認状況でも絞り込めます。" : f.group ? "家賃・初期費用・駅からの距離でも絞り込めます。" : ""}<button type="button" className="text-link" onClick={() => go("/discover")}>1件ずつ見るなら「出会う」</button></p></div><Link go={go} to="/submit" className="button button-dark">掲載する</Link></div>
     <nav className="group-tabs" aria-label="種類">{GROUP_TABS.map((tab) => <button key={tab.id} type="button" className={f.group === tab.id ? "is-active" : ""} aria-pressed={f.group === tab.id} onClick={() => pickGroup(tab.id)}>{tab.label}<small>{groupCounts[tab.id] ?? 0}</small></button>)}</nav>
     <div className="quick-chips" aria-label="よく使う条件">
       {f.group !== "sale" && f.group !== "space" && <>
@@ -163,7 +164,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
       </aside>
       <div className="results">
         <div className="results-top"><b>{filtered.length}件</b><div className="results-controls">
-          <label>並び順 <select value={f.sort} onChange={(e) => put("sort", e.target.value)} aria-label="並び順">{SORT_OPTIONS.filter((o) => rentish || !["initial-asc", "movein-asc"].includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+          <label>並び順 <select value={f.sort} onChange={(e) => put("sort", e.target.value)} aria-label="並び順">{SORT_OPTIONS.filter((o) => MAIN_SORTS.includes(o.value) || o.value === f.sort || (o.value === "initial-asc" && Boolean(f.group) && f.group !== "sale")).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
           <span className="view-switch" role="group" aria-label="表示">
             <button type="button" className={view === "board" ? "is-active" : ""} aria-pressed={view === "board"} onClick={() => changeView("board")}><LuList className="icon" aria-hidden="true"/>リスト</button>
             <button type="button" className={view === "cards" ? "is-active" : ""} aria-pressed={view === "cards"} onClick={() => changeView("cards")}><LuLayoutGrid className="icon" aria-hidden="true"/>カード</button>
@@ -176,7 +177,13 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
           ? <ul className="board-list">{pageRows.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>
           : <div className="card-grid">{pageRows.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</div>}
           {totalPages > 1 && <nav className="pagination" aria-label="物件一覧のページ"><span>{currentPage} / {totalPages}ページ</span><button className="button button-outline" disabled={currentPage <= 1} onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}>前へ</button><button className="button button-outline" disabled={currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}>次へ</button></nav>}</>
-          : <div className="empty-state"><b>条件に合う投稿はまだありません。</b><p>条件をいくつか外すか、新着を保存した条件でお知らせを待ってください。</p><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をリセット</button></div>}
+          : <div className="empty-suggest" role="status">
+            <h2>条件に合う物件がありません</h2>
+            {suggestions.length ? <><p>条件を1つ外すと、次の件数が見つかります。</p>
+              <ul>{suggestions.map((item) => <li key={item.key}><button type="button" onClick={() => setF((old) => ({ ...old, [item.key]: emptyFilters[item.key], ...(item.key === "minBuiltYear" || item.key === "maxBuiltYear" ? { minBuiltYear: "", maxBuiltYear: "" } : {}), ...(item.key === "group" ? { category: "" } : {}) }))}>「{item.label}」を外す<small>{item.count}件</small></button></li>)}</ul></>
+              : <p>まだ掲載がありません。条件を保存しておくと、マイページで新しい掲載を確かめられます。</p>}
+            <div className="button-row"><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をすべてリセット</button><button className="button button-outline" onClick={saveSearch}><LuBookmark className="icon" aria-hidden="true"/>この条件を保存</button></div>
+          </div>}
         {filtered.length > 0 && <div className="results-legal">表示している金額は投稿者の申告です。初期費用は敷金・礼金・その他の合計で、保証会社・火災保険・仲介手数料などが別にかかることがあります。契約前に必ず確認してください。</div>}
       </div>
     </div>

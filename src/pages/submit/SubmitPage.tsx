@@ -71,7 +71,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
 
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件を掲載する" }]} />
-    <PageIntro kicker="無料で投稿" title="貸したい・売りたい物件を載せる" text="入力方法を選べます（簡単掲載・会話形式・通常入力・URLや資料からの取り込み）。写真なしでも掲載でき、運営者が内容を確認してから公開します。"/>
+    <PageIntro kicker="" title="物件を掲載する" text="入力方法を選べます（簡単掲載・会話形式・通常入力・URLや資料からの取り込み）。写真なしでも掲載でき、運営者が内容を確認してから公開します。"/>
     <ol className="submit-flow" aria-label="掲載の流れ">{FLOW.map((label, i) => {
       const target = STAGES[i];
       const canGoBack = !done && target !== undefined && i < flowIndex;

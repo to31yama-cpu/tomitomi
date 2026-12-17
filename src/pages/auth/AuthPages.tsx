@@ -54,7 +54,7 @@ export function SignupPage({ go, search, auth, favorites }: { go: (to: string) =
   if (done) return <div className="wrap page-wrap narrow auth-page"><div className="form-card success-page">
     <div className="success-icon"><LuCheck className="icon" aria-hidden="true"/></div><h2>会員登録が完了しました</h2>
     <p><b>{form.email}</b> に確認メールを送りました。メール内のリンクを開くと、物件の掲載やトークができるようになります。</p>
-    {favorites.length > 0 && <p>このブラウザーのお気に入り（{favorites.length}件）をアカウントに引き継ぎました。</p>}
+    {favorites.length > 0 && <p>このブラウザーの「気になる」（{favorites.length}件）をアカウントに引き継ぎました。</p>}
     <div className="button-row"><button className="button button-dark" onClick={() => go(next)}>続ける</button></div>
   </div></div>;
   return <div className="wrap page-wrap narrow auth-page">
@@ -69,7 +69,7 @@ export function SignupPage({ go, search, auth, favorites }: { go: (to: string) =
       <div className="field"><span className="field-label">利用区分</span><div className="choice-chips" role="radiogroup" aria-label="利用区分">
         {([["general", "一般の方"], ["company", "不動産会社"]] as const).map(([value, label]) => <button type="button" key={value} role="radio" aria-checked={form.accountType === value} className={form.accountType === value ? "is-selected" : ""} onClick={() => setForm({ ...form, accountType: value })}>{label}</button>)}
       </div></div>
-      {favorites.length > 0 && <p className="tiny muted">このブラウザーのお気に入り（{favorites.length}件）は、登録後のアカウントに引き継がれます。</p>}
+      {favorites.length > 0 && <p className="tiny muted">このブラウザーの「気になる」（{favorites.length}件）は、登録後のアカウントに引き継がれます。</p>}
       <label className="consent"><input type="checkbox" checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })}/><span><a href="/terms" target="_blank" rel="noreferrer">利用規約</a>と<a href="/privacy" target="_blank" rel="noreferrer">個人情報の取扱い</a>に同意します。</span></label>
       <button className="button button-dark button-full" disabled={busy || !form.agree}>{busy ? "登録しています…" : "登録する"}</button>
       <div className="auth-links"><button type="button" className="text-link" onClick={() => go(`/login?next=${encodeURIComponent(next)}`)}>登録済みの方はログイン</button></div>
