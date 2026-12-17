@@ -18,6 +18,7 @@ export const emptyFilters: Filters = {
 
 /** 並び替えの選択肢（ジモティーにない「初期費用の安い順」「駅から近い順」など）。 */
 export const SORT_OPTIONS = [
+  { value: "recommended", label: "おすすめ順" },
   { value: "newest", label: "新着順" },
   { value: "photo-first", label: "写真付き優先" },
   { value: "info-desc", label: "情報が充実している順" },
@@ -30,6 +31,8 @@ export const SORT_OPTIONS = [
   { value: "price-desc", label: "価格・家賃の高い順" },
   { value: "views", label: "よく見られている順" },
 ];
+/** 並び順のメニューに出すもの（そのほかの並びもURLでは使える）。 */
+export const MAIN_SORTS = ["recommended", "newest", "price-asc", "area-desc", "info-desc"];
 
 /** 建物の状態の選択肢（掲載フォームと詳細検索で共通）。 */
 export const BUILDING_STATES = ["すぐ住める", "一部修繕が必要", "大規模な修繕が必要", "解体前提・古家付き土地", "不明"];
@@ -94,7 +97,7 @@ export function filtersFromSearch(search: string): Filters {
     hasPhoto: get("hasPhoto") === "1" ? "1" : "",
     parking: get("parking") === "1" ? "1" : "",
     buildingState: BUILDING_STATES.includes(get("buildingState")) ? get("buildingState") : "",
-    sort: ["newest", "price-asc", "price-desc", "land-desc", "views", "initial-asc", "movein-asc", "walk-asc", "area-desc", "built-desc", "photo-first", "info-desc"].includes(sort) ? sort : "newest",
+    sort: ["recommended", "newest", "price-asc", "price-desc", "land-desc", "views", "initial-asc", "movein-asc", "walk-asc", "area-desc", "built-desc", "photo-first", "info-desc"].includes(sort) ? sort : "newest",
   };
 }
 
@@ -104,6 +107,27 @@ const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category
 export function activeFilterCount(f: Filters): number {
   const base = COUNTED_KEYS.filter((k) => f[k] !== "" && f[k] !== emptyFilters[k]).length;
   return base + tagList(f.tags).length + tagList(f.features).length;
+}
+
+const RELAX_LABELS: Partial<Record<keyof Filters, string>> = {
+  keyword: "キーワード", prefecture: "都道府県", municipality: "市区町村", category: "譲渡のかたち", type: "種別", occupancy: "現況",
+  minPrice: "金額の下限", maxPrice: "金額の上限", maxInitial: "初期費用", noDepositKey: "敷金・礼金なし", maxWalk: "駅からの距離",
+  floorPlan: "間取り", minBuilding: "広さ", minLand: "土地の広さ（下限）", maxLand: "土地の広さ（上限）", minBuiltYear: "築年数", maxBuiltYear: "築年数",
+  features: "こだわり条件", tags: "問題点・特徴タグ", hasPhoto: "写真あり", parking: "駐車場あり", postedWithin: "投稿日", availability: "受付状況",
+  buildingState: "建物の状態", repair: "修繕必要", noLeak: "雨漏りなし", noTermite: "シロアリ被害なし", plumbingOk: "水回りが使える", group: "種類",
+};
+/**
+ * 0件のときの「条件をゆるめる」提案：条件を1つ外すと何件になるかを数え、多い順に返す。
+ */
+export function relaxSuggestions(properties: Property[], f: Filters, isPublic: (p: Property) => boolean, limit = 5): { key: keyof Filters; label: string; count: number }[] {
+  const keys = (Object.keys(RELAX_LABELS) as (keyof Filters)[]).filter((key) => f[key] !== "" && f[key] !== emptyFilters[key]);
+  const seen = new Set<string>();
+  return keys.map((key) => {
+    const relaxed = { ...f, [key]: emptyFilters[key] } as Filters;
+    if (key === "minBuiltYear" || key === "maxBuiltYear") { relaxed.minBuiltYear = ""; relaxed.maxBuiltYear = ""; }
+    if (key === "group") relaxed.category = "";
+    return { key, label: RELAX_LABELS[key]!, count: applyFilters(properties, relaxed, isPublic).length };
+  }).filter((item) => item.count > 0 && !seen.has(item.label) && Boolean(seen.add(item.label))).sort((a, b) => b.count - a.count).slice(0, limit);
 }
 
 export function applyFilters(properties: Property[], f: Filters, isPublic: (p: Property) => boolean): Property[] {
@@ -177,6 +201,8 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.sort === "views") return b.views - a.views || photoFirst(a, b);
     // 情報が充実している順（%は掲載者だけに見せるので、並びにだけ使う）
     if (f.sort === "info-desc") return infoScore(b) - infoScore(a) || b.createdAt.localeCompare(a.createdAt);
+    // おすすめ：写真があり、情報がそろっている物件を先に（同じくらいなら新しい順）
+    if (f.sort === "recommended") return photoFirst(a, b) || Math.floor(infoScore(b) / 25) - Math.floor(infoScore(a) / 25) || b.createdAt.localeCompare(a.createdAt);
     return photoFirst(a, b) || b.createdAt.localeCompare(a.createdAt);
   });
 }

@@ -5,16 +5,20 @@ import type { Category, Property } from "./types";
 /** サンプルのいいね数（架空・物件ごとに固定）。 */
 const sampleLikes = (id: string) => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 14 + 2;
 
+/** サンプルごとに値を変えるための決まった数（同じ値の繰り返しを避け、比べて確かめられるようにする） */
+const seedOf = (id: string) => [...id].reduce((sum, ch, i) => sum + ch.charCodeAt(0) * (i + 7), 0);
+const roomsOf = (plan: string) => Number(plan.match(/\d/)?.[0] || 2);
+
 export function sample(id: string, title: string, city: string, category: Category, price: number, floorPlan: string, landArea: string, createdAt: string, condition: string, notes: string, occupancy = "空き家", propType = "戸建て", specialNotes = "", ownerContribution = 0): Property {
   const specialNoteTags = normalizeSpecialNoteTags([], specialNotes);
   return {
     specialNoteTags,
     listingRole: "owner",
     id, title, prefecture: "茨城県", municipality: city, category, price, ownerContribution, propertyType: propType, floorPlan,
-    structure: "木造", builtYear: "1980年頃", buildingArea: "86", landArea, condition, occupancy,
+    structure: "木造", builtYear: `${1962 + seedOf(id) % 34}年頃`, buildingArea: String(roomsOf(floorPlan) * 17 + seedOf(id) % 23 + 18), landArea, condition, occupancy,
     parking: "敷地内あり（サンプル）", utilities: "設備状況は現地確認が必要（サンプル）", access: "最寄り駅から車で約15分（サンプル）",
     repairs: "専門家による点検を推奨", notes, rights: "サンプル情報。権利関係は未確認です。", disclosure: "サンプル情報。現地・法令・災害リスクを確認してください。",
-    images: [1, 2, 3].map((n) => `/samples/${id}-${n}.svg`), contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 20, likes: sampleLikes(id),
+    images: [1, 2, 3].map((n) => `/samples/${id}-${n}.svg`), contactName: "サンプル掲載者", contactEmail: "", contactPhone: "", status: "public", availability: "open", isSample: true, editCode: "", createdAt, views: 9 + seedOf(id) % 57, likes: sampleLikes(id),
     handover: "相談", zoning: "無指定（サンプル）", taxAmount: "サンプルのため記載なし", selectionPriority: "reuse", rebuild: "わからない", boundary: "わからない", roofLeak: "なし", preferredUse: "地域の暮らしや小規模事業での活用を希望（架空の条件）", specialNotes,
   };
 }
@@ -37,10 +41,10 @@ function rentSample(id: string, title: string, prefecture: string, city: string,
   terms: { managementFee?: number; deposit?: number; keyMoney?: number; otherInitialCost?: number; walkMinutes?: number; features?: string[]; availableFrom?: string; contractTerm?: string; rentUnit?: string; access?: string; description?: string; business?: boolean; images?: boolean }): Property {
   const base = sample(id, title, city, category, rent, floorPlan, category === "space" ? area : "", createdAt, "", "", "空室", propType);
   return {
-    ...base, prefecture, buildingArea: category === "space" ? "" : area, structure: category === "space" ? "" : base.structure, builtYear: category === "space" ? "" : "1995年頃",
+    ...base, prefecture, buildingArea: category === "space" ? "" : area, structure: category === "space" ? "" : base.structure, builtYear: category === "space" ? "" : base.builtYear,
     listingRole: terms.business ? "business" : "owner", occupancy: "空室", condition: "", notes: "", zoning: "", taxAmount: "", handover: "",
     access: terms.access ?? (terms.walkMinutes ? `最寄り駅から徒歩${terms.walkMinutes}分（サンプル）` : "最寄り駅から車で10分（サンプル）"),
-    images: terms.images === false ? [] : base.images, rentUnit: terms.rentUnit ?? "月",
+    images: terms.images === false ? [1, 2].map((n) => `/samples/${id}-${n}.svg`) : base.images, rentUnit: terms.rentUnit ?? "月",
     managementFee: terms.managementFee ?? 0, deposit: terms.deposit ?? 0, keyMoney: terms.keyMoney ?? 0, otherInitialCost: terms.otherInitialCost ?? 0,
     walkMinutes: terms.walkMinutes, features: terms.features ?? [], availableFrom: terms.availableFrom ?? "即入居可", contractTerm: terms.contractTerm ?? "2年（更新料なし）",
     description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "", rebuild: "", boundary: "", roofLeak: "",

@@ -54,11 +54,10 @@ export function priceText(p: Pick<Property, "category" | "price" | "rentUnit">):
   return `${shortYen(n(p.price))}/${p.rentUnit || kindOf(p.category)?.unit || "月"}`;
 }
 
-/** 画面共通の価格表示：賃貸は「3.5万円/月」、売買は「1,500,000円」。 */
+/** 画面共通の価格表示：賃貸は「2.8万円/月」、売買は「480万円」（1万円未満は「8,000円」）。 */
 export function listPrice(p: Pick<Property, "category" | "price" | "rentUnit">): string {
   if (isRent(p.category)) return priceText(p);
-  const v = n(p.price);
-  return v === 0 ? "0円" : new Intl.NumberFormat("ja-JP").format(v) + "円";
+  return shortYen(n(p.price));
 }
 
 /** 公開してよい所在地（都道府県・市区町村・町名やエリア名まで）。詳しい住所は使わない。 */
