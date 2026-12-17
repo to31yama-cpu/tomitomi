@@ -1,0 +1,54 @@
+/*
+  デザイントークン（余白・文字・角丸・影・動き）。数値を勘で決めず、ここの段階から選ぶ。
+  余白・角丸・影・行間・動きは Open Props（https://open-props.style）の値をそのまま使う。
+  この環境では open-props を npm で入れられなかったため値を写している。入れたら
+  `@import "open-props/sizes" layer(tokens)` などに置き換えてよい（名前は同じ）。
+*/
+:root {
+  /* Open Props: sizes */
+  --size-000: -.5rem; --size-00: -.25rem;
+  --size-1: .25rem; --size-2: .5rem; --size-3: 1rem; --size-4: 1.25rem; --size-5: 1.5rem; --size-6: 1.75rem;
+  --size-7: 2rem; --size-8: 3rem; --size-9: 4rem; --size-10: 5rem; --size-11: 7.5rem; --size-12: 10rem;
+  /* Open Props: radius */
+  --radius-1: 2px; --radius-2: 5px; --radius-3: 1rem; --radius-4: 2rem; --radius-5: 4rem; --radius-6: 8rem; --radius-round: 1e5px;
+  /* Open Props: font weight / line height */
+  --font-weight-4: 400; --font-weight-5: 500; --font-weight-6: 600; --font-weight-7: 700;
+  --font-lineheight-0: .95; --font-lineheight-1: 1.1; --font-lineheight-2: 1.25; --font-lineheight-3: 1.375; --font-lineheight-4: 1.5; --font-lineheight-5: 1.75;
+  /* Open Props: shadows（色は 00-palette.css の --shadow-color / --shadow-strength） */
+  --shadow-1: 0 1px 2px -1px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 9%));
+  --shadow-2: 0 3px 5px -2px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 3%)), 0 7px 14px -5px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 5%));
+  --shadow-3: 0 -1px 3px 0 hsl(var(--shadow-color) / calc(var(--shadow-strength) + 2%)), 0 1px 2px -5px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 2%)), 0 2px 5px -5px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 4%)), 0 4px 12px -5px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 5%)), 0 12px 15px -5px hsl(var(--shadow-color) / calc(var(--shadow-strength) + 7%));
+  /* Open Props: easing */
+  --ease-2: cubic-bezier(.25, 0, .4, 1); --ease-3: cubic-bezier(.25, 0, .3, 1); --ease-out-3: cubic-bezier(0, 0, .3, 1);
+
+  /*
+    このサイトの段階（Open Props の段階を基本に、日本語の画面で必要な間の値だけ足している）。
+    余白：4px 刻み（Open Props に無い 12px・40px だけ追加）
+  */
+  --space-1: var(--size-1);  /* 4px */
+  --space-2: var(--size-2);  /* 8px */
+  --space-3: .75rem;         /* 12px（追加） */
+  --space-4: var(--size-3);  /* 16px */
+  --space-5: var(--size-4);  /* 20px */
+  --space-6: var(--size-5);  /* 24px */
+  --space-8: var(--size-7);  /* 32px */
+  --space-10: 2.5rem;        /* 40px（追加） */
+  --space-12: var(--size-8); /* 48px */
+  --space-16: var(--size-9); /* 64px */
+  --space-20: var(--size-10);/* 80px */
+  /*
+    文字の大きさ：Open Props の段階（12・16・20・24・32px）は日本語の本文には間が広すぎるため、
+    11〜18px の間だけ 1px〜2px 刻みを足した段階。
+  */
+  --text-2xs: .6875rem; /* 11px */
+  --text-xs: .75rem;    /* 12px = Open Props --font-size-0 */
+  --text-sm: .8125rem;  /* 13px */
+  --text-md: .875rem;   /* 14px */
+  --text-base: 1rem;    /* 16px = Open Props --font-size-1 */
+  --text-lg: 1.125rem;  /* 18px */
+  --text-xl: 1.25rem;   /* 20px = Open Props --font-size-3 */
+  --text-2xl: 1.5rem;   /* 24px = Open Props --font-size-4 */
+  --text-3xl: 2rem;     /* 32px = Open Props --font-size-5 */
+  --text-4xl: 2.5rem;   /* 40px = Open Props --font-size-6 */
+  --text-5xl: 3rem;     /* 48px = Open Props --font-size-7 */
+}

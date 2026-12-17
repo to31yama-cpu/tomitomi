@@ -2,20 +2,20 @@
 
 :root {
   font-family: "DM Sans", "Noto Sans JP", sans-serif;
-  color: #27382f;
-  background: #f8f7f2;
+  color: var(--c-text);
+  background: var(--c-surface-2);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --cream: #f8f7f2;
-  --paper: #fffefa;
-  --ink: #27382f;
-  --muted: #788278;
-  --green: #315b4c;
-  --green-dark: #213f34;
-  --green-soft: #e6eee7;
-  --clay: #bd7054;
-  --sand: #e9e2d4;
-  --line: #deddd3;
+  --cream: var(--c-bg);
+  --paper: var(--c-surface);
+  --ink: var(--c-text);
+  --muted: var(--c-text-muted);
+  --green: var(--c-primary-solid);
+  --green-dark: var(--c-primary-text);
+  --green-soft: var(--c-primary-soft);
+  --clay: var(--c-accent-solid);
+  --sand: var(--c-surface-3);
+  --line: var(--c-line-strong);
   --serif: "Shippori Mincho", "Noto Serif JP", serif;
 }
 * { box-sizing: border-box; }

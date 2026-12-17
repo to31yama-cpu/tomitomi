@@ -1,41 +1,41 @@
 /* 「出会う」画面のカルーセル操作域・絞り込み・条件チップ */
 /* Discover: full-height carousel hit areas + filters */
-.deck-cover .cover-arrow { top: 0; bottom: 0; width: 72px; height: auto; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: #fff; }
-.deck-cover .cover-arrow span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.92); color: #33473a; box-shadow: 0 3px 12px rgba(0,0,0,.22); transition: transform .15s ease, background .15s ease; }
+.deck-cover .cover-arrow { top: 0; bottom: 0; width: 72px; height: auto; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: var(--c-on-accent); }
+.deck-cover .cover-arrow span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--c-surface) 92%, transparent); color: var(--c-text); box-shadow: var(--shadow-2); transition: transform .15s ease, background .15s ease; }
 .deck-cover .cover-arrow:hover { background: linear-gradient(to right, rgba(0,0,0,.18), transparent); transform: none; }
 .deck-cover .cover-arrow-next:hover { background: linear-gradient(to left, rgba(0,0,0,.18), transparent); }
-.deck-cover .cover-arrow:hover span { background: #fff; transform: scale(1.1); }
+.deck-cover .cover-arrow:hover span { background: var(--c-surface); transform: scale(1.1); }
 .deck-cover .cover-arrow:active span { transform: scale(.92); }
 .deck-cover .cover-arrow-prev { left: 0; }
 .deck-cover .cover-arrow-next { right: 0; }
-.discover-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid #efdfd1; border-radius: 16px; background: #fffdf9; }
-.discover-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.discover-chip { padding: 7px 13px; border: 1px solid #e3d5c4; border-radius: 999px; background: #fff; color: #5f6d62; font-size: 12px; font-weight: 700; cursor: pointer; transition: all .15s ease; }
-.discover-chip:hover { border-color: #c9a87c; }
-.discover-chip.is-active { border-color: #315b4c; background: #315b4c; color: #fff; }
-.discover-filters select { padding: 7px 9px; border: 1px solid #e3d5c4; border-radius: 999px; background: #fff; color: #41544a; font-size: 12px; font-weight: 600; cursor: pointer; }
-.discover-filter-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
+.discover-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3); border: 1px solid var(--c-line-strong); border-radius: var(--radius-3); background: var(--c-surface); }
+.discover-filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.discover-chip { padding: var(--space-2) var(--space-3); border: 1px solid var(--c-line-strong); border-radius: var(--radius-round); background: var(--c-surface); color: var(--c-text-muted); font-size: var(--text-xs); font-weight: 700; cursor: pointer; transition: all .15s ease; }
+.discover-chip:hover { border-color: var(--c-warn-line); }
+.discover-chip.is-active { border-color: var(--c-primary-text); background: var(--c-inverse-bg); color: var(--c-on-accent); }
+.discover-filters select { padding: var(--space-2) var(--space-2); border: 1px solid var(--c-line-strong); border-radius: var(--radius-round); background: var(--c-surface); color: var(--c-text-muted); font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
+.discover-filter-count { margin-left: auto; color: var(--muted); font-size: var(--text-xs); font-weight: 700; }
 
 /* Discover card condition chips (same as home) */
-.deck-conditions { margin-top: 10px; }
-.deck-condition-chip { font-size: 10px; }
-.deck-conditions .feed-condition-chip { font-size: 10px; padding: 4px 8px; }
-.deck-conditions .note-badge, .deck-conditions .note-badge-lead { font-size: 10px; padding: 4px 8px; }
+.deck-conditions { margin-top: var(--space-2); }
+.deck-condition-chip { font-size: var(--text-2xs); }
+.deck-conditions .feed-condition-chip { font-size: var(--text-2xs); padding: var(--space-1) var(--space-2); }
+.deck-conditions .note-badge, .deck-conditions .note-badge-lead { font-size: var(--text-2xs); padding: var(--space-1) var(--space-2); }
 /* スマホ：カードをすぐ触れる位置に。説明パネルは隠し、絞り込みは横スクロールの1〜2行に */
 @media (max-width: 760px) {
   .discover-page .breadcrumb { display: none; }
-  .discover-heading { margin: 0 0 8px; }
+  .discover-heading { margin: 0 0 var(--space-2); }
   .discover-heading p { display: none; }
   .discover-side { display: none; }
-  .discover-filters { flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; margin-bottom: 12px; scrollbar-width: none; }
+  .discover-filters { flex-wrap: nowrap; overflow-x: auto; padding: var(--space-2) var(--space-2); margin-bottom: var(--space-3); scrollbar-width: none; }
   .discover-filters::-webkit-scrollbar { display: none; }
   .discover-filter-chips { flex-wrap: nowrap; }
   .discover-chip, .discover-filters select { flex-shrink: 0; white-space: nowrap; }
-  .discover-filter-count { margin-left: 6px; flex-shrink: 0; }
+  .discover-filter-count { margin-left: var(--space-1); flex-shrink: 0; }
   .deck-cover .cover { height: min(52vh, 380px); }
 }
 @media (max-width: 760px) {
   .deck-cover .cover { height: min(46vh, 340px); }
   /* ボタンは画面下（ナビの上）に固定して、カードを見ながら押せるように */
-  .discover-stage .deck-actions { position: sticky; z-index: 6; bottom: calc(64px + env(safe-area-inset-bottom)); margin: 12px -14px 0; padding: 10px 14px; background: linear-gradient(to top, rgba(255,248,239,.97) 70%, rgba(255,248,239,0)); }
+  .discover-stage .deck-actions { position: sticky; z-index: 6; bottom: calc(64px + env(safe-area-inset-bottom)); margin: var(--space-3) -14px 0; padding: var(--space-2) var(--space-3); background: linear-gradient(to top, color-mix(in srgb, var(--c-bg) 97%, transparent) 70%, color-mix(in srgb, var(--c-bg) 0%, transparent)); }
 }

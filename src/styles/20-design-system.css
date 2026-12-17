@@ -1,0 +1,66 @@
+/*
+  デザインシステムの仕上げ（v4）。AIっぽく見える飾りを外す。
+  ルールは CLAUDE.md と docs/design/README.md を参照。
+*/
+
+/* 背景の放射グラデーションをやめ、平らな面にする */
+.hero { background: var(--c-bg); }
+
+/* カテゴリの丸：虹色の輪をやめ、1色の線とアイコンにする */
+.story-ring { width: 56px; height: 56px; background: none; border: 1px solid var(--c-line-strong); }
+.story-ring > span { width: 100%; height: 100%; border: 0; background: var(--c-surface); color: var(--c-primary-text); font-size: var(--text-xl); }
+.story-ring > span .icon { margin: 0; }
+.story-item:hover .story-ring { border-color: var(--c-primary-line); }
+.story-item:hover .story-ring > span { transform: none; background: var(--c-primary-soft); }
+
+
+/* キーボード操作の見える枠（どの部品でも同じ） */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-primary-solid);
+  outline-offset: 2px;
+}
+
+/* 動きを減らす設定を尊重する */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* 暗いテーマ：イラストの写真は少しだけ暗くしてまぶしさを抑える */
+@media (prefers-color-scheme: dark) {
+  img[src$=".svg"] { filter: brightness(.92); }
+  :root { color-scheme: dark; }
+}
+@media (prefers-color-scheme: light) { :root { color-scheme: light; } }
+
+/* 反転面（フッター）の中の薄い文字 */
+.footer :where(small, p, span, div, li, a) { color: var(--c-inverse-text-muted); }
+.footer :where(strong, h2, h3, b) { color: var(--c-inverse-text); }
+.footer-bottom { color: var(--c-inverse-text-muted); }
+
+/* 写真がない物件の表紙は文字が白なので、濃い面にする */
+.cover-moss { background: var(--c-primary-solid); }
+.cover-clay { background: var(--c-accent-solid); }
+.cover-blue { background: var(--c-info-solid); }
+.map-park { color: var(--c-primary-text); }
+.skip-link { background: var(--c-primary-solid); color: var(--c-on-primary); }
+.view-switch button.is-active { background: var(--c-primary-solid); color: var(--c-on-primary); }
+.group-tabs button.is-active { border-color: var(--c-primary-solid); background: var(--c-primary-solid); color: var(--c-on-primary); }
+.group-tabs button.is-active small { background: var(--c-primary-solid-hover); color: var(--c-on-primary); }
+.note-badge-lead { color: var(--c-on-accent); }
+@media (prefers-color-scheme: dark) { .map-park { color: var(--c-primary-200, #d6e6d6); } }
+
+/* 確認状況の色（緑=問題なし・赤=不可/問題あり・オレンジ=条件付き・黄=未確認・青=調査中）。状態ごとの専用トークンを使う */
+.vbadge.is-ok, .quick-checks .is-ok { background: var(--c-ok-soft); border-color: var(--c-ok-line); color: var(--c-ok-text); }
+.vbadge.is-ok i, .quick-checks .is-ok .quick-dot { background: var(--c-ok-solid); color: var(--c-on-ok); }
+.vbadge.is-ng, .quick-checks .is-ng { background: var(--c-ng-soft); border-color: var(--c-ng-line); color: var(--c-ng-text); }
+.vbadge.is-ng i, .quick-checks .is-ng .quick-dot { background: var(--c-ng-solid); color: var(--c-on-ng); }
+.vbadge.is-conditional, .quick-checks .is-conditional { background: var(--c-cond-soft); border-color: var(--c-cond-line); color: var(--c-cond-text); }
+.vbadge.is-conditional i, .quick-checks .is-conditional .quick-dot { background: var(--c-cond-solid); color: var(--c-on-cond); }
+.vbadge.is-unconfirmed, .quick-checks .is-unconfirmed { background: var(--c-warn-soft); border-color: var(--c-warn-line); color: var(--c-warn-text); }
+.vbadge.is-unconfirmed i, .quick-checks .is-unconfirmed .quick-dot { background: var(--c-warn-solid); color: var(--c-on-warn); }
+.vbadge.is-investigating, .quick-checks .is-investigating { background: var(--c-info-soft); border-color: var(--c-info-line); color: var(--c-info-text); }
+.vbadge.is-investigating i, .quick-checks .is-investigating .quick-dot { background: var(--c-info-solid); color: var(--c-on-info); }
+
+/* 見出しの上の小さなラベル：色付き・字間広めの「キッカー」はAIっぽく見えるので、ふつうの補足文字にする */
+.section-title .kicker, .kicker, .resource-kicker, .eyebrow-pill { color: var(--c-text-muted); letter-spacing: normal; font-weight: var(--font-weight-5); font-size: var(--text-xs); }
+.brand small { letter-spacing: .04em; }

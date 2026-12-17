@@ -1,8 +1,8 @@
 /* 保存条件に合う物件・削除ボタン */
 /* Saved-search matches and removal controls */
-.saved-search-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); background: var(--paper); }
-.saved-search-row .saved-search-open { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; padding: 4px; border: 0; background: transparent; color: var(--ink); text-align: left; }
-.saved-search-open span { color: var(--green); font-weight: 700; }
-.saved-search-open small { color: var(--muted); font-size: 10.5px; }
-.saved-search-row .saved-search-remove { padding: 8px 10px; border: 1px solid #d9ded4; background: transparent; color: #747e75; font-size: 10.5px; }
-.saved-search-row .saved-search-remove:hover { background: #f5f4ee; }
+.saved-search-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); background: var(--paper); }
+.saved-search-row .saved-search-open { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: 100%; padding: var(--space-1); border: 0; background: transparent; color: var(--ink); text-align: left; }
+.saved-search-open span { color: var(--c-primary-text); font-weight: 700; }
+.saved-search-open small { color: var(--muted); font-size: var(--text-2xs); }
+.saved-search-row .saved-search-remove { padding: var(--space-2) var(--space-2); border: 1px solid var(--c-line-strong); background: transparent; color: var(--c-text-subtle); font-size: var(--text-2xs); }
+.saved-search-row .saved-search-remove:hover { background: var(--c-surface-2); }
