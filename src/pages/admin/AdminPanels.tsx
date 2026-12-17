@@ -1,3 +1,4 @@
+import { LuBadgeCheck, LuExternalLink } from "react-icons/lu";
 import { listPrice } from "../../domain/rent";
 // 運営画面の各パネル（仕様書 v0.2 の 6-3・15 章）：審査・会員・通報・送信メール・操作履歴。
 import { useState } from "react";
@@ -82,11 +83,11 @@ export function UsersPanel({ token, users, onChanged, toast }: { token: string; 
       <option value="all">すべての会員（{users.length}）</option></select></div>
     <p className="tiny muted">本人確認は、外部の本人確認サービス（eKYC）を導入するまで、申請内容をもとに運営者が確認します。宅建業者は、免許番号を国土交通省・都道府県の業者検索で確認してください。</p>
     {rows.length === 0 ? <div className="empty-state compact-empty">該当する会員はいません。</div> : <div className="table-wrap"><table><thead><tr><th>会員</th><th>区分</th><th>本人確認</th><th>宅建業者</th><th>物件</th><th>操作</th></tr></thead><tbody>{rows.map((user) => <tr key={user.id}>
-      <td>{user.name || "（表示名なし）"}<br/><small>{user.email}{user.emailVerified ? " ✓" : "（メール未確認）"}</small><br/><small>登録 {dateText(user.createdAt)}</small></td>
+      <td>{user.name || "（表示名なし）"}<br/><small>{user.email}{user.emailVerified ? <LuBadgeCheck className="icon" aria-hidden="true"/> : "（メール未確認）"}</small><br/><small>登録 {dateText(user.createdAt)}</small></td>
       <td>{user.accountType === "company" ? "不動産会社" : "一般"}{user.suspended && <><br/><b className="chat-close">利用停止中</b></>}</td>
       <td>{{ none: "未申請", pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.identity.status] || user.identity.status}{user.identity.legalName && <><br/><small>{user.identity.legalName} · {docLabel(user.identity.documentType)}</small></>}
         {user.identity.status === "pending" && <div className="admin-actions"><button onClick={() => void decide(user, "identity", { decision: "verified" })}>確認済みにする</button><button onClick={() => void decide(user, "identity", { decision: "rejected" })}>確認できず</button></div>}</td>
-      <td>{user.company ? <>{user.company.name}<br/><small>{user.company.licenseNumber} · {user.company.representative}<br/>{user.company.address}</small><br/><a className="text-link" href="https://etsuran2.mlit.go.jp/TAKKEN/takkenKensaku.do" target="_blank" rel="noreferrer">国土交通省の宅建業者検索で免許を照合 ↗</a><small className="muted">（免許の有効期間は5年。更新時に再確認）</small><br/>{{ pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.company.status]}
+      <td>{user.company ? <>{user.company.name}<br/><small>{user.company.licenseNumber} · {user.company.representative}<br/>{user.company.address}</small><br/><a className="text-link" href="https://etsuran2.mlit.go.jp/TAKKEN/takkenKensaku.do" target="_blank" rel="noreferrer">国土交通省の宅建業者検索で免許を照合<LuExternalLink className="icon" aria-hidden="true"/></a><small className="muted">（免許の有効期間は5年。更新時に再確認）</small><br/>{{ pending: "確認待ち", verified: "確認済み", rejected: "確認できず" }[user.company.status]}
         {user.company.status === "pending" && <div className="admin-actions"><button onClick={() => void decide(user, "company", { decision: "verified" })}>確認済みにする</button><button onClick={() => void decide(user, "company", { decision: "rejected" })}>確認できず</button></div>}</> : "—"}</td>
       <td>{user.propertyCount}</td>
       <td><button onClick={() => { if (window.confirm(user.suspended ? "利用停止を解除しますか？" : "この会員を利用停止にしますか？（ログアウトされ、ログインできなくなります）")) void decide(user, "suspend", { suspended: !user.suspended }); }}>{user.suspended ? "停止を解除" : "利用停止"}</button></td>

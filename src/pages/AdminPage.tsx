@@ -115,7 +115,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
       {demoAdminEnabled && <div className="demo-warning"><b>ローカル開発用パスワード</b><span>demo-admin</span><small>開発環境だけで有効です。実在の個人情報は入力しないでください。</small></div>}
       {loginError && <div className="error-box" role="alert">{loginError}</div>}
       <Field label="管理者パスワード" required><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password"/></Field>
-      <button className="button button-dark" disabled={loading || !adminConfigured}>{loading ? "確認しています…" : "ログイン　→"}</button>
+      <button className="button button-dark" disabled={loading || !adminConfigured}>{loading ? "確認しています…" : "ログイン"}</button>
       <p className="tiny muted">管理者セッションはこのタブに保存され、サーバー再起動または8時間後に無効になります。</p>
     </form>
   </div>;

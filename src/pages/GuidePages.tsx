@@ -1,3 +1,4 @@
+import { LuInfo, LuPrinter } from "react-icons/lu";
 import { DOC_CHECKLIST, SAMPLE_TEXT } from "../domain/constants";
 import { Breadcrumbs, LegalNotice, PageIntro } from "../components/ui";
 
@@ -8,11 +9,11 @@ export function GuidePage({ go, owners }: { go: (to: string) => void; owners: bo
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: owners ? "譲りたい方へ" : "探している方へ" }]} />
     <PageIntro kicker="" title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・有償譲渡・通常売買の物件情報を、エリアや条件から探せます。"}/>
-    <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>
+    <div className="sample-note"><span><LuInfo className="icon" aria-hidden="true"/></span>{SAMPLE_TEXT}</div>
     <div className="guide-steps">{steps.map((s) => <div key={s[0]}><span>{s[0]}</span><h2>{s[1]}</h2><p>{s[2]}</p></div>)}</div>
     <LegalNotice/>
     <div className="guide-warning"><h2>ご利用前に</h2><p>0円の譲渡でも登記費用・税金・残置物処分・修繕等の費用がかかる場合があります。運営者は取引の媒介・代理・交渉・契約締結を行いません。利用者ご自身で現地と条件を確認し、必要に応じて宅建業者、司法書士、税理士、自治体等へご相談ください。</p></div>
-    <button className="button button-dark" onClick={() => go(owners ? "/submit" : "/listings")}>{owners ? "物件情報を登録する　→" : "物件一覧を探す　→"}</button>
+    <button className="button button-dark" onClick={() => go(owners ? "/submit" : "/listings")}>{owners ? "物件情報を登録する" : "物件一覧を探す"}</button>
   </div>;
 }
 
@@ -47,7 +48,7 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
     <section className="resource-checklist" aria-labelledby="resource-checklist-title">
       <div className="resource-checklist-head">
         <div><h2 id="resource-checklist-title">掲載前の準備チェックリスト</h2><p>必要書類と確認事項をまとめました。印刷するか、印刷画面からPDFとして保存できます。</p></div>
-        <button type="button" className="button button-outline resource-checklist-no-print" onClick={printChecklist}>印刷・PDF保存　↗</button>
+        <button type="button" className="button button-outline resource-checklist-no-print" onClick={printChecklist}><LuPrinter className="icon" aria-hidden="true"/>印刷・PDF保存</button>
       </div>
       <div className="resource-checklist-columns">
         <div><h3>手元に用意できる資料</h3><ul>{DOC_CHECKLIST.map((item) => <li key={item}><span className="check-box" aria-hidden="true"></span>{item}</li>)}</ul></div>
@@ -56,7 +57,7 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
       <div className="resource-checklist-notes"><b>メモ</b><span></span><span></span></div>
       <p className="resource-checklist-footnote">項目例です。すべての物件に当てはまるとは限りません。試作版では書類の提出や本人確認を受け付けていません。権利・法令・税務・契約については、関係機関や専門家へご確認ください。</p>
     </section>
-    <div className="article-grid">{articles.map((item, i) => <article className="article-card" key={item[0]}><span>GUIDE 0{(i % 9) + 1}</span><h2>{item[0]}</h2><p>{item[1]}</p><button onClick={() => go("/faq")}>関連する質問を見る　→</button></article>)}</div>
+    <div className="article-grid">{articles.map((item, i) => <article className="article-card" key={item[0]}><span>GUIDE 0{(i % 9) + 1}</span><h2>{item[0]}</h2><p>{item[1]}</p><button onClick={() => go("/faq")}>関連する質問を見る</button></article>)}</div>
     <div className="guide-warning"><h2>参考情報について</h2><p>ここに表示される記事は試作データです。個別の取引判断、法律・税務の助言として利用しないでください。</p></div>
   </div>;
 }
@@ -74,7 +75,7 @@ export function FaqPage() {
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "よくある質問" }]} />
     <PageIntro kicker="HELP CENTER" title="よくある質問" text="試作版の使い方と、掲載物件を確認する際の注意点をまとめました。"/>
-    <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>
+    <div className="sample-note"><span><LuInfo className="icon" aria-hidden="true"/></span>{SAMPLE_TEXT}</div>
     <div className="faq-list">{items.map((item, i) => <details key={item[0]} open={i === 0}><summary><span>Q</span>{item[0]}</summary><p>{item[1]}</p></details>)}</div>
     <div className="guide-warning"><h2>法的ページについて</h2><p>利用規約・免責・個人情報の取扱いは仮文面です。本番運用前に、事業モデルと個人情報の保存・提供方法を含めて専門家確認が必要です。</p></div>
   </div>;

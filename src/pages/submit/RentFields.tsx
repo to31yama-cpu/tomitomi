@@ -1,3 +1,4 @@
+import { LuCheck } from "react-icons/lu";
 import { Field } from "../../components/ui";
 import { isRentDraft, priceOf, rentMoneyOf, type ListingDraft } from "../../domain/listingDraft";
 import { formatYen } from "../../domain/price";
@@ -13,7 +14,7 @@ export function GroupPicker({ draft, update, compact = false }: DraftProps & { c
   };
   return <div className={"group-picker" + (compact ? " is-compact" : "")} role="radiogroup" aria-label="載せるもの">
     {GROUP_CHOICES.map((choice) => <button type="button" key={choice.value} role="radio" aria-checked={draft.listingGroup === choice.value} className={draft.listingGroup === choice.value ? "is-selected" : ""} onClick={() => pick(choice.value)}>
-      <span aria-hidden="true">{choice.icon}</span><b>{choice.label}</b>{!compact && <small>{choice.hint}</small>}
+      <span aria-hidden="true"><choice.icon className="icon"/></span><b>{choice.label}</b>{!compact && <small>{choice.hint}</small>}
     </button>)}
   </div>;
 }
@@ -76,6 +77,6 @@ export function FeaturePicker({ draft, update }: DraftProps) {
   const toggle = (id: string) => update({ features: draft.features.includes(id) ? draft.features.filter((x) => x !== id) : [...draft.features, id] });
   return <fieldset className="feature-picker span-two">
     <legend>こだわり条件（当てはまるものを選ぶと、条件で探す人に見つけてもらえます）</legend>
-    <div className="choice-chips">{list.map((feature) => <button type="button" key={feature.id} aria-pressed={draft.features.includes(feature.id)} className={draft.features.includes(feature.id) ? "is-selected" : ""} onClick={() => toggle(feature.id)}>{draft.features.includes(feature.id) ? "✓ " : ""}{feature.label}</button>)}</div>
+    <div className="choice-chips">{list.map((feature) => <button type="button" key={feature.id} aria-pressed={draft.features.includes(feature.id)} className={draft.features.includes(feature.id) ? "is-selected" : ""} onClick={() => toggle(feature.id)}>{draft.features.includes(feature.id) ? <LuCheck className="icon" aria-hidden="true"/> : null}{feature.label}</button>)}</div>
   </fieldset>;
 }

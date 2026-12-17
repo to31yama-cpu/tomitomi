@@ -1,3 +1,4 @@
+import { LuBadgeCheck } from "react-icons/lu";
 import type { Auth } from "../app/useAuth";
 
 /**
@@ -27,5 +28,5 @@ export function LoginRequired({ auth, go, next, need = "login", purpose }: { aut
 /** 本人確認などの認証バッジ。 */
 export function Badges({ badges }: { badges?: string[] }) {
   if (!badges?.length) return null;
-  return <span className="verify-badges">{badges.map((badge) => <span key={badge} className={"verify-badge" + (badge.includes("宅建") ? " is-company" : badge.includes("本人") ? " is-identity" : "")}>✓ {badge}</span>)}</span>;
+  return <span className="verify-badges">{badges.map((badge) => <span key={badge} className={"verify-badge" + (badge.includes("宅建") ? " is-company" : badge.includes("本人") ? " is-identity" : "")}><LuBadgeCheck className="icon" aria-hidden="true"/>{badge}</span>)}</span>;
 }

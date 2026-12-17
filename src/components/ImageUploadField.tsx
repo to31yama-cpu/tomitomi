@@ -1,3 +1,4 @@
+import { LuCircle, LuCircleCheck } from "react-icons/lu";
 import { useRef, useState } from "react";
 import { isAllowedImageReference } from "../domain/images";
 import { PHOTO_GUIDE, PHOTO_LABELS, photoLabelOf } from "../domain/photoGuide";
@@ -117,7 +118,7 @@ function PhotoGuide({ labels, images, hasBuilding }: { labels: Record<string, st
   const done = items.filter((item) => taken.has(item.label)).length;
   return <div className="photo-guide" id="photo-guide" aria-label="撮影ガイド">
     <div className="photo-guide-head"><b>撮影ガイド</b><span>{done} / {items.length} 撮影済み</span></div>
-    <ul>{items.map((item) => <li key={item.label} className={taken.has(item.label) ? "is-done" : ""}><span aria-hidden="true">{taken.has(item.label) ? "✓" : "○"}</span>{item.label}{counts.get(item.label) ? <b className="photo-count">{counts.get(item.label)}</b> : null}{item.hint && <small>{item.hint}</small>}</li>)}</ul>
+    <ul>{items.map((item) => <li key={item.label} className={taken.has(item.label) ? "is-done" : ""}><span aria-hidden="true">{taken.has(item.label) ? <LuCircleCheck className="icon" aria-hidden="true"/> : <LuCircle className="icon" aria-hidden="true"/>}</span>{item.label}{counts.get(item.label) ? <b className="photo-count">{counts.get(item.label)}</b> : null}{item.hint && <small>{item.hint}</small>}</li>)}</ul>
     <small className="muted">写真を選んだら、写真の下で「どこの写真？」を選ぶとチェックが付きます。全部そろっていなくても掲載できます。</small>
   </div>;
 }

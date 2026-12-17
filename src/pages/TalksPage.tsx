@@ -1,3 +1,4 @@
+import { LuBell, LuBellOff, LuMessagesSquare } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import type { Auth } from "../app/useAuth";
 import { ChatPanel, ChatView } from "../components/ChatPanel";
@@ -50,7 +51,7 @@ export function Messenger({ go, auth, search, basePath = "/talks" }: { go: (to: 
         <b>トーク{unreadTotal > 0 && <span className="unread-count">未読 {unreadTotal}</span>}</b>
         <div className="messenger-filters" role="tablist">{FILTERS.map(([value, label]) => <button key={value} role="tab" aria-selected={filter === value} className={filter === value ? "is-current" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
       </div>
-      {talks.length === 0 ? <div className="messenger-empty"><p>まだトークはありません。気になる物件のページから、掲載者にメッセージを送ってみましょう。</p><button className="button button-dark button-small" onClick={() => go("/discover")}>家と出会う　→</button></div>
+      {talks.length === 0 ? <div className="messenger-empty"><p>まだトークはありません。気になる物件のページから、掲載者にメッセージを送ってみましょう。</p><button className="button button-dark button-small" onClick={() => go("/discover")}>家と出会う</button></div>
         : rows.length === 0 ? <div className="messenger-empty"><p>{filter === "unread" ? "未読のトークはありません。" : "該当するトークはありません。"}</p></div>
         : <ul className="talk-rows">{rows.map((talk) => <li key={talk.id}>
           <button type="button" className={"talk-row" + (talk.unread > 0 ? " is-unread" : "") + (talk.id === selectedId ? " is-active" : "") + (talk.status === "closed" ? " is-closed" : "")} onClick={() => open(talk.id)} aria-current={talk.id === selectedId ? "true" : undefined}>
@@ -68,7 +69,7 @@ export function Messenger({ go, auth, search, basePath = "/talks" }: { go: (to: 
         ? <ChatPanel key={selected.id} talkId={selected.id} variant="full" onBack={back} onOpenProperty={() => go("/properties/" + encodeURIComponent(selected.propertyId))}
             onIdentityRequired={() => go("/mypage?tab=account#identity")}
             onRead={() => { setTalks((all) => (all || []).map((item) => item.id === selected.id ? { ...item, unread: 0 } : item)); void auth.refreshUnread(); void load(); }}/>
-        : <div className="messenger-placeholder"><span aria-hidden="true">💬</span><p>{talks.length ? "左の一覧からトークを選んでください。" : "トークが始まると、ここに表示されます。"}</p></div>}
+        : <div className="messenger-placeholder"><span><LuMessagesSquare className="icon" aria-hidden="true"/></span><p>{talks.length ? "左の一覧からトークを選んでください。" : "トークが始まると、ここに表示されます。"}</p></div>}
     </section>
   </div>;
 }
@@ -77,9 +78,9 @@ export function Messenger({ go, auth, search, basePath = "/talks" }: { go: (to: 
 function BrowserNotificationToggle() {
   const supported = typeof window !== "undefined" && "Notification" in window;
   const [permission, setPermission] = useState(supported ? Notification.permission : "denied");
-  if (!supported || permission === "granted") return supported && permission === "granted" ? <small className="muted">🔔 ブラウザー通知：オン</small> : null;
-  if (permission === "denied") return <small className="muted">🔕 ブラウザー通知はブラウザーの設定でオフになっています</small>;
-  return <button type="button" className="button button-outline button-small" onClick={() => void Notification.requestPermission().then(setPermission)}>🔔 新着をブラウザーでも通知する</button>;
+  if (!supported || permission === "granted") return supported && permission === "granted" ? <small className="muted"><LuBell className="icon" aria-hidden="true"/>ブラウザー通知：オン</small> : null;
+  if (permission === "denied") return <small className="muted"><LuBellOff className="icon" aria-hidden="true"/>ブラウザー通知はブラウザーの設定でオフになっています</small>;
+  return <button type="button" className="button button-outline button-small" onClick={() => void Notification.requestPermission().then(setPermission)}><LuBell className="icon" aria-hidden="true"/>新着をブラウザーでも通知する</button>;
 }
 
 /** トーク（/talks）。会員のトークと、以前の方式（トークコード）で始めたトーク。 */
@@ -113,7 +114,7 @@ export function TalksPage({ go, auth, search, properties, savedTalks, setSavedTa
       <ul className="talk-list">{savedTalks.map((talk) => <li key={talk.talkId} className="contact-request-item">
         <div className="contact-request-head"><b>{titleOf(talk)}</b>{talk.sample && <span className="tag tag-sample">デモ</span>}</div>
         <div className="talk-actions">
-          <button className="button button-outline" onClick={() => setOpenId((current) => current === talk.talkId ? "" : talk.talkId)} aria-expanded={openId === talk.talkId}>{openId === talk.talkId ? "トークを閉じる" : "💬 トークを開く"}</button>
+          <button className="button button-outline" onClick={() => setOpenId((current) => current === talk.talkId ? "" : talk.talkId)} aria-expanded={openId === talk.talkId}>{openId === talk.talkId ? "トークを閉じる" : "トークを開く"}</button>
           {talk.propertyId && <button className="text-link" onClick={() => go("/properties/" + encodeURIComponent(talk.propertyId))}>物件を見る</button>}
         </div>
         {openId === talk.talkId && (talk.sample

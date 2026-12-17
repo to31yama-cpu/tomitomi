@@ -1,3 +1,4 @@
+import { LuCircleCheck, LuCircleX, LuTriangleAlert } from "react-icons/lu";
 import { useState } from "react";
 import { importImages, submitBulk } from "../../lib/api";
 import { TARGET_LABELS, decodeCsv, guessTarget, parseCsv, rowSubmission, rowToDraft, templateCsv, type RowResult, type Target } from "../../domain/csvImport";
@@ -101,7 +102,7 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
         {results.map((r, i) => <tr key={i} className={r.errors.length ? "is-error" : ""}>
           <td>{i + 2}</td><td>{r.draft.title}</td><td>{r.draft.prefecture}{r.draft.municipality}</td><td>{r.draft.propertyType}</td>
           <td>{parsePriceText(r.draft.priceText) === null ? "—" : formatYen(parsePriceText(r.draft.priceText)!)}</td><td>{r.images.length || ""}</td>
-          <td>{r.errors.length ? <span className="bulk-bad">✕ {r.errors.join("・")}</span> : r.warnings.length ? <span className="bulk-warn">△ {r.warnings.join("・")}</span> : <span className="bulk-ok">○</span>}</td>
+          <td>{r.errors.length ? <span className="bulk-bad"><LuCircleX className="icon" aria-hidden="true"/>{r.errors.join("・")}</span> : r.warnings.length ? <span className="bulk-warn"><LuTriangleAlert className="icon" aria-hidden="true"/>{r.warnings.join("・")}</span> : <span className="bulk-ok"><LuCircleCheck className="icon" aria-hidden="true"/><span className="sr-only">問題なし</span></span>}</td>
         </tr>)}
       </tbody></table></div>
 

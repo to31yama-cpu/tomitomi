@@ -1,3 +1,4 @@
+import { LuMic, LuSquare } from "react-icons/lu";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ImageUploadField } from "../../components/ImageUploadField";
 import { PREFECTURES } from "../../domain/constants";
@@ -321,7 +322,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
       <form className="chat-form" onSubmit={(e) => { e.preventDefault(); readFreeText(value); }}>
         <textarea rows={4} value={value} placeholder="例：笠間市にある実家です。築40年くらいの平屋で、0円でいいので手放したいです…" onChange={(e) => setValue(e.target.value)} aria-label="物件について自由に入力"/>
         <div className="convo-free-actions">
-          {speech.supported && <button type="button" className={"button button-outline convo-mic" + (speech.listening ? " is-listening" : "")} onClick={speech.toggle} aria-pressed={speech.listening}>{speech.listening ? "■ 止める" : "🎤 話して入力"}</button>}
+          {speech.supported && <button type="button" className={"button button-outline convo-mic" + (speech.listening ? " is-listening" : "")} onClick={speech.toggle} aria-pressed={speech.listening}>{speech.listening ? <><LuSquare className="icon" aria-hidden="true"/>止める</> : <><LuMic className="icon" aria-hidden="true"/>話して入力</>}</button>}
           <button className="button button-dark">読み取ってもらう</button>
         </div>
       </form>
@@ -339,14 +340,14 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
             ? <textarea rows={3} value={value} placeholder={current.placeholder} onChange={(e) => setValue(e.target.value)} aria-label="回答"/>
             : <input value={value} placeholder={current.placeholder} onChange={(e) => setValue(e.target.value)} aria-label="回答" list={current.id === "municipality" ? "convo-municipalities" : undefined}/>}
           {current.id === "municipality" && <datalist id="convo-municipalities">{municipalitiesFor(draft.prefecture).map((name) => <option key={name} value={name}/>)}</datalist>}
-          {speech.supported && current.kind === "textarea" && <button type="button" className={"button button-outline convo-mic" + (speech.listening ? " is-listening" : "")} onClick={speech.toggle} aria-label="話して入力">{speech.listening ? "■" : "🎤"}</button>}
+          {speech.supported && current.kind === "textarea" && <button type="button" className={"button button-outline convo-mic" + (speech.listening ? " is-listening" : "")} onClick={speech.toggle} aria-label="話して入力">{speech.listening ? <LuSquare className="icon" aria-hidden="true"/> : <LuMic className="icon" aria-hidden="true"/>}</button>}
           <button className="button button-dark">答える</button>
         </form>}
       <div className="convo-skip-row">
         {current.optional && current.kind !== "photos" && !(current.kind === "choice" && current.unknown) && <button type="button" className="text-link" onClick={dontKnow}>{UNKNOWN}</button>}
         {current.optional && current.kind !== "photos" && <button type="button" className="text-link" onClick={skip}>スキップ</button>}
         {editing && <button type="button" className="text-link" onClick={() => setEditing(null)}>修正をやめる</button>}
-        {requiredReady && !editing && <button type="button" className="text-link convo-skip-rest" onClick={skipRest}>残りの質問は飛ばす →</button>}
+        {requiredReady && !editing && <button type="button" className="text-link convo-skip-rest" onClick={skipRest}>残りの質問は飛ばす</button>}
       </div>
       {draft.specialNoteTags.length > 0 && current.stage === "権利" && <small className="convo-tip">特記事項：{specialNoteLabels(draft.specialNoteTags).join("・")}（掲載者の申告として表示します）</small>}
     </div>
@@ -359,9 +360,9 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
     </div>
 
     : <div className="wizard-nav convo-finish">
-      {!wrote && <button type="button" className="button button-dark" onClick={startWriting}>✨ タイトルと紹介文を作る</button>}
+      {!wrote && <button type="button" className="button button-dark" onClick={startWriting}>タイトルと紹介文を作る</button>}
       {wrote && <button type="button" className="button button-outline" onClick={startWriting}>紹介文を見直す</button>}
-      <button className={"button " + (wrote ? "button-dark" : "button-outline")} onClick={onNext}>内容確認へ　→</button>
+      <button className={"button " + (wrote ? "button-dark" : "button-outline")} onClick={onNext}>内容確認へ</button>
     </div>}
   </div>;
 }

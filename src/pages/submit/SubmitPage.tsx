@@ -1,6 +1,7 @@
 // 物件を掲載する（/submit）。
 //   掲載者を選択 → 入力方法を選択 → 入力（通常入力／会話形式／簡単掲載）→ 内容確認 → 掲載審査 → 公開
 // 3つの入力方法は同じ下書き（ListingDraft）を読み書きし、自動保存されます。
+import {  } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import type { AddPropertyResult } from "../../app/useMarketplace";
 import { Breadcrumbs, PageIntro } from "../../components/ui";
@@ -85,7 +86,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
       : <>
         <div className="submit-toolbar">
           <MethodTabs posterType={draft.posterType || "general"} current={draft.entryMethod || "form"} onPick={(entryMethod) => update({ entryMethod })}/>
-          <button type="button" className="button button-outline button-small" onClick={() => moveTo("method")}>← 入力方法の選択に戻る</button>
+          <button type="button" className="button button-outline button-small" onClick={() => moveTo("method")}>入力方法の選択に戻る</button>
         </div>
         {draft.entryMethod === "quick" ? <QuickForm {...formProps}/>
           : draft.entryMethod === "chat" ? <ConversationForm {...formProps}/>

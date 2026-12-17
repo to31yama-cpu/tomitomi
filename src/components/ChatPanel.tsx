@@ -1,3 +1,4 @@
+import { LuHouse, LuInfo, LuPaperclip, LuTriangleAlert } from "react-icons/lu";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Attachment, ChatMessage, ChatRole, ChatSession, TalkStatus } from "../domain/types";
 import { ApiRequestError, attachmentUrl, closeTalk, listTalkMessages, openTalkSession, reportTalkMessage, sendTalkMessage, uploadTalkAttachment } from "../lib/api";
@@ -81,11 +82,11 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
       {onBack && <button type="button" className="chat-back" onClick={onBack} aria-label="トーク一覧に戻る">‹</button>}
       <div className="chat-head-main">
         <b>{counterpartLabel}<Badges badges={counterpartBadges}/></b>
-        {propertyTitle && <small>{onOpenProperty ? <button type="button" className="text-link" onClick={onOpenProperty}>🏠 {propertyTitle}</button> : <>🏠 {propertyTitle}</>}</small>}
+        {propertyTitle && <small>{onOpenProperty ? <button type="button" className="text-link" onClick={onOpenProperty}><LuHouse className="icon" aria-hidden="true"/>{propertyTitle}</button> : <><LuHouse className="icon" aria-hidden="true"/>{propertyTitle}</>}</small>}
       </div>
       {status === "closed" && <span className="chat-state">終了</span>}
     </header>
-    <details className="chat-note"><summary>ⓘ トークでの注意</summary><p>{note ?? "連絡先はお互いに表示されません。運営者は内容を確認・仲介しません（通報があった場合を除く）。お金の振込や契約は、権利関係と相手を確認してから慎重に進めてください。"}</p></details>
+    <details className="chat-note"><summary><LuInfo className="icon" aria-hidden="true"/>トークでの注意</summary><p>{note ?? "連絡先はお互いに表示されません。運営者は内容を確認・仲介しません（通報があった場合を除く）。お金の振込や契約は、権利関係と相手を確認してから慎重に進めてください。"}</p></details>
     {error && <div className="error-box" role="alert">{error}</div>}
     <ol className="chat-messages" ref={listRef} aria-live="polite">
       {messages.length === 0 && <li className="chat-empty">まだメッセージはありません。最初のメッセージを送ってみましょう。</li>}
@@ -95,8 +96,8 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
         {message.text && <p>{message.text}</p>}
         {message.attachments?.length ? <div className="chat-files">{message.attachments.map((file) => talkId && file.type.startsWith("image/")
           ? <a key={file.id} href={attachmentUrl(talkId, file.id)} className="chat-file-image"><img src={attachmentUrl(talkId, file.id, true)} alt={file.name}/></a>
-          : <a key={file.id} href={talkId ? attachmentUrl(talkId, file.id) : undefined} className="chat-file">📎 {file.name}<small>{sizeLabel(file.size)}</small></a>)}</div> : null}
-        {message.attachmentsRemoved ? <p className="chat-files-removed">📎 添付ファイル{message.attachmentsRemoved}件は保存期間（トーク終了から1年）を過ぎたため削除されました</p> : null}
+          : <a key={file.id} href={talkId ? attachmentUrl(talkId, file.id) : undefined} className="chat-file"><LuPaperclip className="icon" aria-hidden="true"/>{file.name}<small>{sizeLabel(file.size)}</small></a>)}</div> : null}
+        {message.attachmentsRemoved ? <p className="chat-files-removed"><LuPaperclip className="icon" aria-hidden="true"/>添付ファイル{message.attachmentsRemoved}件は保存期間（トーク終了から1年）を過ぎたため削除されました</p> : null}
         <time dateTime={message.createdAt} title={timeLabel(message.createdAt)}>{message.sender === role && counterpartReadAt && counterpartReadAt >= message.createdAt && <b className="chat-read">既読</b>}{clockLabel(message.createdAt)}
           {message.sender !== role && onReport && <button type="button" className="chat-report" onClick={() => onReport(message)} aria-label="このメッセージを通報">通報</button>}</time>
       </li></Fragment>)}
@@ -105,11 +106,11 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
       ? <p className="chat-closed">このトークは終了しました。これまでのやり取りは読むことができます。</p>
       : blocked ? <div className="chat-closed">{blocked}</div>
       : <>
-        {files.length > 0 && <div className="chat-pending-files">{files.map((file) => <span key={file.id}>📎 {file.name}<button type="button" aria-label={`${file.name} を外す`} onClick={() => setFiles((all) => all.filter((item) => item.id !== file.id))}>×</button></span>)}</div>}
+        {files.length > 0 && <div className="chat-pending-files">{files.map((file) => <span key={file.id}><LuPaperclip className="icon" aria-hidden="true"/>{file.name}<button type="button" aria-label={`${file.name} を外す`} onClick={() => setFiles((all) => all.filter((item) => item.id !== file.id))}>×</button></span>)}</div>}
         {uploadError && <div className="error-box" role="alert">{uploadError}</div>}
-        {OUTSIDE_CONTACT.test(text) && <p className="chat-contact-warning" role="note">⚠ 電話番号・メールアドレス・URL・LINE ID のような文字が入っています。サイトの外でのやり取りは運営者が確認できず、トラブルや詐欺の原因になりやすいため、相手を十分確かめてからにしてください。前払いや「先に手付金を」という求めには応じないでください。</p>}
+        {OUTSIDE_CONTACT.test(text) && <p className="chat-contact-warning" role="note"><LuTriangleAlert className="icon" aria-hidden="true"/> 電話番号・メールアドレス・URL・LINE ID のような文字が入っています。サイトの外でのやり取りは運営者が確認できず、トラブルや詐欺の原因になりやすいため、相手を十分確かめてからにしてください。前払いや「先に手付金を」という求めには応じないでください。</p>}
         <form className="chat-form" onSubmit={submit}>
-          {onUpload && <label className="chat-attach" title="ファイルを添付（写真・PDF・Excel・Word、1件10MBまで）"><input type="file" multiple accept={ACCEPT} onChange={pick} disabled={uploading || files.length >= MAX_FILES}/>{uploading ? "…" : "📎"}</label>}
+          {onUpload && <label className="chat-attach" title="ファイルを添付（写真・PDF・Excel・Word、1件10MBまで）"><input type="file" multiple accept={ACCEPT} onChange={pick} disabled={uploading || files.length >= MAX_FILES}/>{uploading ? "…" : <LuPaperclip className="icon" aria-hidden="true"/>}</label>}
           <textarea rows={2} maxLength={MAX_LENGTH} value={text} placeholder="メッセージを入力" aria-label="メッセージ" onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit(); } }}/>
           <button className="button button-dark" disabled={sending || uploading || (!text.trim() && !files.length)}>{sending ? "送信中…" : "送信"}</button>

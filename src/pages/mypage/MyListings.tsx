@@ -181,7 +181,7 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
             </div>
           </li>;
         })}</ul>}
-      {pages > 1 && <nav className="pagination" aria-label="自分の物件のページ"><span>{Math.min(page, pages)} / {pages}ページ</span><button className="button button-outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>← 前へ</button><button className="button button-outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>次へ →</button></nav>}
+      {pages > 1 && <nav className="pagination" aria-label="自分の物件のページ"><span>{Math.min(page, pages)} / {pages}ページ</span><button className="button button-outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>前へ</button><button className="button button-outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>次へ</button></nav>}
     </>}
     <form className="form-card" onSubmit={submitClaim}>
       <div className="form-section-head"><h2>以前の方式で掲載した物件を引き継ぐ</h2><p>会員登録の前に掲載した物件は、物件IDと編集コードでこのアカウントに引き継げます。</p></div>

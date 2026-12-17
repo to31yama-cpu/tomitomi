@@ -1,3 +1,4 @@
+import { LuCheck, LuHeart, LuHouse, LuMinus, LuUndo2, LuX } from "react-icons/lu";
 import { listPrice } from "../domain/rent";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent, type MouseEvent, type TransitionEvent } from "react";
 import { CAT } from "../domain/constants";
@@ -92,7 +93,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     setHistory((items) => [...items.slice(-19), { id: property.id, dir, index, wasSaved: isSaved }]);
     if (dir === "like") {
       if (!isSaved) toggleFavorite(property.id);
-      setFeedback("気になるリストに保存しました ♡");
+      setFeedback("気になるリストに保存しました");
       setIndex(index + 1);
     } else {
       if (!skipped.includes(property.id)) setSkipped([...skipped, property.id]);
@@ -205,11 +206,11 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       onTransitionEnd={behind ? undefined : onCardTransitionEnd}
       aria-hidden={behind || undefined}
     >
-      {!behind && favorites.includes(item.id) && !direction && <span className="deck-saved-mark">♥ 保存済み</span>}
+      {!behind && favorites.includes(item.id) && !direction && <span className="deck-saved-mark"><LuHeart className="icon" aria-hidden="true" fill="currentColor"/>保存済み</span>}
       {!behind && direction && (Math.abs(offsetX) > 12 || leaving) && <>
         <div className={`deck-swipe-tint is-${direction}`} style={{ opacity: 0.1 + progress * 0.5 }} aria-hidden="true"/>
         <span className={`deck-swipe-label is-${direction}${ready || leaving ? " is-ready" : ""}`} style={{ opacity: 0.3 + progress * 0.7, transform: `scale(${0.85 + progress * 0.2})`, transformOrigin: direction === "like" ? "left center" : "right center" }} aria-hidden="true">
-          {direction === "like" ? <><b>♡</b>気になる</> : <><b>←</b>今回はパス</>}
+          {direction === "like" ? <><b><LuHeart className="icon" aria-hidden="true"/></b>気になる</> : <><b><LuX className="icon" aria-hidden="true"/></b>今回はパス</>}
         </span>
       </>}
       <div className="deck-cover" aria-label={`${item.title}の詳細を見る`} onClick={behind ? undefined : openCard}><Cover property={item} large/></div>
@@ -231,7 +232,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
             : <RentChecks property={item}/>}
         </div>
         <p className="deck-condition">{item.condition}</p>
-        <button className="deck-detail" tabIndex={behind ? -1 : undefined} onClick={behind ? undefined : () => go("/properties/" + item.id)}>この家をもう少し見る　→</button>
+        <button className="deck-detail" tabIndex={behind ? -1 : undefined} onClick={behind ? undefined : () => go("/properties/" + item.id)}>この家をもう少し見る</button>
       </div>
     </article>
   );
@@ -240,7 +241,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "家と出会う" }]} />
     <div className="discover-heading">
       <div><h1>家と出会う</h1><p>気になる家を保存</p></div>
-      <button className="text-link" onClick={() => go("/listings")}>条件で探す　→</button>
+      <button className="text-link" onClick={() => go("/listings")}>条件で探す</button>
     </div>
     <div className="discover-filters" aria-label="表示する家の条件">
       <div className="discover-filter-chips">
@@ -266,22 +267,22 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       {filterActive && <button type="button" className="text-link" onClick={clearFilters}>クリア</button>}
     </div>
     <div className="discover-layout">
-      <aside className="discover-side"><span className="discover-spark">♡</span><h2>ピンときたら、気になる。</h2><p>右へ動かすと保存、左へ動かすとパス。ボタンでも選べます。</p><div className="discover-count"><b>{favorites.length}</b><span>♡ 保存</span><button onClick={() => go("/favorites")}>見る　→</button></div></aside>
+      <aside className="discover-side"><span className="discover-spark"><LuHeart className="icon" aria-hidden="true"/></span><h2>ピンときたら、気になる。</h2><p>右へ動かすと保存、左へ動かすとパス。ボタンでも選べます。</p><div className="discover-count"><b>{favorites.length}</b><span><LuHeart className="icon" aria-hidden="true"/>保存</span><button onClick={() => go("/favorites")}>見る</button></div></aside>
       <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onKeyDown={onKeyDown} tabIndex={0} aria-label="物件カード。カードを右へ動かすか右矢印キーで気になるに保存、左へ動かすか左矢印キーでパス。">
         {property ? <>
           <div className="deck-stack">{nextProperty && renderCard(nextProperty, true)}{renderCard(property, false)}</div>
           <div className="deck-actions" aria-label="物件への反応">
-            <button type="button" className="deck-undo" onClick={undo} disabled={!history.length || Boolean(leaving)} aria-label="ひとつ戻す">↶<span>戻す</span></button>
+            <button type="button" className="deck-undo" onClick={undo} disabled={!history.length || Boolean(leaving)} aria-label="ひとつ戻す"><LuUndo2 className="icon" aria-hidden="true"/><span>戻す</span></button>
             <button type="button" className={"deck-pass" + (pressed === "skip" ? " is-pressed" : "")} onClick={() => fling("skip", { x: 0, y: 0 })} disabled={Boolean(leaving)}>今回はパス</button>
             <button type="button" className={"deck-like" + (isSaved ? " is-saved" : "") + (pressed === "like" ? " is-pressed" : "")} onClick={() => fling("like", { x: 0, y: 0 })} disabled={Boolean(leaving)}>
-              <span className="deck-like-heart" aria-hidden="true">{isSaved ? "♥" : "♡"}</span>気になる
-              {pressed === "like" && [0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`heart-burst heart-burst-${i}`} aria-hidden="true">♥</i>)}
+              <span className="deck-like-heart" aria-hidden="true"><LuHeart className="icon" aria-hidden="true" fill={isSaved ? "currentColor" : "none"}/></span>気になる
+              {pressed === "like" && [0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`heart-burst heart-burst-${i}`} aria-hidden="true"><LuHeart className="icon" aria-hidden="true" fill="currentColor"/></i>)}
             </button>
           </div>
           <p className="deck-position">あと {deck.length - index} 件</p>
-          <p className={"deck-swipe-hint" + (ready ? ` is-ready-${direction}` : "")}>{ready ? (direction === "like" ? "離すと「気になる」に保存 ♡" : "離すとパスします") : "← パス　·　カードを左右に動かす　·　気になる →"}</p>
+          <p className={"deck-swipe-hint" + (ready ? ` is-ready-${direction}` : "")}>{ready ? (direction === "like" ? "離すと「気になる」に保存" : "離すとパスします") : "← パス　·　カードを左右に動かす　·　気になる"}</p>
           {feedback && <p key={feedback + index} className="deck-feedback" role="status">{feedback}</p>}
-        </> : <div className="deck-empty"><span>✧</span><h2>{filtered.length === 0 ? "条件に合う家がありません" : "今日はここまで"}</h2><p>{filtered.length === 0 ? "条件をゆるめてみてください。" : "見ていない家をすべて見ました。条件を変えて探すか、パスした家を見返せます。"}</p><div className="deck-empty-actions">{history.length > 0 && <button className="button button-outline" onClick={undo}>↶ ひとつ戻す</button>}{filterActive && <button className="button button-outline" onClick={clearFilters}>条件をクリア</button>}{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setIndex(0); setReplay(true); setHistory([]); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
+        </> : <div className="deck-empty"><span><LuHouse className="icon" aria-hidden="true"/></span><h2>{filtered.length === 0 ? "条件に合う家がありません" : "今日はここまで"}</h2><p>{filtered.length === 0 ? "条件をゆるめてみてください。" : "見ていない家をすべて見ました。条件を変えて探すか、パスした家を見返せます。"}</p><div className="deck-empty-actions">{history.length > 0 && <button className="button button-outline" onClick={undo}><LuUndo2 className="icon" aria-hidden="true"/>ひとつ戻す</button>}{filterActive && <button className="button button-outline" onClick={clearFilters}>条件をクリア</button>}{skipped.length > 0 && <button className="button button-outline" onClick={() => go("/favorites")}>パスした家を見返す</button>}<button className="button button-dark" onClick={() => { setIndex(0); setReplay(true); setHistory([]); setFeedback("最初から見直せます"); }}>最初から見る</button><button className="button button-outline" onClick={() => go("/listings")}>条件で探す</button></div></div>}
       </div>
     </div>
     <div className="discover-notice">掲載例は架空サンプル</div>
@@ -302,7 +303,7 @@ function RentChecks({ property }: { property: Property }) {
   if (property.parking) checks.push({ label: hasParkingText(property.parking) ? "駐車場あり" : "駐車場なし", tone: hasParkingText(property.parking) ? "ok" : "ng" });
   if (!checks.length) return null;
   return <ul className="quick-checks is-rent" aria-label="条件">{checks.slice(0, 4).map((check) => <li key={check.label} className={"is-" + check.tone}>
-    <span className="quick-dot" aria-hidden="true">{check.tone === "ok" ? "✓" : check.tone === "ng" ? "×" : "・"}</span><b>{check.label}</b>
+    <span className="quick-dot" aria-hidden="true">{check.tone === "ok" ? <LuCheck className="icon" aria-hidden="true"/> : check.tone === "ng" ? <LuX className="icon" aria-hidden="true"/> : <LuMinus className="icon" aria-hidden="true"/>}</span><b>{check.label}</b>
   </li>)}</ul>;
 }
 const hasParkingText = (text: string) => Boolean(text.trim()) && !/^(なし|無し|無|不可|ありません)/.test(text.trim()) && !text.includes("なし");

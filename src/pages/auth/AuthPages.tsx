@@ -1,4 +1,5 @@
 // 会員登録・ログイン・メール確認・パスワード再設定（仕様書 v0.2 の 2-2）。
+import { LuCheck } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import type { Auth } from "../../app/useAuth";
 import { Breadcrumbs, Field, PageIntro } from "../../components/ui";
@@ -51,10 +52,10 @@ export function SignupPage({ go, search, auth, favorites }: { go: (to: string) =
     finally { setBusy(false); }
   };
   if (done) return <div className="wrap page-wrap narrow auth-page"><div className="form-card success-page">
-    <div className="success-icon">✓</div><h2>会員登録が完了しました</h2>
+    <div className="success-icon"><LuCheck className="icon" aria-hidden="true"/></div><h2>会員登録が完了しました</h2>
     <p><b>{form.email}</b> に確認メールを送りました。メール内のリンクを開くと、物件の掲載やトークができるようになります。</p>
     {favorites.length > 0 && <p>このブラウザーのお気に入り（{favorites.length}件）をアカウントに引き継ぎました。</p>}
-    <div className="button-row"><button className="button button-dark" onClick={() => go(next)}>続ける　→</button></div>
+    <div className="button-row"><button className="button button-dark" onClick={() => go(next)}>続ける</button></div>
   </div></div>;
   return <div className="wrap page-wrap narrow auth-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "会員登録" }]} />
@@ -86,7 +87,7 @@ export function VerifyEmailPage({ go, search, auth }: { go: (to: string) => void
   }, []);
   return <div className="wrap page-wrap narrow auth-page"><div className="form-card success-page">
     {state === "checking" ? <p>確認しています…</p> : state === "done"
-      ? <><div className="success-icon">✓</div><h2>メールアドレスを確認しました</h2><p>物件の掲載ができるようになりました。トークを始めるには、マイページから本人確認を行ってください。</p><div className="button-row"><button className="button button-dark" onClick={() => go("/mypage")}>マイページへ　→</button></div></>
+      ? <><div className="success-icon"><LuCheck className="icon" aria-hidden="true"/></div><h2>メールアドレスを確認しました</h2><p>物件の掲載ができるようになりました。トークを始めるには、マイページから本人確認を行ってください。</p><div className="button-row"><button className="button button-dark" onClick={() => go("/mypage")}>マイページへ</button></div></>
       : <><h2>確認できませんでした</h2><div className="error-box">{error}</div><div className="button-row"><button className="button button-outline" onClick={() => go("/mypage?tab=account")}>確認メールを再送する</button></div></>}
   </div></div>;
 }

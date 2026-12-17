@@ -1,4 +1,5 @@
 // マイページ＞アカウント：公式サイト・SNSリンクの設定（事業者アカウントだけ）。登録順がプロフィールでの並び順になる。
+import { LuChevronDown, LuChevronUp } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import definitions from "../../domain/profileLinks.json";
 import type { ProfileLink } from "../../domain/types";
@@ -62,8 +63,8 @@ export function ProfileLinksEditor({ isBusiness, toast }: { isBusiness: boolean;
         <LinkIcon platform={row.platform}/>
         <select aria-label={`${index + 1}件目のサービス`} value={row.platform} onChange={(e) => update(row.key, { platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
         <span className="link-editor-order">
-          <button type="button" aria-label="上へ" disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-          <button type="button" aria-label="下へ" disabled={index === rows.length - 1} onClick={() => move(index, 1)}>↓</button>
+          <button type="button" aria-label="上へ" disabled={index === 0} onClick={() => move(index, -1)}><LuChevronUp className="icon" aria-hidden="true"/></button>
+          <button type="button" aria-label="下へ" disabled={index === rows.length - 1} onClick={() => move(index, 1)}><LuChevronDown className="icon" aria-hidden="true"/></button>
         </span>
       </div>
       <input aria-label={`${index + 1}件目のURL`} inputMode="url" value={row.url} onChange={(e) => update(row.key, { url: e.target.value })} placeholder="https://"/>

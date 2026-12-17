@@ -1,3 +1,5 @@
+import { LuCalendarDays, LuCoins, LuGift, LuHeart, LuHouse, LuInfo, LuKeyRound, LuPawPrint, LuPlus, LuSearch, LuSquareParking, LuUsers, LuWallet } from "react-icons/lu";
+import type { IconType } from "react-icons";
 import { GROUP_TABS, isRent, listPrice, shortYen, placeOf } from "../domain/rent";
 import { AreaLinks } from "./AreaPage";
 import { CardVerifications } from "../components/Verification";
@@ -13,15 +15,15 @@ import { RentSummary } from "../components/RentSummary";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 
-const stories: { mark: string; label: string; query: Record<string, string> }[] = [
-  { mark: "賃", label: "賃貸", query: { group: "rent" } },
-  { mark: "共", label: "シェアハウス", query: { group: "share" } },
-  { mark: "短", label: "短期賃貸", query: { group: "short-term" } },
-  { mark: "P", label: "駐車場・倉庫", query: { group: "space" } },
-  { mark: "0", label: "0円物件", query: { group: "sale", maxPrice: "0" } },
-  { mark: "敷", label: "敷金・礼金0", query: { noDepositKey: "1" } },
-  { mark: "犬", label: "ペット相談可", query: { features: "pet-ok" } },
-  { mark: "3", label: "家賃3万円以下", query: { group: "rent", maxPrice: "30000" } },
+const stories: { mark: IconType; label: string; query: Record<string, string> }[] = [
+  { mark: LuKeyRound, label: "賃貸", query: { group: "rent" } },
+  { mark: LuUsers, label: "シェアハウス", query: { group: "share" } },
+  { mark: LuCalendarDays, label: "短期賃貸", query: { group: "short-term" } },
+  { mark: LuSquareParking, label: "駐車場・倉庫", query: { group: "space" } },
+  { mark: LuGift, label: "0円物件", query: { group: "sale", maxPrice: "0" } },
+  { mark: LuWallet, label: "敷金・礼金0", query: { noDepositKey: "1" } },
+  { mark: LuPawPrint, label: "ペット相談可", query: { features: "pet-ok" } },
+  { mark: LuCoins, label: "家賃3万円以下", query: { group: "rent", maxPrice: "30000" } },
 ];
 const PRICE_CHOICES: Record<string, number[]> = {
   "": [20000, 30000, 50000, 100000, 1000000, 3000000],
@@ -54,7 +56,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
 
   return <div className="wrap social-home">
     <div className="social-home-title"><div><h1>家・部屋・土地の掲示板</h1><p>全国・個人も業者も無料で投稿できます</p></div><Link go={go} to="/submit" className="button button-dark">＋ 無料で投稿</Link></div>
-    <form className="feed-search" onSubmit={search} role="search"><span aria-hidden="true">⌕</span><input aria-label="物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="駅名・市区町村・ペット可などで検索"/></form>
+    <form className="feed-search" onSubmit={search} role="search"><LuSearch className="icon" aria-hidden="true"/><input aria-label="物件を検索" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="駅名・市区町村・ペット可などで検索"/></form>
     <div className="quick-search" role="group" aria-label="かんたん検索">
       <select aria-label="種類" value={group} onChange={(e) => { setGroup(e.target.value); setMaxPrice(""); }}>{GROUP_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.id ? tab.label : "種類（すべて）"}</option>)}</select>
       <select aria-label="都道府県" value={prefecture} onChange={(e) => setPrefecture(e.target.value)}><option value="">全国</option>{PREFECTURES.map((name) => <option key={name}>{name}</option>)}</select>
@@ -64,26 +66,26 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
 
     <section className="feed-stories" aria-label="よく探される条件">
       {stories.map((story) => <button type="button" className="story-item" key={story.label} onClick={() => openStory(story)}>
-        <span className="story-ring"><span>{story.mark}</span></span><small>{story.label}</small>
+        <span className="story-ring"><span><story.mark className="icon" aria-hidden="true"/></span></span><small>{story.label}</small>
       </button>)}
-      <button type="button" className="story-item story-more" onClick={() => go("/listings")}><span className="story-ring"><span>＋</span></span><small>もっと見る</small></button>
+      <button type="button" className="story-item story-more" onClick={() => go("/listings")}><span className="story-ring"><span><LuPlus className="icon" aria-hidden="true"/></span></span><small>もっと見る</small></button>
     </section>
 
     {posts.length > 0 && <section className="home-board" aria-label="新着の投稿">
-      <div className="feed-section-head"><h2>新着の投稿</h2><button className="feed-sort" type="button" onClick={() => go("/listings?sort=newest")}>すべて見る　→</button></div>
+      <div className="feed-section-head"><h2>新着の投稿</h2><button className="feed-sort" type="button" onClick={() => go("/listings?sort=newest")}>すべて見る</button></div>
       <ul className="board-list">{posts.slice(0, 8).map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>
     </section>}
 
     <div className="feed-layout">
       <main className="feed-main">
-        <div className="feed-section-head"><h2>写真で見る</h2><button className="feed-sort" type="button" onClick={() => go("/discover")}>スワイプで見る　→</button></div>
-        <div className="sample-note"><span>ⓘ</span>掲載例は架空サンプル</div>
-        {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span>⌂</span><h2>まだ家がありません</h2><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
+        <div className="feed-section-head"><h2>写真で見る</h2><button className="feed-sort" type="button" onClick={() => go("/discover")}>スワイプで見る</button></div>
+        <div className="sample-note"><span><LuInfo className="icon" aria-hidden="true"/></span>掲載例は架空サンプル</div>
+        {posts.length ? <div className="feed-posts">{posts.map((property) => <FeedPost key={property.id} property={property} go={go} favorite={favorites.includes(property.id)} toggleFavorite={toggleFavorite}/>)}</div> : <div className="empty-state"><span><LuHouse className="icon" aria-hidden="true"/></span><h2>まだ家がありません</h2><Link go={go} to="/submit" className="button button-dark">最初の家を投稿する</Link></div>}
       </main>
       <aside className="feed-sidebar">
         <section className="feed-side-card feed-profile-card"><span className="feed-avatar">家</span><div><b>おうち掲示板</b><small>全国の家・部屋・土地の掲示板</small></div></section>
         <section className="feed-side-card"><div className="feed-stats"><div><b>{posts.length}</b><small>掲載</small></div><div><b>{posts.filter((item) => isRent(item.category)).length}</b><small>賃貸など</small></div><div><b>{favorites.length}</b><small>保存</small></div></div></section>
-        <section className="feed-side-card feed-post-cta"><h3>貸したい・売りたい・譲りたい方へ</h3><p className="muted small">個人も業者も投稿は無料。URLやCSVからまとめて載せることもできます。</p><Link go={go} to="/submit" className="text-link">無料で投稿する →</Link></section>
+        <section className="feed-side-card feed-post-cta"><h3>貸したい・売りたい・譲りたい方へ</h3><p className="muted small">個人も業者も投稿は無料。URLやCSVからまとめて載せることもできます。</p><Link go={go} to="/submit" className="text-link">無料で投稿する</Link></section>
       </aside>
 
     </div>
@@ -98,7 +100,7 @@ function FeedPost({ property, go, favorite, toggleFavorite }: { property: Proper
     <header className="feed-post-header"><span className="feed-post-avatar">家</span><div><b>{property.isSample ? "掲載例（サンプル）" : "掲載者"}</b><small>{placeOf(property, " · ")}{property.isSample ? " · サンプル" : ""}</small></div><button type="button" className="feed-post-menu" onClick={detail} aria-label="投稿の詳細を開く">•••</button></header>
     <div className="feed-photo" onClick={detail} role="button" tabIndex={0} aria-label={`${property.title}の詳細を見る`} onKeyDown={(event) => { if (event.key === "Enter") detail(); }}><Cover property={property} large/></div>
     <div className="feed-post-content">
-      <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}>{favorite ? "♥" : "♡"}</button><button type="button" className="feed-save" onClick={detail}>詳しく見る</button></div>
+      <div className="feed-post-actions"><button type="button" className={"feed-like" + (favorite ? " is-liked" : "")} onClick={() => toggleFavorite(property.id)} aria-label={favorite ? "気になるリストから外す" : "気になるリストに保存する"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button><button type="button" className="feed-save" onClick={detail}>詳しく見る</button></div>
       <PropertyStats views={property.views} likes={property.likes} className="feed-post-stats"/>
       <div className="feed-post-tags"><CategoryTag category={property.category}/>{property.isSample && <span className="tag tag-sample">掲載例</span>}{property.ownerContribution > 0 && <span className="contribution-chip">所有者負担あり</span>}</div>
       <p className="feed-post-price">{listPrice(property)}{property.ownerContribution > 0 && <small>　所有者の費用負担目安 {money(property.ownerContribution)}</small>}</p>
@@ -120,7 +122,7 @@ function FeedPost({ property, go, favorite, toggleFavorite }: { property: Proper
         </div>}
       </div>
       {property.condition && <p className="feed-post-description">{property.condition}</p>}
-      <button type="button" className="feed-open-detail" onClick={detail}>詳細と条件をみる　→</button>
+      <button type="button" className="feed-open-detail" onClick={detail}>詳細と条件をみる</button>
     </div>
   </article>;
 }

@@ -1,3 +1,4 @@
+import { LuBadgeCheck, LuExternalLink, LuHeart, LuMapPin } from "react-icons/lu";
 import { featureLabel, initialCost, isRent, kindOf, listPrice, moveInTotal, walkMinutesOf, placeOf } from "../domain/rent";
 import { useEffect, useState } from "react";
 import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
@@ -81,7 +82,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
     <div className="detail-head">
       <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{placeOf(property)}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={ownerBadges}/></div>
       <div className="detail-head-actions">
-        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ いいね済み" : "♡ いいね"}</button>
+        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/>{favorite ? "いいね済み" : "いいね"}</button>
       </div>
     </div>
     {property.isSample && <SampleNote/>}
@@ -94,7 +95,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる">×</button></div>}
         {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
           : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>}
-        {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる ↓</a>}
+        {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる</a>}
         {rent && <section className="detail-card rent-terms">
           <h2>賃貸の条件</h2>
           <div className="rent-total">
@@ -153,8 +154,8 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         <section className="detail-card">
           <h2>所在地と資料</h2>
           <div className="approx-location">
-            <div className="map-drawing"><div className="map-road road-a"></div><div className="map-road road-b"></div><div className="map-park">緑地</div><span className="map-pin">●</span><small>地図イメージ</small></div>
-            <div><b>所在地の表示について</b><p>詳細住所は安全・プライバシーのため掲載していません。地図は試作のイメージで正確な位置を示すものではありません。</p><a className="button button-outline button-small" href={mapLink(property.prefecture, property.municipality)} target="_blank" rel="noreferrer">地図アプリで開く（{property.municipality || property.prefecture}）↗</a></div>
+            <div className="map-drawing"><div className="map-road road-a"></div><div className="map-road road-b"></div><div className="map-park">緑地</div><span className="map-pin"><LuMapPin className="icon" aria-hidden="true"/></span><small>地図イメージ</small></div>
+            <div><b>所在地の表示について</b><p>詳細住所は安全・プライバシーのため掲載していません。地図は試作のイメージで正確な位置を示すものではありません。</p><a className="button button-outline button-small" href={mapLink(property.prefecture, property.municipality)} target="_blank" rel="noreferrer">地図アプリで開く（{property.municipality || property.prefecture}）<LuExternalLink className="icon" aria-hidden="true"/></a></div>
           </div>
           <div className="reference-docs">
             <b>参考資料として確認したいこと（お問い合わせ時にご相談ください）</b>
@@ -166,7 +167,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         <div className="report-row"><span>掲載情報に不備を見つけましたか？</span><button className="text-link" onClick={() => setReportOpen(!reportOpen)}>掲載内容を報告</button></div>
         {reportOpen && (reportSent ? <div className="success-box">{reportMessage ? `このブラウザーに保存しました。${reportMessage}` : "掲載報告を受け付け、運営画面に保存しました。"}</div> : <form className="detail-card report-form" onSubmit={submitReport}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>写真・文章の無断転載（権利侵害）</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
         <div className="detail-actions-row">
-          <button className="button button-outline" onClick={() => go("/listings")}>← 一覧へ戻る</button>
+          <button className="button button-outline" onClick={() => go("/listings")}>一覧へ戻る</button>
           <button className="button button-outline" onClick={print}>印刷する</button>
           <button className="button button-outline" onClick={share}>共有する</button>
         </div>
@@ -177,7 +178,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
             <span className="owner-card-body"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b><Badges badges={ownerBadges}/></span>
             <span className="owner-card-go">プロフィールを見る ›</span>
           </a>
-          {property.ownershipVerified && <p className="ownership-ok">✓ 所有者・売却権限の資料を運営者が確認済み</p>}
+          {property.ownershipVerified && <p className="ownership-ok"><LuBadgeCheck className="icon" aria-hidden="true"/> 所有者・売却権限の資料を運営者が確認済み</p>}
           <p className="muted small ownership-note">「本人確認済み」は掲載者本人であることの確認です。物件の所有者であることや、売る権限があることの確認ではありません。{property.ownershipVerified ? "" : "所有権・売却権限は、取引の前に登記事項証明書などで必ず確認してください。"}</p>
           {ownerOthers.length > 0 && <>
             <div className="owner-others-head"><h3>この掲載者のほかの物件</h3><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>

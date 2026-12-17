@@ -117,8 +117,8 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
         </div>
       </Section>}
       <div className="wizard-nav">
-        {step > 0 && <button className="button button-outline" onClick={() => { setError(""); setStep(step - 1); }}>← 戻る</button>}
-        <button className="button button-dark" onClick={next}>{step < 2 ? "次へ　→" : "内容確認へ　→"}</button>
+        {step > 0 && <button className="button button-outline" onClick={() => { setError(""); setStep(step - 1); }}>戻る</button>}
+        <button className="button button-dark" onClick={next}>{step < 2 ? "次へ" : "内容確認へ"}</button>
         <button className="button button-outline" onClick={onSaveDraft}>下書き保存</button>
       </div>
     </div>

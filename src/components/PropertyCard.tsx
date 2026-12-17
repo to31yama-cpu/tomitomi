@@ -1,3 +1,4 @@
+import { LuHeart } from "react-icons/lu";
 import { isRent, listPrice, placeOf } from "../domain/rent";
 import { problemTagsOf } from "../domain/conditionFields";
 import { showsVerification, withoutVerifiedTags } from "../domain/verification";
@@ -16,13 +17,13 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   const [popping, setPopping] = useState(false);
   return <article className="property-card"><div className="cover-button" onClick={() => go("/properties/" + property.id)} role="button" tabIndex={0} aria-label={property.title} onKeyDown={(event) => { if (event.key === "Enter") go("/properties/" + property.id); }}><Cover property={property}/>{(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}</div>
     <div className="property-body">
-      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}>{favorite ? "♥" : "♡"}</button></div></div>
+      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "お気に入りを解除" : "お気に入りに追加"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button></div></div>
       <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{placeOf(property)}</p><PropertyStats views={property.views} likes={property.likes} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
       <div className="fact-row"><span>{property.propertyType}</span>{specOf(property).map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}</div>
       <RentSummary property={property}/>
       {showsVerification(property) && !property.summaryOnly && <CardVerifications property={property}/>}
       <SpecialNoteBadges tags={showsVerification(property) ? withoutVerifiedTags(problemTagsOf(property)) : problemTagsOf(property)} limit={3} compact/>
-      <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る　→</Link></div>
+      <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る</Link></div>
     </div>
   </article>;
 }
@@ -61,7 +62,7 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       {showsVerification(property) && !property.summaryOnly && property.status !== "sold" && <CardVerifications property={property}/>}
     </div>
     <div className="board-side">
-      <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "いいねを外す" : "いいね"}>{favorite ? "♥" : "♡"}</button>
+      <button className={"favorite " + (favorite ? "is-favorite" : "")} onClick={() => toggleFavorite(property.id)} aria-pressed={favorite} aria-label={favorite ? "いいねを外す" : "いいね"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button>
       {date && !Number.isNaN(date.getTime()) && <time dateTime={posted}>{date.getMonth() + 1}/{date.getDate()}</time>}
     </div>
   </li>;

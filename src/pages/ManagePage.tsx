@@ -54,7 +54,7 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
         <Field label="掲載者用 編集コード" required><input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off"/></Field>
         {error && <div className="error-box">{error}</div>}
         {localProperty && <p className="muted">物件タイトル：{localProperty.title}</p>}
-        <button className="button button-dark" disabled={saving}>{saving ? "確認しています…" : "コードを確認する　→"}</button>
+        <button className="button button-dark" disabled={saving}>{saving ? "確認しています…" : "コードを確認する"}</button>
       </form>
       : <>
         {!property ? <div className="error-box">物件情報を読み込めませんでした。ページを再読み込みしてください。</div> : <>
@@ -69,7 +69,7 @@ export function ManagePage({ id, properties, updateProperty, onUploadImage, toas
               : <ul className="contact-request-list">{talks.map((talk) => <li key={talk.id} className="contact-request-item">
                   <div className="contact-request-head"><b>{talk.name}さん</b><span className={`contact-status is-${talk.status === "open" ? "approved" : "declined"}`}>{talk.status === "open" ? (talk.lastSender === "requester" ? "返信待ち" : "やり取り中") : "終了"}</span></div>
                   <p>メッセージ {talk.messageCount}件　·　最終 {new Date(talk.lastMessageAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-                  <div className="chat-toggle"><button className="button button-outline" onClick={() => setOpenTalk((current) => current === talk.id ? "" : talk.id)} aria-expanded={openTalk === talk.id}>{openTalk === talk.id ? "トークを閉じる" : "💬 トークを開く"}</button>{openTalk === talk.id && <ChatPanel talkId={talk.id} role="owner" code={code.toUpperCase()}/>}</div>
+                  <div className="chat-toggle"><button className="button button-outline" onClick={() => setOpenTalk((current) => current === talk.id ? "" : talk.id)} aria-expanded={openTalk === talk.id}>{openTalk === talk.id ? "トークを閉じる" : "トークを開く"}</button>{openTalk === talk.id && <ChatPanel talkId={talk.id} role="owner" code={code.toUpperCase()}/>}</div>
                 </li>)}</ul>}
           </section>
           <ListingFieldsEdit key={property.id + "-edit"} initial={property} saving={saving} onSave={(data) => void save(data)} onUploadImage={onUploadImage}/>

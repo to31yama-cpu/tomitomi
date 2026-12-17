@@ -1,3 +1,4 @@
+import { LuExternalLink } from "react-icons/lu";
 export function MunicipalityMapEntry({ prefecture, municipality, options, onSelect }: { prefecture: string; municipality: string; options: string[]; onSelect: (municipality: string) => void }) {
   const area = [prefecture, municipality].filter(Boolean).join(" ") || "日本";
   const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(area);
@@ -13,7 +14,7 @@ export function MunicipalityMapEntry({ prefecture, municipality, options, onSele
         <option value="">{options.length ? "市町村を選択（すべて）" : "都道府県を選ぶと市町村を選べます"}</option>
         {options.map((m) => <option key={m} value={m}>{m}</option>)}
       </select>
-      <a className="button button-outline button-small" href={mapUrl} target="_blank" rel="noreferrer">{area}の地図を開く ↗<span className="sr-only">（外部サイト・新しいタブ）</span></a>
+      <a className="button button-outline button-small" href={mapUrl} target="_blank" rel="noreferrer">{area}の地図を開く<LuExternalLink className="icon" aria-hidden="true"/><span className="sr-only">（外部サイト・新しいタブ）</span></a>
     </div>
     <small className="municipality-map-note">外部地図サービスで市町村の範囲を表示するリンクです。正確な住所・物件の位置（ピン）・測量地図ではありません。物件の所在地は公開していません。</small>
   </section>;

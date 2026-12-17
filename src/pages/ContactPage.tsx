@@ -1,3 +1,4 @@
+import { LuCheck } from "react-icons/lu";
 import { useState } from "react";
 import type { Inquiry } from "../domain/types";
 import { Breadcrumbs, Field, LegalNotice, PageIntro } from "../components/ui";
@@ -20,7 +21,7 @@ export function ContactPage({ onSubmit }: { onSubmit: (value: Omit<Inquiry, "id"
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs items={[{ label: "ホーム", to: "/" }, { label: "お問い合わせ" }]} />
     <PageIntro kicker="CONTACT" title="お問い合わせ" text="サービスに関するお問い合わせを試作サーバーに保存します。運営画面で確認します。"/>
-    {sent ? <div className="form-card success-page"><div className="success-icon">✓</div><h2>{storedOnServer ? "お問い合わせを受け付けました" : "このブラウザーに保存しました"}</h2><p>{storedOnServer ? "運営画面に保存しました。メール通知や個別返信は行われません。" : `サーバーには届いていません。${error}`}</p></div> : <form className="form-card" onSubmit={submit}>
+    {sent ? <div className="form-card success-page"><div className="success-icon"><LuCheck className="icon" aria-hidden="true"/></div><h2>{storedOnServer ? "お問い合わせを受け付けました" : "このブラウザーに保存しました"}</h2><p>{storedOnServer ? "運営画面に保存しました。メール通知や個別返信は行われません。" : `サーバーには届いていません。${error}`}</p></div> : <form className="form-card" onSubmit={submit}>
       {error && <div className="error-box" role="alert">{error}</div>}
       <div className="form-grid">
         <Field label="お名前" required><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })}/></Field>
@@ -29,7 +30,7 @@ export function ContactPage({ onSubmit }: { onSubmit: (value: Omit<Inquiry, "id"
         <div className="span-two"><Field label="お問い合わせ内容" required><textarea required rows={5} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })}/></Field></div>
         <div className="span-two"><label className="consent"><input type="checkbox" required checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })}/><span>入力内容と連絡先が試作サーバーに保存され、管理画面で確認されることに同意します。</span></label></div>
       </div>
-      <LegalNotice small/><button className="button button-dark" disabled={sending}>{sending ? "送信しています…" : "お問い合わせを送信する　→"}</button>
+      <LegalNotice small/><button className="button button-dark" disabled={sending}>{sending ? "送信しています…" : "お問い合わせを送信する"}</button>
       <p className="tiny muted">メール通知や外部サービスへの送信はありません。サーバーに接続できない場合は、このブラウザー内だけに保存されます。</p>
     </form>}
   </div>;

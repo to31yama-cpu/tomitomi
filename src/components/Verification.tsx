@@ -1,15 +1,22 @@
 // 確認状況のバッジ・物件ページの一覧・入力欄。色だけに頼らず、必ず記号と文字でも状態を出す。
+import { LuCheck, LuCircleAlert, LuCircleHelp, LuSearch, LuTriangle, LuX } from "react-icons/lu";
 import { Field } from "./ui";
 import { legacyAnswer, quickChecks, SELF_ONLY_KEYS, SOURCE_LABEL, statusesFor, statusText, VERIFY_ITEMS, cardVerifications, verificationOf, verifyItemsFor, type VerifyEntry, type VerifyKey, type VerifySource, type VerifyStatus } from "../domain/verification";
 
 const CONFIRMED: VerifyStatus[] = ["ok", "conditional", "ng"];
+
+/** 状態のアイコン（Lucide）。色だけに頼らず形でも見分けられるようにする。 */
+export function StatusIcon({ itemKey, status }: { itemKey: string; status: VerifyStatus }) {
+  const Icon = status === "ok" ? LuCheck : status === "conditional" ? LuTriangle : status === "ng" ? (itemKey === "rebuild" ? LuX : LuCircleAlert) : status === "investigating" ? LuSearch : LuCircleHelp;
+  return <Icon className="icon" aria-hidden="true"/>;
+}
 import type { Property } from "../domain/types";
 
 export function VerifyBadge({ itemKey, label, status, source, compact = false }: { itemKey: string; label: string; status: VerifyStatus; source?: VerifySource; compact?: boolean }) {
   const info = statusText(itemKey, status);
   const expert = source === "expert" && CONFIRMED.includes(status);
   return <span className={"vbadge is-" + status + (compact ? " is-compact" : "")} title={`${label}：${info.label}${expert ? "（確認済み）" : CONFIRMED.includes(status) ? "（掲載者申告）" : ""}`}>
-    <i aria-hidden="true">{info.icon}</i>{label}<b>{compact ? info.short : info.label}</b>{expert && <em>確認済</em>}
+    <i aria-hidden="true"><StatusIcon itemKey={itemKey} status={status}/></i>{label}<b>{compact ? info.short : info.label}</b>{expert && <em>確認済</em>}
   </span>;
 }
 
@@ -53,7 +60,7 @@ export function VerificationFields({ values, onChange, propertyType }: { values:
       const entry = values[item.key] || { status: "unconfirmed" as VerifyStatus };
       return <div key={item.key} id={`verify-${item.key}`} className="verify-field">
         <div className="verify-field-head"><b>{item.label}</b>
-          <div className="choice-chips" role="radiogroup" aria-label={`${item.label}の確認状況`}>{statusesFor(item.key).map((status) => <button type="button" key={status} role="radio" aria-checked={entry.status === status} className={"choice-chip vchip is-" + status + (entry.status === status ? " is-on" : "")} onClick={() => set(item.key, { status })}>{statusText(item.key, status).icon} {status === "unconfirmed" ? "未確認・わからない" : statusText(item.key, status).label}</button>)}</div>
+          <div className="choice-chips" role="radiogroup" aria-label={`${item.label}の確認状況`}>{statusesFor(item.key).map((status) => <button type="button" key={status} role="radio" aria-checked={entry.status === status} className={"choice-chip vchip is-" + status + (entry.status === status ? " is-on" : "")} onClick={() => set(item.key, { status })}><StatusIcon itemKey={item.key} status={status}/> {status === "unconfirmed" ? "未確認・わからない" : statusText(item.key, status).label}</button>)}</div>
         </div>
         {item.detail
           ? <div className="form-grid verify-detail-grid">
@@ -72,7 +79,7 @@ export function VerificationFields({ values, onChange, propertyType }: { values:
 export function QuickChecks({ property }: { property: Property }) {
   const checks = quickChecks(property);
   return <ul className="quick-checks" aria-label="確認状況">{checks.map((check) => <li key={check.key} className={"is-" + check.status}>
-    <span className="quick-dot" aria-hidden="true">{statusText(check.key === "water-sewer" ? "water" : check.key, check.status).icon}</span>
+    <span className="quick-dot" aria-hidden="true"><StatusIcon itemKey={check.key} status={check.status}/></span>
     <span className="quick-label">{check.label}</span><b>{check.text}</b>{check.expert && CONFIRMED.includes(check.status) && <em>確認済</em>}
   </li>)}</ul>;
 }

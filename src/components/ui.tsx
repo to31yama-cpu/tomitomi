@@ -1,3 +1,4 @@
+import { LuEye, LuHeart, LuInfo } from "react-icons/lu";
 import { isUnknownValue } from "../domain/unknown";
 import type { MouseEvent, ReactNode } from "react";
 import { CAT, LEGAL, SAMPLE_TEXT, STATUS_LABELS } from "../domain/constants";
@@ -28,7 +29,7 @@ export function Breadcrumbs({ items, go }: { items: BreadcrumbItem[]; go?: (to: 
 }
 
 export function LegalNotice({ small = false }: { small?: boolean }) { return <div className={"legal-note" + (small ? " legal-note-small" : "")}><strong>取引に関するご注意</strong><span>{LEGAL}</span></div>; }
-export function SampleNote() { return <div className="sample-note"><span>ⓘ</span>{SAMPLE_TEXT}</div>; }
+export function SampleNote() { return <div className="sample-note"><span><LuInfo className="icon" aria-hidden="true"/></span>{SAMPLE_TEXT}</div>; }
 export function CategoryTag({ category }: { category: Category }) { return <span className={"tag tag-" + category}>{CAT[category]}</span>; }
 /** 英字の大文字だけの見出しラベル（「MY PAGE」など）は飾りなので出さない。日本語の補足ラベルだけ表示する。 */
 const showKicker = (kicker: string) => Boolean(kicker) && !/^[A-Z0-9 &]+$/.test(kicker);
@@ -40,7 +41,7 @@ export function AvailabilityBadge({ availability }: { availability?: Availabilit
 export function FormSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) { return <section className="form-section"><div className="form-section-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{children}</section>; }
 /** 閲覧数といいね数。 */
 export function PropertyStats({ views, likes, className = "" }: { views?: number; likes?: number; className?: string }) {
-  return <span className={"property-stats " + className}><span aria-label={`閲覧数 ${views ?? 0}`}><i aria-hidden="true">👁</i>{views ?? 0}</span><span aria-label={`いいね ${likes ?? 0}`}><i aria-hidden="true">♥</i>{likes ?? 0}</span></span>;
+  return <span className={"property-stats " + className}><span aria-label={`閲覧数 ${views ?? 0}`}><LuEye className="icon" aria-hidden="true"/>{views ?? 0}</span><span aria-label={`いいね ${likes ?? 0}`}><LuHeart className="icon" aria-hidden="true"/>{likes ?? 0}</span></span>;
 }
 export function Info({ label, value }: { label: string; value: string }) {
   if (isUnknownValue(value)) return <div className="info-item is-unknown"><small>{label}</small><b><span className="unknown-value" title="掲載者も把握していない項目です。トークで相談・確認できます。">わからない</span></b><em>掲載者も未確認。トークで相談できます</em></div>;

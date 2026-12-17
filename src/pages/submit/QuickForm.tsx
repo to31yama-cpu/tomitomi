@@ -29,6 +29,6 @@ export function QuickForm({ draft, update, onUploadImage, onNext }: DraftProps &
         <div className="span-two"><Field label="写真（任意）" hint="なくても掲載できます。"><span/></Field><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage} labels={draft.imageLabels} onLabelsChange={(imageLabels) => update({ imageLabels })} hasBuilding={!["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(draft.propertyType)}/></div>
       </div>
     </Section>
-    <div className="wizard-nav"><button className="button button-dark" onClick={next}>内容確認へ　→</button></div>
+    <div className="wizard-nav"><button className="button button-dark" onClick={next}>内容確認へ</button></div>
   </div>;
 }

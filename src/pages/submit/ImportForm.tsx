@@ -1,3 +1,4 @@
+import { LuClipboardPaste, LuLink } from "react-icons/lu";
 import { useState } from "react";
 import { ImageUploadField, MAX_PHOTOS } from "../../components/ImageUploadField";
 import { ApiRequestError, importImages, importPage, type ImportedPage } from "../../lib/api";
@@ -97,8 +98,8 @@ export function ImportForm({ draft, update, onUploadImage, onNext }: DraftProps 
       <span>取り込む物件情報と写真は、自分（自社）が作成・撮影したもの、または権利者から転載の許諾を得たものです。他人の掲載や写真は取り込みません。</span></label>
 
     <div className="method-tabs import-tabs" role="tablist" aria-label="取り込み方法">
-      <button type="button" role="tab" aria-selected={tab === "url"} className={tab === "url" ? "is-current" : ""} onClick={() => setTab("url")}>🔗 URLから</button>
-      <button type="button" role="tab" aria-selected={tab === "paste"} className={tab === "paste" ? "is-current" : ""} onClick={() => setTab("paste")}>📋 文章を貼り付け</button>
+      <button type="button" role="tab" aria-selected={tab === "url"} className={tab === "url" ? "is-current" : ""} onClick={() => setTab("url")}><LuLink className="icon" aria-hidden="true"/>URLから</button>
+      <button type="button" role="tab" aria-selected={tab === "paste"} className={tab === "paste" ? "is-current" : ""} onClick={() => setTab("paste")}><LuClipboardPaste className="icon" aria-hidden="true"/>文章を貼り付け</button>
     </div>
 
     {tab === "url" ? <div className="import-step">
@@ -144,7 +145,7 @@ export function ImportForm({ draft, update, onUploadImage, onNext }: DraftProps 
 
     <div className="wizard-nav">
       <button type="button" className="button button-outline" onClick={() => update({ entryMethod: "form" })}>通常入力で細かく直す</button>
-      <button type="button" className="button button-dark" disabled={!applied && !draft.municipality} onClick={onNext}>内容確認へ　→</button>
+      <button type="button" className="button button-dark" disabled={!applied && !draft.municipality} onClick={onNext}>内容確認へ</button>
     </div>
   </div>;
 }

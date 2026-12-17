@@ -143,7 +143,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <div className="span-two"><Field label="告知事項"><textarea rows={2} value={form.disclosure} onChange={(e) => setForm({ ...form, disclosure: e.target.value })}/></Field></div>
       <div className="span-two"><Field label="写真URL（任意、1行に1つ）"><textarea rows={3} value={form.images.filter((src) => src.startsWith("https://")).join("\n")} onChange={(e) => setForm({ ...form, images: [...form.images.filter((src) => src.startsWith("/api/uploads/")), ...e.target.value.split("\n")] })} placeholder="https://example.com/photo.jpg"/></Field><ImageUploadField images={form.images} onChange={(images) => setForm({ ...form, images })} onUpload={onUploadImage} disabled={saving}/></div>
     </div>
-    <button className="button button-dark" disabled={saving} onClick={save}>{saving ? "保存しています…" : "変更を保存する　→"}</button>
+    <button className="button button-dark" disabled={saving} onClick={save}>{saving ? "保存しています…" : "変更を保存する"}</button>
     <p className="tiny muted">変更後は運営者の確認待ちになり、確認後に公開へ戻せます。</p>
   </div>;
 }

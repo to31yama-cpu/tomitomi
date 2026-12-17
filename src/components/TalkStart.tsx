@@ -63,7 +63,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
         : <form onSubmit={startDemo}><p className="tiny muted">架空サンプル物件のため、ログインなしでトークの流れを試せます（実際の物件では会員登録と本人確認が必要です）。</p>
           <InquiryTemplates rent={isRent(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
           <Field label="最初のメッセージ"><textarea rows={3} maxLength={1000} value={message} placeholder="例：見学できますか？" onChange={(e) => setMessage(e.target.value)}/></Field>
-          <button className="button button-dark button-full" disabled={!message.trim()}>デモのトークを始める　→</button></form>}
+          <button className="button button-dark button-full" disabled={!message.trim()}>デモのトークを始める</button></form>}
     </>;
   }
 
@@ -102,7 +102,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
       <label className="consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}/><span>18歳以上です。トークの内容は当事者間のやり取りで、運営者は仲介しません。お金の振込や契約は、権利関係と相手を確認してから慎重に進めます。</span></label>
       {needIdentity && <LoginRequired auth={auth} go={go} next={`/properties/${encodeURIComponent(property.id)}`} need="identity" purpose="最初のメッセージの送信"/>}
       {needIdentity && <p className="tiny muted">書いたメッセージは下書きとしてこのブラウザーに残ります。本人確認が終わったら、このページから送信できます。</p>}
-      <button className="button button-dark button-full" disabled={busy}>{busy ? "送信しています…" : "メッセージを送る　→"}</button>
+      <button className="button button-dark button-full" disabled={busy}>{busy ? "送信しています…" : "メッセージを送る"}</button>
     </form>
   </>;
 }

@@ -1,4 +1,5 @@
 // 掲載者の公開プロフィール（/users/:id）：プロフィールと、その人が掲載している物件の一覧。
+import { LuExternalLink } from "react-icons/lu";
 import { useEffect, useMemo, useState } from "react";
 import { Badges } from "../components/LoginRequired";
 import { PropertyRow } from "../components/PropertyCard";
@@ -113,7 +114,7 @@ export function ProfilePage({ id, go, properties, favorites, toggleFavorite }: {
       : <>
         <p className="muted small">全{rows.length}件中 {(currentPage - 1) * PAGE_SIZE + 1}〜{Math.min(currentPage * PAGE_SIZE, rows.length)}件</p>
         <ul className="board-list">{pageRows.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={toggleFavorite}/>)}</ul>
-        {totalPages > 1 && <nav className="pagination" aria-label="この掲載者の物件のページ"><span>{currentPage} / {totalPages}ページ</span><button className="button button-outline" disabled={currentPage <= 1} onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}>← 前へ</button><button className="button button-outline" disabled={currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}>次へ →</button></nav>}
+        {totalPages > 1 && <nav className="pagination" aria-label="この掲載者の物件のページ"><span>{currentPage} / {totalPages}ページ</span><button className="button button-outline" disabled={currentPage <= 1} onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}>前へ</button><button className="button button-outline" disabled={currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}>次へ</button></nav>}
       </>}
   </div>;
 }
@@ -130,7 +131,7 @@ function ProfileLinks({ profileId, links, sample }: { profileId: string; links: 
   return <div className="profile-links">
     <h2>公式サイト・SNS</h2>
     <ul>{links.map((link) => <li key={link.id}>
-      <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc"><LinkIcon platform={link.platform}/><span><b>{link.displayName || label(link.platform)}</b><small>{label(link.platform)} ・ {host(link.url)}</small></span><i aria-hidden="true">↗</i></a>
+      <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc"><LinkIcon platform={link.platform}/><span><b>{link.displayName || label(link.platform)}</b><small>{label(link.platform)} ・ {host(link.url)}</small></span><LuExternalLink className="icon" aria-hidden="true"/></a>
       <button type="button" className="profile-link-report" disabled={reported.includes(link.id)} onClick={() => void report(link)}>{reported.includes(link.id) ? "通報しました" : "通報"}</button>
     </li>)}</ul>
     <small className="muted">外部サイトの内容は、おうち掲示板では確認していません。</small>
