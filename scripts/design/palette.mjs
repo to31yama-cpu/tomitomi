@@ -12,6 +12,8 @@ export const SEEDS = {
   neutral: "#8a7d6f", // 温かみのある灰色（紙・墨）
   ok: "#3f8a4c", ng: "#c2462a", warn: "#b8860b", info: "#3b6db3", cond: "#d9730d",
 };
+/** ロゴの色（ロゴ仕様書の指定どおり。計算で変えない） */
+export const BRAND = { mark: "#0B6B43", spark: "#FF8A00" };
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 const LIGHTNESS = { 50: 97, 100: 93, 200: 86, 300: 76, 400: 65, 500: 55, 600: 46, 700: 38, 800: 30, 900: 22, 950: 15 };
 
@@ -67,6 +69,9 @@ function theme(mode) {
   t["inverse-bg"] = dark ? hcl(hcl(R.primary[900]).h, hcl(R.primary[900]).c * 0.6, 17).formatHex() : R.primary[900];
   t["inverse-text"] = R.neutral[50];
   t["inverse-text-muted"] = pick(R.neutral, t["inverse-bg"], 4.5, 300, "lighter").color;
+  // ロゴ：明るいテーマは仕様の深緑そのもの。暗いテーマの文字（ロゴ名）は、同じ色相で背景に 4.5:1 以上の明るさ
+  t["brand"] = dark ? pick(ramp(BRAND.mark), t.bg, 4.5, 300, "lighter").color : BRAND.mark;
+  t["brand-spark"] = BRAND.spark;
   for (const fam of ["primary", "accent", "ok", "ng", "warn", "info", "cond"]) {
     const r = R[fam];
     // ボタンなどの塗り：白い文字が 4.5:1 以上になる段階
@@ -88,7 +93,7 @@ const light = theme("light"); const dark = theme("dark");
 
 // コントラストの確認（文字と背景の組み合わせ）
 const PAIRS = [
-  ["inverse-text", "inverse-bg"], ["inverse-text-muted", "inverse-bg"], ["text", "bg"], ["text", "surface"], ["text", "surface-2"], ["text-muted", "surface"], ["text-muted", "bg"], ["text-muted", "surface-3"], ["text-subtle", "surface"], ["text-subtle", "surface-3"],
+  ["brand", "bg"], ["brand", "surface"], ["inverse-text", "inverse-bg"], ["inverse-text-muted", "inverse-bg"], ["text", "bg"], ["text", "surface"], ["text", "surface-2"], ["text-muted", "surface"], ["text-muted", "bg"], ["text-muted", "surface-3"], ["text-subtle", "surface"], ["text-subtle", "surface-3"],
   ...["primary", "accent", "ok", "ng", "warn", "info", "cond"].flatMap((f) => [[`on-${f}`, `${f}-solid`], [`${f}-text`, `${f}-soft`], [`${f}-text`, "bg"], [`${f}-text`, "surface"]]),
 ];
 const report = []; let failed = 0;

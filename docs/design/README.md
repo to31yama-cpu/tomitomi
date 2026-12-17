@@ -13,6 +13,7 @@
 | コントラスト表 | `docs/design/contrast-report.md` | 自動生成 |
 | tweakcn 用の書き出し | `docs/design/tweakcn-theme.css` | `node scripts/design/export-tweakcn.mjs` |
 | 参考サイトの抽出 | `scripts/design/extract-site.mjs` | 自分のPCで実行（Playwright が必要） |
+| ロゴ | `public/logo/`・`docs/design/logo/` | `node scripts/design/logo.mjs`。色や形を画面ごとに変えない |
 | 画面のコントラスト検査 | `scripts/design/contrast-audit.mjs` | サイトを起動してから `node scripts/design/contrast-audit.mjs <port>` |
 
 ## 2. 色

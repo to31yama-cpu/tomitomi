@@ -4,6 +4,8 @@ WCAG 2.1 AA：通常の文字は 4.5:1 以上。
 
 | テーマ | 文字 | 背景 | 比 | 判定 |
 |---|---|---|---:|---|
+| light | --c-brand | --c-bg | 6.18 | AA 合格 |
+| light | --c-brand | --c-surface | 6.38 | AA 合格 |
 | light | --c-inverse-text | --c-inverse-bg | 11.43 | AA 合格 |
 | light | --c-inverse-text-muted | --c-inverse-bg | 6.44 | AA 合格 |
 | light | --c-text | --c-bg | 11.59 | AA 合格 |
@@ -42,6 +44,8 @@ WCAG 2.1 AA：通常の文字は 4.5:1 以上。
 | light | --c-cond-text | --c-cond-soft | 6.53 | AA 合格 |
 | light | --c-cond-text | --c-bg | 6.64 | AA 合格 |
 | light | --c-cond-text | --c-surface | 6.86 | AA 合格 |
+| dark | --c-brand | --c-bg | 9.33 | AA 合格 |
+| dark | --c-brand | --c-surface | 8.96 | AA 合格 |
 | dark | --c-inverse-text | --c-inverse-bg | 13.35 | AA 合格 |
 | dark | --c-inverse-text-muted | --c-inverse-bg | 7.53 | AA 合格 |
 | dark | --c-text | --c-bg | 16.54 | AA 合格 |

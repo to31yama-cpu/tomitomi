@@ -105,6 +105,8 @@
   --c-inverse-bg: #233a26;
   --c-inverse-text: #f8f6f4;
   --c-inverse-text-muted: #c3bab1;
+  --c-brand: #0B6B43;
+  --c-brand-spark: #FF8A00;
   --c-primary-solid: #547557;
   --c-primary-solid-hover: #426145;
   --c-on-primary: #ffffff;
@@ -172,6 +174,8 @@
     --c-inverse-bg: #202d21;
     --c-inverse-text: #f8f6f4;
     --c-inverse-text-muted: #c3bab1;
+    --c-brand: #81cba1;
+    --c-brand-spark: #FF8A00;
     --c-primary-solid: #547557;
     --c-primary-solid-hover: #426145;
     --c-on-primary: #ffffff;

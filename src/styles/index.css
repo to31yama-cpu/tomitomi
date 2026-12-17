@@ -2,6 +2,8 @@
   スタイルの入口。番号順に読み込まれ、後のファイルほど優先されます（第2案は既存スタイルを上書きする作りのため、順番を変えないでください）。
 */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap');
+/* ロゴの文字（おうち掲示板）だけに使う丸ゴシック。使う6文字だけを読み込む */
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E3%81%8A%E3%81%86%E3%81%A1%E6%8E%B2%E7%A4%BA%E6%9D%BF&display=swap');
 
 @import "./00-palette.css";
 @import "./00-tokens.css";
@@ -26,3 +28,4 @@
 @import "./19-my-listings.css";
 @import "./20-design-system.css";
 @import "./21-pc-simplify.css";
+@import "./22-logo.css";

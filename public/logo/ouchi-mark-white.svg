@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="17 18 363 394" role="img" aria-label="おうち掲示板">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="268" y="123" width="38" height="82" rx="3" fill="#FFFFFF" stroke="none"/>
+    <path d="M67.5 240 V371.5 A26 26 0 0 0 93.5 397.5 H295 A26 26 0 0 0 321 371.5 V240" stroke-width="29"/>
+    <path d="M40 250 L192 117 L344 250" stroke-width="44"/>
+    <path d="M173 273 H270 M173 329 H270" stroke-width="24"/>
+  </g>
+  <g fill="#FFFFFF"><circle cx="128" cy="271" r="18"/><circle cx="128" cy="329" r="18"/></g>
+  <path d="M290 38 L274 80 M340 63 L310 96 M370 110 L333 124" fill="none" stroke="#FF8A00" stroke-width="20" stroke-linecap="round"/>
+</svg>
