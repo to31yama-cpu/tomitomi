@@ -20,7 +20,7 @@ export function PosterChooser({ selected, onPick }: { selected: PosterType | "";
   return <section className="form-card">
     <div className="form-section-head"><h2>どなたが掲載しますか？</h2><p>あとから変更できます。</p></div>
     <ChoiceGrid label="掲載者の種類" selected={selected} onPick={(value) => onPick(value as PosterType)} choices={[
-      { value: "general", icon: LuUserRound, title: "一般の方", text: "空き家の所有者・相続人の方、所有者から頼まれて掲載する方" },
+      { value: "general", icon: LuUserRound, title: "一般の方", text: "家・土地の所有者・相続人の方、所有者から頼まれて掲載する方" },
       { value: "company", icon: LuBuilding2, title: "不動産会社", text: "宅建業者・不動産管理会社など。物件情報をまとめて掲載したい方" },
     ]}/>
   </section>;

@@ -154,7 +154,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
         <Field label="投稿日"><select value={f.postedWithin} onChange={(e) => put("postedWithin", e.target.value)}><option value="">指定しない</option><option value="1">今日・昨日</option><option value="7">7日以内</option><option value="30">30日以内</option></select></Field>
         <Field label="問い合わせ受付状況"><select value={f.availability} onChange={(e) => put("availability", e.target.value)}>{AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
         {saleish && <fieldset className="akiya-filters">
-          <legend>空き家の条件で探す</legend>
+          <legend>{SALE_ONLY_MODE ? "家・土地の条件で探す" : "空き家の条件で探す"}</legend>
           <div className="akiya-chips">{AKIYA_CHIPS.map((chip) => { const on = chipOn(chip); return <button type="button" key={chip.label} className={"choice-chip" + (on ? " is-on" : "")} aria-pressed={on} onClick={() => toggleChip(chip)}>{chip.label}</button>; })}</div>
           <div className="akiya-checks">
             <label className="filter-check"><input type="checkbox" checked={f.noLeak === "1"} onChange={(e) => put("noLeak", e.target.checked ? "1" : "")}/>雨漏りなし</label>
@@ -172,7 +172,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
           <SpecialNoteTagPicker legend="問題点・特徴タグ（すべて含む物件）" value={tagList(f.tags)} onChange={(tags) => put("tags", tags.join(","))} hint={false}/>
         </details>}
         <button className="button button-dark button-full filter-apply" onClick={() => { setFiltersOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{filtered.length}件を見る</button>
-        <div className="filter-legal">物件情報は投稿者の申告です。家賃・価格以外に、保証会社・火災保険・税金・登記などの費用がかかる場合があります。</div>
+        <div className="filter-legal">{SALE_ONLY_MODE ? "物件情報は投稿者の申告です。価格のほかに、登記・税金・仲介手数料・修繕などの費用がかかる場合があります。" : "物件情報は投稿者の申告です。家賃・価格以外に、保証会社・火災保険・税金・登記などの費用がかかる場合があります。"}</div>
       </aside>
       <div className="results">
         {arrival && <div className="arrival-note" role="status"><span>「{arrival.name}」に、前回から <b>新着{arrival.count}件</b></span>{f.sort !== "newest" && <button type="button" className="text-link" onClick={() => put("sort", "newest")}>新しい順にする</button>}<button type="button" className="icon-button" aria-label="閉じる" title="閉じる" onClick={() => setArrival(null)}><LuX className="icon" aria-hidden="true"/></button></div>}
@@ -198,7 +198,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
               : <p>まだ掲載がありません。条件を保存しておくと、マイページで新しい掲載を確かめられます。</p>}
             <div className="button-row"><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をすべてリセット</button><SaveSearchButton className="is-inline" query={searchQuery() || "?"} searches={savedSearches} setSearches={setSavedSearches} toast={toast}/></div>
           </div>}
-        {filtered.length > 0 && <div className="results-legal">表示している金額は投稿者の申告です。初期費用は敷金・礼金・その他の合計で、保証会社・火災保険・仲介手数料などが別にかかることがあります。契約前に必ず確認してください。</div>}
+        {filtered.length > 0 && <div className="results-legal">{SALE_ONLY_MODE ? "表示している金額は投稿者の申告です。価格のほかに、登記・税金・仲介手数料などの費用がかかることがあります。取引の前に必ず確認してください。" : "表示している金額は投稿者の申告です。初期費用は敷金・礼金・その他の合計で、保証会社・火災保険・仲介手数料などが別にかかることがあります。契約前に必ず確認してください。"}</div>}
       </div>
     </div>
   </div>;

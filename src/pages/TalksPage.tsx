@@ -111,7 +111,7 @@ export function TalksPage({ go, auth, search, properties, savedTalks, setSavedTa
   const [safetySeen, setSafetySeen] = useState(() => { try { return localStorage.getItem("ib-safety-seen") === "1"; } catch { return true; } });
   return <div className={"wrap page-wrap talks-page" + (chatOpen ? " has-chat" : "")}>
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "トーク" }]} />
-    <div className="talks-page-head"><div><h1>トーク</h1><p>問い合わせから交渉まで、ここでやり取りできます。連絡先はお互いに表示されません。新着はメールでもお知らせします。</p></div><div className="talks-page-tools">{auth.user && <BrowserNotificationToggle/>}<SafetyButton onOpen={() => setSafetyOpen(true)} dot={!safetySeen}/></div></div>
+    <div className="talks-page-head"><div><h1>トーク</h1><p>問い合わせから交渉まで、ここでやり取りできます。連絡先はお互いに表示されません。新着はマイページの「通知」でお知らせします。</p></div><div className="talks-page-tools">{auth.user && <BrowserNotificationToggle/>}<SafetyButton onOpen={() => setSafetyOpen(true)} dot={!safetySeen}/></div></div>
     <SafetyDialog open={safetyOpen} onClose={() => { setSafetyOpen(false); setSafetySeen(true); try { localStorage.setItem("ib-safety-seen", "1"); } catch { /* 保存できなくても困らない */ } }} go={go}/>
     {!auth.ready ? <p className="muted">読み込んでいます…</p> : auth.user ? <Messenger go={go} auth={auth} search={search}/> : <LoginRequired auth={auth} go={go} next="/talks" purpose="トーク"/>}
     {savedTalks.length > 0 && <section className="legacy-talks">

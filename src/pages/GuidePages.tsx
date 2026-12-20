@@ -7,8 +7,8 @@ export function GuidePage({ go, owners }: { go: (to: string) => void; owners: bo
     ? [["01", "物件情報を登録", "所在地は市町村まで、建物状態や希望条件を入力します。段階式フォームで、途中まで入力して下書き保存もできます。"], ["02", "運営者が内容を確認", "権利関係や必要資料を整理してください。試作では確認書類の提出は受け付けません。"], ["03", "確認後に掲載", "内容確認後に公開する想定です。問い合わせ先は一般公開しません。"]]
     : [["01", "エリア・条件を検索", "都道府県、物件種別、価格、土地面積などから探します。並び替えや条件保存もできます。"], ["02", "詳細と費用を確認", "掲載内容を読み、現地・権利・法令・修繕費を自分で確認します。気になる物件は「気になる」で残せます。"], ["03", "掲載者とトーク", "物件ページから掲載者にメッセージを送り、サイト内のトークでやり取りします。契約条件や手続きは当事者が専門家へ確認します。"]];
   return <div className="wrap page-wrap narrow">
-    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: owners ? "譲りたい方へ" : "探している方へ" }]} />
-    <PageIntro kicker="" title={owners ? "物件を譲りたい方へ" : "空き家を探している方へ"} text={owners ? "使っていない空き家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・有償譲渡・通常売買の物件情報を、エリアや条件から探せます。"}/>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: owners ? "売りたい・譲りたい方へ" : "探している方へ" }]} />
+    <PageIntro kicker="" title={owners ? "家・土地を売りたい・譲りたい方へ" : "家・土地を探している方へ"} text={owners ? "使っていない家や土地を、次の使い手に伝えるための試作サービスです。" : "無償譲渡・有償譲渡・通常売買の物件情報を、エリアや条件から探せます。"}/>
     <div className="sample-note"><span><LuInfo className="icon" aria-hidden="true"/></span>{SAMPLE_TEXT}</div>
     <div className="guide-steps">{steps.map((s) => <div key={s[0]}><span>{s[0]}</span><h2>{s[1]}</h2><p>{s[2]}</p></div>)}</div>
     <LegalNotice/>
@@ -44,7 +44,7 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
   ];
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "読みもの" }]} />
-    <PageIntro kicker="KNOWLEDGE" title="空き家と地域の読みもの" text="利用者が判断するときに役立つテーマの記事例です。法律・税務などは専門家へご確認ください。"/>
+    <PageIntro kicker="KNOWLEDGE" title="家・土地と地域の読みもの" text="利用者が判断するときに役立つテーマの記事例です。法律・税務などは専門家へご確認ください。"/>
     <section className="resource-checklist" aria-labelledby="resource-checklist-title">
       <div className="resource-checklist-head">
         <div><h2 id="resource-checklist-title">掲載前の準備チェックリスト</h2><p>必要書類と確認事項をまとめました。印刷するか、印刷画面からPDFとして保存できます。</p></div>

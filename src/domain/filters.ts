@@ -1,5 +1,6 @@
 import { PREFECTURES, SELECTION_PRIORITY_LABELS } from "./constants";
 import type { Filters, Property } from "./types";
+import { SALE_ONLY_MODE } from "./scope";
 import { GROUP_TABS, FEATURES, initialCost, isRent, moveInTotal, noDepositKey, walkMinutesOf } from "./rent";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import { needsRepair, problemTagsOf } from "./conditionFields";
@@ -22,13 +23,13 @@ export const SORT_OPTIONS = [
   { value: "newest", label: "新着順" },
   { value: "photo-first", label: "写真付き優先" },
   { value: "info-desc", label: "情報が充実している順" },
-  { value: "price-asc", label: "価格・家賃の安い順" },
+  { value: "price-asc", label: SALE_ONLY_MODE ? "価格の安い順" : "価格・家賃の安い順" },
   { value: "initial-asc", label: "初期費用の安い順" },
   { value: "movein-asc", label: "入居時の支払いが安い順" },
   { value: "walk-asc", label: "駅から近い順" },
   { value: "area-desc", label: "広い順" },
   { value: "built-desc", label: "築年数の新しい順" },
-  { value: "price-desc", label: "価格・家賃の高い順" },
+  { value: "price-desc", label: SALE_ONLY_MODE ? "価格の高い順" : "価格・家賃の高い順" },
   { value: "views", label: "よく見られている順" },
 ];
 /** 並び順のメニューに出すもの（そのほかの並びもURLでは使える）。 */
