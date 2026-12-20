@@ -27,6 +27,10 @@ import { inScope } from "../domain/scope";
  */
 type Decision = "like" | "skip";
 const DECIDE_DISTANCE = 110;   // これ以上動かして離すと決定
+// ボタン・キーで選んだときの動き：ゆっくり横へ動かして印を見せ（MOVE）、少し止めて（HOLD）、ゆっくり出ていく（LEAVE）
+const DEMO_MOVE_MS = 520;
+const DEMO_HOLD_MS = 760;
+const LEAVE_SLOW_MS = 620;
 const DECIDE_VELOCITY = 0.6;   // 速く払ったときは短い距離でも決定（px/ms）
 
 export function DiscoverPage({ go, properties, favorites, toggleFavorite, skipped, setSkipped }: {
@@ -41,7 +45,10 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [replay, setReplay] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
-  const [leaving, setLeaving] = useState<{ dir: Decision; x: number; y: number; rotate: number } | null>(null);
+  const [leaving, setLeaving] = useState<{ dir: Decision; x: number; y: number; rotate: number; slow?: boolean } | null>(null);
+  /** ボタン・キーで選んだとき、指で動かしたように見せる途中（スワイプできることを伝える） */
+  const [demo, setDemo] = useState<Decision | null>(null);
+  const demoTimer = useRef<number | null>(null);
   const [pressed, setPressed] = useState<Decision | null>(null);
   const [history, setHistory] = useState<{ id: string; dir: Decision; index: number; wasSaved: boolean }[]>([]);
   const [filterCategory, setFilterCategory] = useState<Category | "all">("all");
@@ -84,6 +91,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   useEffect(() => () => {
     if (pressTimer.current) window.clearTimeout(pressTimer.current);
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
+    if (demoTimer.current) window.clearTimeout(demoTimer.current);
   }, []);
 
   const flash = (kind: Decision) => {
@@ -111,18 +119,34 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     setDrag({ x: 0, y: 0, active: false });
   };
 
-  /** カードを画面の外へ飛ばす（指で払ったとき・ボタンを押したとき共通） */
-  const fling = (dir: Decision, from = { x: drag.x, y: drag.y }, speed = 0) => {
-    if (!property || leaving) return;
+  const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+  /**
+   * ボタン・キーで選んだとき：指で動かしたときと同じように、カードをゆっくり横へ動かして
+   * 「気になる」「パス」の印を見せてから飛ばす（カードを左右に動かしても選べることが分かるように）。
+   */
+  const demoFling = (dir: Decision) => {
+    if (!property || leaving || demo) return;
+    if (reducedMotion()) { fling(dir, { x: 0, y: 0 }); return; }
+    const sign = dir === "like" ? 1 : -1;
     flash(dir);
+    setDemo(dir);
+    setDrag({ x: sign * (DECIDE_DISTANCE + 24), y: 8, active: false });
+    demoTimer.current = window.setTimeout(() => { setDemo(null); fling(dir, { x: sign * (DECIDE_DISTANCE + 24), y: 8 }, 0, true); }, DEMO_HOLD_MS);
+  };
+
+  /** カードを画面の外へ飛ばす（指で払ったとき・ボタンを押したとき共通） */
+  const fling = (dir: Decision, from = { x: drag.x, y: drag.y }, speed = 0, slow = false) => {
+    if (!property || leaving) return;
+    if (!slow) flash(dir);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(10);
     const sign = dir === "like" ? 1 : -1;
     const distance = Math.max(window.innerWidth, cardWidth.current * 1.6);
     const lift = from.y + (from.y >= 0 ? 40 : -40) + Math.min(80, speed * 40) * (from.y >= 0 ? 1 : -1);
     setDrag((current) => ({ ...current, active: false }));
-    setLeaving({ dir, x: sign * distance, y: lift, rotate: sign * 28 });
+    setLeaving({ dir, x: sign * distance, y: lift, rotate: sign * 28, slow });
     // transitionend が来ない環境（動きを減らす設定など）でも確実に進める
-    leaveTimer.current = window.setTimeout(() => commit(dir), 420);
+    leaveTimer.current = window.setTimeout(() => commit(dir), slow ? LEAVE_SLOW_MS + 80 : 420);
   };
   const onCardTransitionEnd = (event: TransitionEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.propertyName !== "transform" || !leaving) return;
@@ -132,7 +156,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   /** 直前の保存／パスを取り消してカードを戻す */
   const undo = () => {
     const last = history.at(-1);
-    if (!last || leaving) return;
+    if (!last || leaving || demo) return;
     setHistory((items) => items.slice(0, -1));
     if (last.dir === "like" && !last.wasSaved && favorites.includes(last.id)) toggleFavorite(last.id);
     if (last.dir === "skip") setSkipped(skipped.filter((id) => id !== last.id));
@@ -141,7 +165,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (leaving) return;
+    if (leaving || demo) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     // ボタン類の上ではドラッグを始めない（ポインターキャプチャがクリックを奪うため）
     if (event.target instanceof HTMLElement && event.target.closest(".deck-actions, .deck-detail, .deck-empty-actions, .cover-arrow, .cover-dot, .discover-filters")) return;
@@ -195,8 +219,8 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const handleKey = (event: { key: string; target: EventTarget | null; metaKey: boolean; ctrlKey: boolean; altKey: boolean; preventDefault: () => void }) => {
     if (event.altKey) return;
     if (event.target instanceof HTMLElement && (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(event.target.tagName) || event.target.isContentEditable)) return;
-    if (event.key === "ArrowRight") { event.preventDefault(); fling("like", { x: 0, y: 0 }); }
-    else if (event.key === "ArrowLeft") { event.preventDefault(); fling("skip", { x: 0, y: 0 }); }
+    if (event.key === "ArrowRight") { event.preventDefault(); demoFling("like"); }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); demoFling("skip"); }
     else if (event.key === "Enter" && property) { event.preventDefault(); go("/properties/" + property.id); }
     else if (event.key === "Backspace" || (event.key === "z" && (event.metaKey || event.ctrlKey))) { event.preventDefault(); undo(); }
   };
@@ -210,9 +234,12 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   }, []);
 
   const topStyle: CSSProperties | undefined = leaving
-    ? { transform: `translate3d(${leaving.x}px,${leaving.y}px,0) rotate(${leaving.rotate}deg)`, transition: "transform .38s cubic-bezier(.3,.6,.4,1), opacity .38s ease", opacity: 0.2 }
+    ? { transform: `translate3d(${leaving.x}px,${leaving.y}px,0) rotate(${leaving.rotate}deg)`,
+      // ボタンで選んだときは、ゆっくり加速しながら出ていく（指で払ったときは速く）
+      transition: leaving.slow ? `transform ${LEAVE_SLOW_MS}ms cubic-bezier(.45,0,.8,.45), opacity ${LEAVE_SLOW_MS}ms ease-in` : "transform .38s cubic-bezier(.3,.6,.4,1), opacity .38s ease", opacity: 0.2 }
     : drag.x !== 0 || drag.y !== 0
-      ? { transform: `translate3d(${drag.x}px,${drag.y}px,0) rotate(${Math.max(-18, Math.min(18, drag.x / 14))}deg)`, transition: drag.active ? "none" : undefined }
+      ? { transform: `translate3d(${drag.x}px,${drag.y}px,0) rotate(${Math.max(-18, Math.min(18, drag.x / 14))}deg)`,
+        transition: drag.active ? "none" : demo ? `transform ${DEMO_MOVE_MS}ms cubic-bezier(.3,.7,.3,1)` : undefined }
       : undefined;
 
   const renderCard = (item: Property, behind: boolean) => (
@@ -303,13 +330,13 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
           <div className="deck-stack">{nextProperty && renderCard(nextProperty, true)}{renderCard(property, false)}</div>
           <div className="deck-actions" aria-label="物件への反応">
             <button type="button" className="deck-undo" onClick={undo} disabled={!history.length || Boolean(leaving)} aria-label="ひとつ戻す"><LuUndo2 className="icon" aria-hidden="true"/><span>戻す</span></button>
-            <button type="button" className={"deck-pass" + (pressed === "skip" ? " is-pressed" : "")} onClick={() => fling("skip", { x: 0, y: 0 })} disabled={Boolean(leaving)}>今回はパス</button>
-            <button type="button" className={"deck-like" + (isSaved ? " is-saved" : "") + (pressed === "like" ? " is-pressed" : "")} onClick={() => fling("like", { x: 0, y: 0 })} disabled={Boolean(leaving)}>
+            <button type="button" className={"deck-pass" + (pressed === "skip" ? " is-pressed" : "")} onClick={() => demoFling("skip")} disabled={Boolean(leaving || demo)}>今回はパス</button>
+            <button type="button" className={"deck-like" + (isSaved ? " is-saved" : "") + (pressed === "like" ? " is-pressed" : "")} onClick={() => demoFling("like")} disabled={Boolean(leaving || demo)}>
               <span className="deck-like-heart" aria-hidden="true"><LuHeart className="icon" aria-hidden="true" fill={isSaved ? "currentColor" : "none"}/></span>気になる
               {pressed === "like" && [0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`heart-burst heart-burst-${i}`} aria-hidden="true"><LuHeart className="icon" aria-hidden="true" fill="currentColor"/></i>)}
             </button>
           </div>
-          <p className={"deck-swipe-hint" + (ready ? ` is-ready-${direction}` : "")}>{ready ? (direction === "like" ? "離すと「気になる」に残します" : "離すとパスします") : <><span className="deck-keys"><kbd><LuArrowLeft className="icon" aria-label="左矢印"/></kbd>パス <kbd><LuArrowRight className="icon" aria-label="右矢印"/></kbd>気になる <kbd><LuCornerDownLeft className="icon" aria-label="エンター"/></kbd>詳細</span><span className="deck-touch-hint">カードを左右に動かしても選べます</span></>}</p>
+          <p className={"deck-swipe-hint" + (ready ? ` is-ready-${direction}` : "")}>{demo ? (demo === "like" ? "カードを右へ動かしても「気になる」にできます" : "カードを左へ動かしてもパスできます") : ready ? (direction === "like" ? "離すと「気になる」に残します" : "離すとパスします") : <><span className="deck-keys"><kbd><LuArrowLeft className="icon" aria-label="左矢印"/></kbd>パス <kbd><LuArrowRight className="icon" aria-label="右矢印"/></kbd>気になる <kbd><LuCornerDownLeft className="icon" aria-label="エンター"/></kbd>詳細</span><span className="deck-touch-hint">カードを左右に動かしても選べます</span></>}</p>
           {feedback && <p key={feedback + index} className="deck-feedback" role="status">{feedback}</p>}
         </> : <div className="deck-empty"><span><LuHouse className="icon" aria-hidden="true"/></span><h2>{filtered.length === 0 ? "条件に合う家がありません" : "おすすめの家をすべて見ました"}</h2><p>{filtered.length === 0 ? "条件をゆるめると、ほかの家が出てきます。" : `気になる ${favorites.length}件。次はどうしますか？`}</p><div className="deck-empty-actions">
           {filtered.length > 0 && <button className="button button-dark" onClick={() => go("/favorites")}><LuHeart className="icon" aria-hidden="true"/>気になる一覧へ</button>}
