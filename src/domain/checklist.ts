@@ -1,5 +1,5 @@
 import type { Property } from "./types";
-import { showsVerification, statusText, verificationOf, verifyItemsFor, type VerifyKey, type VerifySource, type VerifyStatus } from "./verification";
+import { isShownVerifyKey, showsVerification, statusText, verificationOf, verifyItemsFor, type VerifyKey, type VerifySource, type VerifyStatus } from "./verification";
 import { isUnknownValue } from "./unknown";
 
 /**
@@ -27,7 +27,7 @@ export function purchaseChecklist(p: Property): CheckItem[] {
     fromText("rights", "権利関係（名義・登記）", text(p.rights) || text(p.registry)),
     fromVerify("boundary", "境界"),
     fromVerify("rebuild", "再建築"),
-    fromVerify("roadAccess", "接道"),
+    ...(isShownVerifyKey("roadAccess") ? [fromVerify("roadAccess", "接道")] : []),
     fromVerify("water", "上水道"),
     fromVerify("sewer", "下水道"),
   ];

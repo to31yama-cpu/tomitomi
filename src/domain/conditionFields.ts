@@ -42,7 +42,8 @@ export const CONDITION_FIELDS: ConditionField[] = [
   { key: "repairHistory", label: "修繕履歴", section: "building", building: true, na: true, choices: ["なし"], placeholder: "例：2018年に屋根を葺き替え" },
   { key: "leftovers", label: "残置物", section: "building", choices: ["なし", "あり（処分予定）", "あり（そのまま引き渡し）", "相談"], tone: match(/^なし/, /そのまま/, /^あり|相談/) },
   { key: "rebuild", label: "再建築", section: "land", building: true, choices: ["再建築可", "再建築不可"], tone: match(/再建築可/, /不可/) },
-  { key: "roadAccess", label: "接道状況", section: "land", choices: ["公道に接している", "私道に接している", "接道に問題あり"], tone: match(/公道/, /問題/, /私道/) },
+  // 「接道状況」は 2026-12 に画面から外した（保存済みの値は残す）。戻すときはこの行のコメントを外す
+  // { key: "roadAccess", label: "接道状況", section: "land", choices: ["公道に接している", "私道に接している", "接道に問題あり"], tone: match(/公道/, /問題/, /私道/) },
   { key: "roadWidth", label: "前面道路の幅", section: "land", na: true, choices: ["4m以上", "2m以上4m未満", "2m未満"], tone: match(/4m以上/, /2m未満/, /4m未満/), placeholder: "例：約4.5m" },
   { key: "roadDirection", label: "接道方向", section: "land", choices: ["北", "東", "南", "西", "角地（2方向以上）"] },
   { key: "legalRestrictions", label: "法令上の制限", section: "land", na: true, choices: ["特になし", "市街化調整区域", "建築協定あり"], placeholder: "例：建ぺい率60%・容積率200%" },

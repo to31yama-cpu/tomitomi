@@ -8,7 +8,7 @@ import { AvailabilityBadge, StatusBadge } from "../../components/ui";
 import { CAT, STATUS_LABELS } from "../../domain/constants";
 import { money } from "../../domain/format";
 import type { Property, Status } from "../../domain/types";
-import { statusesFor, statusText, VERIFY_ITEMS, type VerifyKey } from "../../domain/verification";
+import { SHOWN_VERIFY_ITEMS, statusesFor, statusText, type VerifyKey } from "../../domain/verification";
 import { completenessOf } from "../../domain/completeness";
 import { placeOf } from "../../domain/rent";
 import { adminDeleteLink, adminLinkVisibility, adminVerify, decideUser, reviewProperty, viewReportedMessage, type AdminData, type AdminProperty, type AdminReport, type AdminUser } from "../../lib/api";
@@ -126,14 +126,14 @@ export function AuditPanel({ auditLog }: { auditLog: NonNullable<AdminData["audi
 
 /** 専門家（宅建士・役所・測量など）の確認を、資料を見たうえで運営者が登録する。 */
 function ExpertVerifyForm({ token, property, onUpdated, toast }: { token: string; property: Property; onUpdated: (property: Property) => void; toast: (message: string) => void }) {
-  const [form, setForm] = useState({ key: "roadAccess", status: "ok", basis: "", date: "", by: "", note: "" });
+  const [form, setForm] = useState({ key: "water", status: "ok", basis: "", date: "", by: "", note: "" });
   const save = async () => {
     try { const updated = await adminVerify(token, property.id, form); onUpdated(updated); toast("確認済みを登録しました。"); setForm({ ...form, basis: "", date: "", by: "", note: "" }); }
     catch (reason) { toast(reason instanceof Error ? reason.message : "登録できませんでした。"); }
   };
   return <details className="expert-verify"><summary>確認済みを登録（運営者が根拠を確認したとき）</summary>
     <div className="expert-verify-grid">
-      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value, status: form.status === "conditional" && !["rebuild", "roadAccess"].includes(e.target.value) ? "ok" : form.status })}>{VERIFY_ITEMS.filter((item) => item.key !== "rebuild").map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}<option value="termite">シロアリ被害（回答を確認）</option><option value="buildingState">建物の状態（回答を確認）</option></select></label>
+      <label>項目<select value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value, status: form.status === "conditional" && !["rebuild", "roadAccess"].includes(e.target.value) ? "ok" : form.status })}>{SHOWN_VERIFY_ITEMS.filter((item) => item.key !== "rebuild").map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}<option value="termite">シロアリ被害（回答を確認）</option><option value="buildingState">建物の状態（回答を確認）</option></select></label>
       {["termite", "buildingState"].includes(form.key)
         ? <label>状態<span className="muted small">掲載者の回答「{String((property as unknown as Record<string, unknown>)[form.key] || "未回答")}」を確認済みにします</span></label>
         : <label>状態<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{statusesFor(form.key as VerifyKey).map((status) => <option key={status} value={status}>{statusText(form.key, status).label}</option>)}</select></label>}

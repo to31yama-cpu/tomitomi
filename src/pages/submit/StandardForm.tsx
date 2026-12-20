@@ -107,7 +107,7 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
           {!isRentDraft(draft) && <ConditionFieldsGroup exclude={VERIFIED_FIELDS} section="land" title="権利・土地" note="登記や境界など、分からなくて当然の項目です。「わからない」のままでも掲載できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>}
           {!isRentDraft(draft) && <><Field label="残置物の撤去費用（任意）" hint="価格とは別の費用。分かる範囲で。例：買主負担 約30万円 / 売主が撤去"><input maxLength={300} value={draft.removalCostNote} onChange={(e) => update({ removalCostNote: e.target.value })} placeholder="例：売主が撤去します"/></Field>
           <Field label="その他の条件付き費用（任意）" hint="引き取りの条件として発生する費用など"><input maxLength={500} value={draft.otherCostNote} onChange={(e) => update({ otherCostNote: e.target.value })} placeholder="例：農地転用の手続き費用は買主負担"/></Field></>}
-          <Field label="接道・交通"><input id="f-access" value={draft.access} onChange={(e) => update({ access: e.target.value })} placeholder="例：南側4m公道に接道、駅から車15分"/></Field>
+          <Field label="交通・前面道路"><input id="f-access" value={draft.access} onChange={(e) => update({ access: e.target.value })} placeholder="例：南側4m公道に接道、駅から車15分"/></Field>
           <Field label="駐車場"><input id="f-parking" value={draft.parking} onChange={(e) => update({ parking: e.target.value })}/></Field>
           <Field label="修繕の目安"><input id="f-repairs" value={draft.repairs} onChange={(e) => update({ repairs: e.target.value })}/></Field>
           <Field label="登記・権利に関する情報"><input id="f-rights" value={draft.rights} onChange={(e) => update({ rights: e.target.value })} placeholder="例：単独名義、相続登記済み"/></Field>

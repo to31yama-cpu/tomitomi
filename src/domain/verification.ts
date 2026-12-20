@@ -16,6 +16,14 @@ export const VERIFY_ITEMS: { key: VerifyKey; label: string; short: string; build
   { key: "boundary", label: "境界確定状況", short: "境界" },
 ];
 export const VERIFY_KEYS = VERIFY_ITEMS.map((item) => item.key);
+/**
+ * 画面に出さない項目（2026-12：「接道」は表示・入力とも外す。再建築可否の備考に書ける）。
+ * 保存済みのデータは消さない。戻すときはここから外す。
+ */
+export const HIDDEN_VERIFY_KEYS: VerifyKey[] = ["roadAccess"];
+export const isShownVerifyKey = (key: string) => !HIDDEN_VERIFY_KEYS.includes(key as VerifyKey);
+/** 画面に出す確認項目 */
+export const SHOWN_VERIFY_ITEMS = VERIFY_ITEMS.filter((item) => isShownVerifyKey(item.key));
 /** 運営者の「確認済み」を付けない項目 */
 export const SELF_ONLY_KEYS: VerifyKey[] = ["rebuild"];
 
@@ -76,11 +84,11 @@ export function verificationOf(p: Partial<Property>, key: VerifyKey): VerifyEntr
 /** 物件の種類に合う項目（建物がないときは雨漏りを出さない）。 */
 export function verifyItemsFor(p: Pick<Property, "propertyType">) {
   const building = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(p.propertyType);
-  return VERIFY_ITEMS.filter((item) => building || !item.building);
+  return SHOWN_VERIFY_ITEMS.filter((item) => building || !item.building);
 }
 
 /**
- * 一覧カードに出す最大3つ：①再建築 ②接道 ③上下水道（建物があり上下水道が両方未登録で雨漏りが登録済みなら雨漏り）。
+ * 一覧カードに出す最大3つ：①再建築 ②接道（いまは非表示） ③上下水道（建物があり上下水道が両方未登録で雨漏りが登録済みなら雨漏り）。
  * 上下水道は2つの状態がそろっていればその状態、どちらかに問題があれば「問題あり」、調査中があれば「調査中」、それ以外は「未確認」。
  */
 export function cardVerifications(p: Property): { key: string; short: string; status: VerifyStatus; source: VerifySource }[] {
@@ -91,7 +99,7 @@ export function cardVerifications(p: Property): { key: string; short: string; st
   const third = !water.registered && !sewer.registered && verifyItemsFor(p).some((i) => i.key === "roofLeak") && verificationOf(p, "roofLeak").registered
     ? one("roofLeak")
     : { key: "water-sewer", short: "上下水道", status: combined, source: (water.source === "expert" && sewer.source === "expert" ? "expert" : "self") as VerifySource };
-  return [one("rebuild"), one("roadAccess"), third];
+  return [one("rebuild"), one("roadAccess"), third].filter((item) => isShownVerifyKey(item.key));
 }
 
 /** 確認済み・問題ありの項目から付く問題点タグ（掲載者・専門家が「問題あり」としたものだけ）。 */
@@ -109,6 +117,7 @@ export const showsVerification = (p: Pick<Property, "category">) => ["free", "ow
 /** 「出会う」などで見せる、かんたんな条件チェック（売買：確認状況の4項目）。 */
 export function quickChecks(p: Property): { key: string; label: string; status: VerifyStatus; text: string; expert: boolean }[] {
   const items: { key: VerifyKey | "water-sewer"; label: string }[] = [{ key: "rebuild", label: "再建築" }, { key: "roadAccess", label: "接道" }, { key: "water-sewer", label: "上下水道" }];
+  for (let i = items.length - 1; i >= 0; i--) if (!isShownVerifyKey(items[i].key)) items.splice(i, 1);
   if (verifyItemsFor(p).some((i) => i.key === "roofLeak")) items.push({ key: "roofLeak", label: "雨漏り" });
   const card = cardVerifications(p);
   return items.map((item) => {
@@ -119,5 +128,6 @@ export function quickChecks(p: Property): { key: string; label: string; status: 
 }
 
 /** 一覧で確認状況のバッジと重なる問題点タグ（バッジのほうを見せる）。 */
-const VERIFIED_TAGS = new Set(["no-rebuild", "road-access-check", "boundary-unconfirmed", "roof-leak", "utilities-check"]);
+// 接道を画面に出さない間は「接道問題あり」のタグを一覧でも見せる（バッジがないため）
+const VERIFIED_TAGS = new Set(["no-rebuild", ...(isShownVerifyKey("roadAccess") ? ["road-access-check"] : []), "boundary-unconfirmed", "roof-leak", "utilities-check"]);
 export const withoutVerifiedTags = (tags: string[]) => tags.filter((id) => !VERIFIED_TAGS.has(id));

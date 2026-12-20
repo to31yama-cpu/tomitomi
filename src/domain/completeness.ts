@@ -87,7 +87,8 @@ export const SALE_WEIGHTS: Cat[] = [
   { id: "road", label: "接道・再建築", items: [
     // セットバックの有無は「再建築可否」（条件付きで可能）にまとめた
     { key: "rebuild", label: "再建築可否", weight: 8, field: "verify-rebuild", score: (p) => verifyState(p, "rebuild") },
-    { key: "roadAccess", label: "接道状況", weight: 6, field: "verify-roadAccess", score: (p) => verifyState(p, "roadAccess") },
+    // 接道状況は 2026-12 に画面から外したので数えない
+    // { key: "roadAccess", label: "接道状況", weight: 6, field: "verify-roadAccess", score: (p) => verifyState(p, "roadAccess") },
     { key: "roadWidth", label: "前面道路の幅", weight: 4, field: "cond-roadWidth", score: (p) => textState(text(p, "roadWidth")) },
     { key: "roadDirection", label: "接道方向", weight: 2, field: "cond-roadDirection", score: (p) => textState(text(p, "roadDirection")) },
   ] },

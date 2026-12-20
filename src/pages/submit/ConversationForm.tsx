@@ -138,8 +138,9 @@ const QUESTIONS: Question[] = [
     filled: field("rebuild"), apply: (v, d) => ({ rebuild: v, ...(v === "再建築不可" ? { specialNoteTags: [...new Set([...d.specialNoteTags, "no-rebuild"])] } : {}) }), show: text("rebuild") },
   { id: "boundary", stage: "権利", kind: "choice", optional: true, ask: () => "隣の土地との境界は決まっていますか？", chips: () => ["確定済み", "未確定", "一部確定"], unknown: UNKNOWN,
     filled: field("boundary"), apply: (v, d) => ({ boundary: v, ...(v === "未確定" ? { specialNoteTags: [...new Set([...d.specialNoteTags, "boundary-unconfirmed"])] } : {}) }), show: text("boundary") },
-  { id: "roadAccess", stage: "権利", kind: "choice", optional: true, ask: () => "敷地は道路に接していますか？（公道か私道か）", chips: () => ["公道に接している", "私道に接している", "接道に問題あり"], unknown: UNKNOWN,
-    filled: field("roadAccess"), apply: simple("roadAccess"), show: text("roadAccess") },
+  // 接道は 2026-12 に画面から外した
+  /* { id: "roadAccess", stage: "権利", kind: "choice", optional: true, ask: () => "敷地は道路に接していますか？（公道か私道か）", chips: () => ["公道に接している", "私道に接している", "接道に問題あり"], unknown: UNKNOWN,
+    filled: field("roadAccess"), apply: simple("roadAccess"), show: text("roadAccess") }, */
   // 設備
   { id: "utilities", stage: "設備", kind: "text", optional: true, when: hasBuilding, ask: () => "水まわりは何ですか？", chips: () => ["上下水道", "浄化槽", "井戸", "汲み取り式トイレ"], placeholder: "例：上下水道",
     filled: field("utilities"), apply: simple("utilities"), show: text("utilities") },
