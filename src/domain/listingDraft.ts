@@ -7,6 +7,7 @@ import requirements from "./listingRequirements.json";
 import { formatYen, parsePriceText, suggestDealCategory } from "./price";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import type { Category, Property } from "./types";
+import { ACTIVE_GROUPS } from "./scope";
 
 export type PosterType = "general" | "company";
 export type EntryMethod = "form" | "chat" | "quick" | "url" | "csv";
@@ -62,7 +63,8 @@ export const EMPTY_DRAFT: ListingDraft = {
   roadWidth: "", roadDirection: "", setback: "", legalRestrictions: "", repairHistory: "", electricity: "",
   removalCostNote: "", otherCostNote: "", imageLabels: {}, verifications: {},
   appeal: "", importSource: "", realEstateId: "",
-  listingGroup: "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
+  // 扱う種類が1つだけのとき（いまは売買・譲渡だけ）は、最初から選んだ状態にする
+  listingGroup: ACTIVE_GROUPS.length === 1 ? ACTIVE_GROUPS[0] as ListingDraft["listingGroup"] : "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
   availableFrom: "", contractTerm: "", rentUnit: "月", walkMinutesText: "", features: [],
 };
 
@@ -87,7 +89,7 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   draft.posterType = s.posterType === "general" || s.posterType === "company" ? s.posterType : "";
   draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" || s.entryMethod === "url" || s.entryMethod === "csv" ? s.entryMethod : "";
   draft.specialNoteTags = normalizeSpecialNoteTags(s.specialNoteTags);
-  draft.listingGroup = ["sale", "rent", "share", "short-term", "space"].includes(str(s.listingGroup)) ? s.listingGroup as ListingDraft["listingGroup"] : "";
+  draft.listingGroup = ["sale", "rent", "share", "short-term", "space"].includes(str(s.listingGroup)) ? s.listingGroup as ListingDraft["listingGroup"] : EMPTY_DRAFT.listingGroup;
   draft.features = Array.isArray(s.features) ? s.features.filter((x): x is string => typeof x === "string" && FEATURES.some((f) => f.id === x)) : [];
   draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
   draft.imageLabels = s.imageLabels && typeof s.imageLabels === "object" && !Array.isArray(s.imageLabels) ? Object.fromEntries(Object.entries(s.imageLabels as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string")) : {};

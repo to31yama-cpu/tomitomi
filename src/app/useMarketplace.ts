@@ -6,6 +6,7 @@ import { makeId, now } from "../domain/format";
 import type { Inquiry, Property, PropertyDraft, Report } from "../domain/types";
 import { ApiRequestError, recordView, sendLike, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "../lib/api";
 import type { SavedSearch } from "../domain/savedSearch";
+import { inScope } from "../domain/scope";
 import { loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadSkipped, loadSavedTalks, getClientId, persist, storageKeys, type SavedTalk } from "../lib/storage";
 
 export type SaveResult = { storedOnServer: boolean; error: string };
@@ -124,9 +125,10 @@ export function useMarketplace(setToast: (message: string) => void) {
     properties, setProperties, inquiries, setInquiries, reports, setReports,
     favorites, setFavorites, savedSearches, setSavedSearches, recent, setRecent, skipped, setSkipped, savedTalks, setSavedTalks,
     /** 掲載中（ホーム・出会う・詳細） */
-    visible: properties.filter((p) => p.status === "public"),
+    // 公開ページに出すのは、いま扱っている種類だけ（src/domain/scope.ts）
+    visible: properties.filter((p) => p.status === "public" && inScope(p)),
     /** 一覧に出すもの：掲載中＋掲載休止中・成約済み（詳細は見られない） */
-    listed: properties.filter((p) => LISTED_STATUSES.includes(p.status)),
+    listed: properties.filter((p) => LISTED_STATUSES.includes(p.status) && inScope(p)),
     toggleFavorite, uploadImage, addProperty, updateProperty, addInquiry, addReport, markViewed,
   };
 }

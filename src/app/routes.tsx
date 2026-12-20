@@ -13,6 +13,7 @@ import { ListingsPage } from "../pages/ListingsPage";
 import { DetailPage } from "../pages/DetailPage";
 import { SubmitPage } from "../pages/submit/SubmitPage";
 import { SubmitPreview } from "../pages/submit/SubmitPreview";
+import { inScope, SITE_TAGLINE } from "../domain/scope";
 import { ContactPage } from "../pages/ContactPage";
 import { FavoritesPage } from "../pages/FavoritesPage";
 import { DiscoverPage } from "../pages/DiscoverPage";
@@ -41,6 +42,8 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
   if (path === "/discover") return <DiscoverPage go={go} properties={visible} favorites={favorites} toggleFavorite={toggleFavorite} skipped={m.skipped} setSkipped={m.setSkipped}/>;
   if (path === "/listings") return <ListingsPage go={go} search={search} properties={listed} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={m.savedSearches} setSavedSearches={m.setSavedSearches} toast={toast}/>;
   // 掲載休止中・成約済みは詳細を見られない（仕様書 v0.2 の 8-3・8-6）
+  if (path.startsWith("/properties/") && detail && !inScope(detail))
+    return <SimplePage go={go} title="この物件はいまは掲載していません" text={`現在は${SITE_TAGLINE}として、売買・譲渡の物件だけを掲載しています。`}/>;
   if (path.startsWith("/properties/") && detail && (detail.summaryOnly || detail.status !== "public"))
     return <SimplePage go={go} title={`${detail.title}（${STATUS_LABELS[detail.status] ?? "公開終了"}）`} text={detail.status === "sold" ? "この物件は成約済みのため、詳細はご覧いただけません。" : "この物件は掲載休止中のため、詳細はご覧いただけません。掲載者が更新すると再び公開されます。"}/>;
   if (path.startsWith("/properties/")) return detail
@@ -48,7 +51,7 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
   const area = path.startsWith("/area/") ? areaFromPath(path) : null;
   if (area) return <AreaPage key={path} prefecture={area.prefecture} municipality={area.municipality} properties={visible} go={go} favorites={favorites} toggleFavorite={toggleFavorite}/>;
-  if (/^\/users\/[A-Za-z0-9_-]+$/.test(path)) return <ProfilePage key={path} id={path.slice("/users/".length)} go={go} properties={properties} favorites={favorites} toggleFavorite={toggleFavorite}/>;
+  if (/^\/users\/[A-Za-z0-9_-]+$/.test(path)) return <ProfilePage key={path} id={path.slice("/users/".length)} go={go} properties={properties.filter(inScope)} favorites={favorites} toggleFavorite={toggleFavorite}/>;
   if (path === "/submit" && auth.ready && !auth.user) return <SubmitPreview go={go} next={path + search}/>;
   if (path === "/submit" && auth.user && !auth.user.emailVerified) return gate("物件の掲載", "email");
   if (path === "/submit") return <SubmitPage go={go} search={search} onSubmit={m.addProperty} onUploadImage={m.uploadImage} toast={toast}/>;

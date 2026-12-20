@@ -12,6 +12,8 @@ export function GroupPicker({ draft, update, compact = false }: DraftProps & { c
     const types = typesFor(next);
     update({ listingGroup: value, category: "", propertyType: types.includes(draft.propertyType) ? draft.propertyType : types[0], ...(value !== "sale" ? { ownerContributionText: "" } : {}) });
   };
+  // 扱う種類が1つだけ（いまは売買・譲渡だけ）なら選ぶ必要がないので出さない
+  if (GROUP_CHOICES.length < 2) return null;
   return <div className={"group-picker" + (compact ? " is-compact" : "")} role="radiogroup" aria-label="載せるもの">
     {GROUP_CHOICES.map((choice) => <button type="button" key={choice.value} role="radio" aria-checked={draft.listingGroup === choice.value} className={draft.listingGroup === choice.value ? "is-selected" : ""} onClick={() => pick(choice.value)}>
       <span aria-hidden="true"><choice.icon className="icon"/></span><b>{choice.label}</b>{!compact && <small>{choice.hint}</small>}

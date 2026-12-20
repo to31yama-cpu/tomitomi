@@ -2,6 +2,7 @@ import { LuHeart, LuHouse, LuLayers, LuMenu, LuMessageCircle, LuPlus, LuSearch, 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LEGAL } from "../domain/constants";
 import { Link } from "./ui";
+import { SITE_TAGLINE } from "../domain/scope";
 
 /** タブに常に出す件数バッジ（0件なら出さない）。 */
 function CountBadge({ count, label }: { count: number; label: string }) {
@@ -42,7 +43,7 @@ export function Layout({ go, children, favoritesCount, unread, loggedIn }: { go:
     <div className="sample-banner">掲載例は架空サンプル</div>
     <a className="skip-link" href="#main-content">本文へ移動</a>
     <header className="header"><div className="header-inner">
-      <Link go={desktopGo} to="/" className="brand" aria-label="おうち掲示板 ホーム"><BrandMark/><span><strong className="brand-name">おうち掲示板</strong><small>家・部屋・土地の掲示板</small></span></Link>
+      <Link go={desktopGo} to="/" className="brand" aria-label="おうち掲示板 ホーム"><BrandMark/><span><strong className="brand-name">おうち掲示板</strong><small>{SITE_TAGLINE}</small></span></Link>
       <nav className="nav desktop-nav" aria-label="メインメニュー"><Link go={desktopGo} to="/" className="social-nav-item"><LuHouse className="icon" aria-hidden="true"/><small>ホーム</small></Link><Link go={desktopGo} to="/discover" className="social-nav-item"><LuLayers className="icon" aria-hidden="true"/><small>出会う</small></Link><Link go={desktopGo} to="/listings" className="social-nav-item"><LuSearch className="icon" aria-hidden="true"/><small>探す</small></Link><Link go={desktopGo} to="/favorites" className="social-nav-item"><LuHeart className="icon" aria-hidden="true"/><small>気になる</small><CountBadge count={favoritesCount} label="気になる"/></Link><Link go={desktopGo} to="/talks" className="social-nav-item"><LuMessageCircle className="icon" aria-hidden="true"/><small>トーク</small><CountBadge count={unread} label="未読"/></Link><Link go={desktopGo} to={loggedIn ? "/mypage" : "/login"} className="social-nav-item"><LuUserRound className="icon" aria-hidden="true"/><small>{loggedIn ? "マイページ" : "ログイン"}</small></Link><details className="nav-menu" ref={utilityMenuRef}><summary aria-label="その他のメニュー">•••</summary><div className="nav-menu-panel"><Link go={desktopGo} to="/owners">貸したい・売りたい方へ</Link><Link go={desktopGo} to="/articles">読みもの</Link><Link go={desktopGo} to="/faq">よくある質問</Link><Link go={desktopGo} to="/contact">お問い合わせ</Link></div></details><Link go={desktopGo} to="/submit" className="button button-dark button-small"><LuPlus className="icon" aria-hidden="true"/>掲載する</Link></nav>
       <button ref={menuButtonRef} type="button" className="menu-button" onClick={() => setOpen((value) => !value)} aria-label={open ? "メニューを閉じる" : "メニューを開く"} aria-expanded={open} aria-controls="mobile-nav">{open ? <LuX className="icon" aria-hidden="true"/> : <LuMenu className="icon" aria-hidden="true"/>}</button>
     </div>

@@ -15,6 +15,7 @@ import { BUILDING_STATES } from "../../domain/filters";
 import { VerificationFields } from "../../components/Verification";
 import { CompletenessEditor } from "../../components/Completeness";
 import { ChoiceInput, ConditionFieldsGroup, VERIFIED_FIELDS, DETAIL_CHOICES, ErrorBox, HANDOVER_OPTIONS, OCCUPANCY_OPTIONS, Section, typesFor, type DraftProps } from "./shared";
+import { GROUP_CHOICES } from "./shared";
 
 const STEP_LABELS = ["基本情報", "物件情報", "条件・写真"];
 
@@ -68,7 +69,7 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
     <div className="form-card">
       {step === 0 && <Section title="基本情報" subtitle={isRentDraft(draft) ? "必須は「所在地・物件種別・家賃」だけです。敷金・礼金なども入れると、初期費用で探す人に見つかりやすくなります。" : "必須は「所在地・物件種別・希望価格」だけです。連絡はサイト内のトークで行います。"}>
         <div className="form-grid">
-          <div className="span-two"><div className="field-label">何を載せますか？<b>必須</b></div><GroupPicker draft={draft} update={update}/></div>
+          {GROUP_CHOICES.length > 1 && <div className="span-two"><div className="field-label">何を載せますか？<b>必須</b></div><GroupPicker draft={draft} update={update}/></div>}
           {draft.posterType !== "company" && <Field label="掲載者の立場" required hint="掲載代行の場合は、所有者に掲載と問い合わせ取次ぎの許可を得てください。"><select value={draft.listingRole} onChange={(e) => update({ listingRole: e.target.value })}><option value="owner">所有者本人・相続人</option><option value="authorized-agent">所有者の許可を得た掲載代行</option></select></Field>}
           <Field label="物件種別" required><select value={draft.propertyType} onChange={(e) => update({ propertyType: e.target.value })}>{typesFor(draft).map((t) => <option key={t}>{t}</option>)}</select></Field>
           <LocationFields draft={draft} update={update}/>

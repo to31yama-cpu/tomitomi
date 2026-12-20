@@ -33,7 +33,7 @@ export function SubmitPreview({ go, next }: { go: (to: string) => void; next: st
     <div className="submit-preview-head">
       <div>
         <h1>物件を掲載する</h1>
-        <p>貸したい・売りたい・譲りたい家や土地を、個人も業者も無料で掲載できます。</p>
+        <p>売りたい・譲りたい家や土地を、個人も業者も無料で掲載できます。</p>
       </div>
       <div className="button-row">
         <button className="button button-dark" onClick={() => go(`/signup?next=${nextParam}`)}><LuUserPlus className="icon" aria-hidden="true"/>会員登録して掲載する</button>

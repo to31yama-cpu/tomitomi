@@ -199,7 +199,7 @@ function mergePatch(draft: ListingDraft, patch: Partial<ListingDraft>): Partial<
 type Log = { id: string; kind: "intro" | "summary" | "answer"; question?: string; answer?: string; findings?: Finding[]; extra?: string[]; qid?: string };
 
 export function ConversationForm({ draft, update, onUploadImage, onNext }: DraftProps & { onUploadImage: (file: File) => Promise<string>; onNext: () => void }) {
-  const startedEmpty = useMemo(() => !QUESTIONS.some((q) => q.id !== "propertyType" && q.id !== "prefecture" && q.filled(draft)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const startedEmpty = useMemo(() => !QUESTIONS.some((q) => q.id !== "propertyType" && q.id !== "prefecture" && !(q.id === "listingGroup" && GROUP_CHOICES.length < 2) && q.filled(draft)), []); // eslint-disable-line react-hooks/exhaustive-deps -- 種類が1つだけなら最初から選ばれているので数えない
   const [freeDone, setFreeDone] = useState(!startedEmpty);
   const [log, setLog] = useState<Log[]>([]);
   const [done, setDone] = useState<Set<string>>(() => new Set(QUESTIONS.filter((q) => q.filled(draft)).map((q) => q.id)));

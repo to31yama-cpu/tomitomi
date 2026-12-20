@@ -6,6 +6,7 @@ import { GroupPicker, RentFields } from "./RentFields";
 import { LocationFields } from "./LocationFields";
 import { PriceFields } from "./PriceFields";
 import { ErrorBox, Section, typesFor, type DraftProps } from "./shared";
+import { GROUP_CHOICES } from "./shared";
 
 /** C：簡単掲載。最低限の情報だけで仮掲載する（目安3分）。残りの項目は掲載後に追加できる。 */
 export function QuickForm({ draft, update, onUploadImage, onNext }: DraftProps & { onUploadImage: (file: File) => Promise<string>; onNext: () => void }) {
@@ -20,7 +21,7 @@ export function QuickForm({ draft, update, onUploadImage, onNext }: DraftProps &
     <Section title="3分で仮掲載" subtitle="必要なのは「載せるもの・場所・金額」だけ。写真や面積などは、掲載後にマイページから追加できます。">
       <ErrorBox message={error}/>
       <div className="form-grid">
-        <div className="span-two"><div className="field-label">何を載せますか？<b>必須</b></div><GroupPicker draft={draft} update={update} compact/></div>
+        {GROUP_CHOICES.length > 1 && <div className="span-two"><div className="field-label">何を載せますか？<b>必須</b></div><GroupPicker draft={draft} update={update} compact/></div>}
         <div className="field"><span className="field-label">物件種別<b>必須</b></span>
           <div className="choice-chips" role="radiogroup" aria-label="物件種別">{typesFor(draft).map((type) => <button type="button" key={type} role="radio" aria-checked={draft.propertyType === type} className={draft.propertyType === type ? "is-selected" : ""} onClick={() => update({ propertyType: type })}>{type}</button>)}</div>
         </div>

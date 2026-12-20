@@ -11,6 +11,7 @@ import { municipalitiesFor } from "../domain/municipalities";
 import { MunicipalityMapEntry } from "../components/MunicipalityMapEntry";
 import { SaveSearchButton, SavedSearchShortcuts } from "../components/SavedSearches";
 import { findSaved, newSince, type SavedSearch } from "../domain/savedSearch";
+import { SALE_ONLY_MODE } from "../domain/scope";
 
 const OCCUPANCY_OPTIONS = ["空き家", "居住中", "賃貸中", "その他"];
 const SALE_TYPES = ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"];
@@ -44,7 +45,8 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   go: (to: string) => void; search: string; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
   savedSearches: SavedSearch[]; setSavedSearches: (values: SavedSearch[]) => void; toast: (value: string) => void;
 }) {
-  const initial = useMemo(() => filtersFromSearch(search), [search]);
+  // 売買だけを扱っているときは、種類の指定がなくても「売買・譲渡」として探す
+  const initial = useMemo(() => { const parsed = filtersFromSearch(search); return SALE_ONLY_MODE && !parsed.group ? { ...parsed, group: "sale" } : parsed; }, [search]);
   const [f, setF] = useState<Filters>(initial);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(24);
@@ -80,7 +82,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   const searchQuery = () => {
     const params = new URLSearchParams();
     (Object.keys(f) as (keyof Filters)[]).forEach((key) => {
-      if (f[key] !== emptyFilters[key]) params.set(key, f[key]);
+      if (f[key] !== emptyFilters[key] && !(SALE_ONLY_MODE && key === "group")) params.set(key, f[key]);
     });
     const query = params.toString();
     return query ? "?" + query : "";
@@ -104,8 +106,10 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
   };
   return <div className="wrap page-wrap listings-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "探す" }]} />
-    <div className="page-heading"><div><h1>{f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label : "家・部屋・土地"}を探す</h1><p>条件で絞り込んで、一覧で見比べる。{f.group === "sale" ? "再建築や接道などの確認状況でも絞り込めます。" : f.group ? "家賃・初期費用・駅からの距離でも絞り込めます。" : ""}<button type="button" className="text-link" onClick={() => go("/discover")}>1件ずつ見るなら「出会う」</button></p></div><Link go={go} to="/submit" className="button button-dark">掲載する</Link></div>
-    <nav className="group-tabs" aria-label="種類">{GROUP_TABS.map((tab) => <button key={tab.id} type="button" className={f.group === tab.id ? "is-active" : ""} aria-pressed={f.group === tab.id} onClick={() => pickGroup(tab.id)}>{tab.label}<small>{groupCounts[tab.id] ?? 0}</small></button>)}</nav>
+    <div className="page-heading"><div><h1>{SALE_ONLY_MODE ? "家・土地を探す" : f.group ? GROUP_TABS.find((t) => t.id === f.group)?.label + "を探す" : "家・部屋・土地を探す"}</h1><p>条件で絞り込んで、一覧で見比べる。{f.group === "sale" ? "再建築や接道などの確認状況でも絞り込めます。" : f.group ? "家賃・初期費用・駅からの距離でも絞り込めます。" : ""}<button type="button" className="text-link" onClick={() => go("/discover")}>1件ずつ見るなら「出会う」</button></p></div><Link go={go} to="/submit" className="button button-dark">掲載する</Link></div>
+    {SALE_ONLY_MODE
+      ? <nav className="group-tabs" aria-label="譲渡のかたち">{[{ id: "", label: "すべて" }, ...SALE_ONLY.map((id) => ({ id, label: CAT[id] }))].map((tab) => { const n = applyFilters(properties, { ...f, category: tab.id }, isListed).length; return <button key={tab.id} type="button" className={f.category === tab.id ? "is-active" : ""} aria-pressed={f.category === tab.id} onClick={() => put("category", tab.id)}>{tab.label}<small>{n}</small></button>; })}</nav>
+      : <nav className="group-tabs" aria-label="種類">{GROUP_TABS.map((tab) => <button key={tab.id} type="button" className={f.group === tab.id ? "is-active" : ""} aria-pressed={f.group === tab.id} onClick={() => pickGroup(tab.id)}>{tab.label}<small>{groupCounts[tab.id] ?? 0}</small></button>)}</nav>}
     <div className="quick-chips" aria-label="よく使う条件">
       {f.group !== "sale" && f.group !== "space" && <>
         {[20000, 30000, 50000].map((v) => <button key={v} type="button" className={f.maxPrice === String(v) ? "is-selected" : ""} onClick={() => put("maxPrice", f.maxPrice === String(v) ? "" : String(v))}>家賃{shortYen(v)}以下</button>)}

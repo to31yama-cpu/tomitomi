@@ -11,6 +11,8 @@ import { QuickChecks } from "../components/Verification";
 import { showsVerification } from "../domain/verification";
 import { initialCost, placeOf } from "../domain/rent";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
+import { builtAgeLabel } from "../domain/builtAge";
+import { inScope } from "../domain/scope";
 
 /*
  * 「家と出会う」：カードを指で動かして、右で「気になる」に保存、左で「今回はパス」。
@@ -239,6 +241,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
             {item.propertyType && <span className="feed-condition-chip">{item.propertyType}</span>}
             {item.floorPlan && <span className="feed-condition-chip is-key">間取り {item.floorPlan}</span>}
             {item.buildingArea && <span className="feed-condition-chip is-key">建物 {item.buildingArea}㎡</span>}
+            {builtAgeLabel(item.builtYear) && <span className="feed-condition-chip is-key" title={item.builtYear}>{builtAgeLabel(item.builtYear)}</span>}
             {item.landArea && <span className="feed-condition-chip">土地 {item.landArea}㎡</span>}
             {item.occupancy && <span className="feed-condition-chip">{item.occupancy}</span>}
           </div>
@@ -261,7 +264,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     <div className="discover-filters" aria-label="表示する家の条件">
       <div className="discover-filter-chips">
         <button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
-        {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain").map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
+        {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain" && inScope({ category: value })).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
       </div>
       <div className="discover-filter-selects">
       <select aria-label="市町村" value={filterMunicipality} onChange={(event) => changeFilter(() => setFilterMunicipality(event.target.value))}>
