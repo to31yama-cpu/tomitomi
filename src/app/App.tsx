@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { setUnreadCount } from "../lib/pageTitle";
+import { setRouteTitle, setUnreadCount } from "../lib/pageTitle";
 import { Layout } from "../components/Layout";
-import { propertyIdFromPath, renderRoute } from "./routes";
+import { propertyIdFromPath, renderRoute, routeTitleOf } from "./routes";
 import { useMarketplace } from "./useMarketplace";
 import { useRouter } from "./useRouter";
 import { useToast } from "./useToast";
@@ -18,6 +18,8 @@ function App() {
   }, m.savedSearches, m.setSavedSearches);
   // タブのタイトルに未読数を出す
   useEffect(() => { setUnreadCount(auth.unread); }, [auth.unread]);
+  // タブのタイトルにページ名を出す
+  useEffect(() => { setRouteTitle(routeTitleOf(path)); }, [path]);
 
   const detailId = propertyIdFromPath(path);
   const detail = detailId === undefined ? undefined : m.listed.find((p) => p.id === detailId);

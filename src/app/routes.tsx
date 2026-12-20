@@ -29,6 +29,19 @@ import { areaFromPath } from "../domain/areas";
 
 export type RouteContext = { path: string; search: string; go: (to: string) => void; toast: (message: string) => void; m: Marketplace; detail?: Property; auth: Auth };
 
+/** タブに出すページ名（ホームは空＝サービス名と説明だけ）。 */
+const ROUTE_TITLES: Record<string, string> = {
+  "/discover": "家と出会う", "/listings": "家・土地を探す", "/favorites": "気になる", "/talks": "トーク", "/mypage": "マイページ",
+  "/submit": "物件を掲載する", "/login": "ログイン", "/signup": "会員登録", "/reset-password": "パスワードの再設定", "/verify-email": "メールアドレスの確認",
+  "/buyers": "家・土地を探している方へ", "/owners": "売りたい・譲りたい方へ", "/faq": "よくある質問", "/contact": "お問い合わせ", "/articles": "読みもの",
+  "/terms": "利用規約", "/privacy": "個人情報の取扱い", "/disclaimer": "免責事項", "/admin": "運営者エリア",
+};
+export function routeTitleOf(path: string): string {
+  if (path.startsWith("/mypage/")) return "掲載の編集";
+  if (path.startsWith("/manage/")) return "掲載の管理";
+  return ROUTE_TITLES[path] ?? "";
+}
+
 /** /properties/:id の id を取り出す（該当しなければ undefined）。 */
 export function propertyIdFromPath(path: string): string | undefined {
   const match = path.match(/^\/properties\/([^/]+)$/);
@@ -47,7 +60,7 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
   if (path.startsWith("/properties/") && detail && (detail.summaryOnly || detail.status !== "public"))
     return <SimplePage go={go} title={`${detail.title}（${STATUS_LABELS[detail.status] ?? "公開終了"}）`} text={detail.status === "sold" ? "この物件は成約済みのため、詳細はご覧いただけません。" : "この物件は掲載休止中のため、詳細はご覧いただけません。掲載者が更新すると再び公開されます。"}/>;
   if (path.startsWith("/properties/")) return detail
-    ? <DetailPage auth={auth} property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
+    ? <DetailPage auth={auth} property={detail} go={go} properties={visible} favorite={favorites.includes(detail.id)} favorites={favorites} toggleFavorite={toggleFavorite} onInquiry={m.addInquiry} onReport={m.addReport} toast={toast} savedTalks={m.savedTalks} setSavedTalks={m.setSavedTalks}/>
     : <SimplePage go={go} title="物件が見つかりません" text="公開終了またはURLが変更された可能性があります。"/>;
   const area = path.startsWith("/area/") ? areaFromPath(path) : null;
   if (area) return <AreaPage key={path} prefecture={area.prefecture} municipality={area.municipality} properties={visible} go={go} favorites={favorites} toggleFavorite={toggleFavorite}/>;

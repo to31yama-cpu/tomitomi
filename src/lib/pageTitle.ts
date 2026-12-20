@@ -1,8 +1,13 @@
 // ブラウザーのタブの題名。ページごとの題名（地域別ページなど）と、未読の件数をまとめて出す。
-const DEFAULT_TITLE = "おうち掲示板｜家との新しい出会いを。";
+import { SITE_TAGLINE } from "../domain/scope";
+
+const DEFAULT_TITLE = `おうち掲示板｜${SITE_TAGLINE}`;
 let pageTitle = "";
+let routeTitle = "";
 let unread = 0;
-const apply = () => { document.title = (unread > 0 ? `(${unread}) ` : "") + (pageTitle || DEFAULT_TITLE); };
+const apply = () => { document.title = (unread > 0 ? `(${unread}) ` : "") + (pageTitle || (routeTitle ? `${routeTitle}｜おうち掲示板` : DEFAULT_TITLE)); };
+/** URL ごとの題名（「探す｜おうち掲示板」など）。物件・地域・プロフィールは各ページが setPageTitle で上書きする。 */
+export function setRouteTitle(title: string) { routeTitle = title; apply(); }
 /** ページ固有の題名を設定する。戻り値を呼ぶと元に戻る（useEffect の後片付けに使う）。 */
 export function setPageTitle(title: string): () => void {
   pageTitle = title; apply();
