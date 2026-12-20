@@ -2,11 +2,13 @@
 // ログイン中はお気に入りの変更をアカウントにも保存し、トークの未読数を定期的に確認する。
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { AuthState, Member } from "../domain/types";
-import { getAuth, listMyTalks, logout as sendLogout, mergeFavorites, saveFavorites } from "../lib/api";
+import { getAuth, listMyTalks, logout as sendLogout, mergeFavorites, mergeSavedSearches, putSavedSearches, saveFavorites } from "../lib/api";
+import { migrateSavedSearches, type SavedSearch } from "../domain/savedSearch";
 
 const EMPTY: AuthState = { user: null, googleEnabled: false, mailConfigured: false, devTools: false };
 
-export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateAction<string[]>>, onNewMessages?: (count: number) => void) {
+export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateAction<string[]>>, onNewMessages?: (count: number) => void,
+  savedSearches: SavedSearch[] = [], setSavedSearches?: Dispatch<SetStateAction<SavedSearch[]>>) {
   const [auth, setAuth] = useState<AuthState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -35,6 +37,23 @@ export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateActi
     const timer = window.setTimeout(() => { saveFavorites(favorites).catch(() => { /* 次の変更で再送 */ }); }, 600);
     return () => window.clearTimeout(timer);
   }, [favorites, userId]);
+
+  // 保存した検索条件も同じ：ログインしたら合わせ、ログイン中は変更をアカウントに保存する
+  const searchesMergedFor = useRef("");
+  useEffect(() => {
+    if (!userId || !setSavedSearches) { searchesMergedFor.current = ""; return; }
+    let active = true;
+    mergeSavedSearches(savedSearches)
+      .then((result) => { if (!active) return; searchesMergedFor.current = userId; setSavedSearches(migrateSavedSearches(result.savedSearches)); })
+      .catch(() => { searchesMergedFor.current = userId; });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+  useEffect(() => {
+    if (!userId || searchesMergedFor.current !== userId) return;
+    const timer = window.setTimeout(() => { putSavedSearches(savedSearches).catch(() => { /* 次の変更で再送 */ }); }, 600);
+    return () => window.clearTimeout(timer);
+  }, [savedSearches, userId]);
 
   // トークの未読数（30秒ごと、画面が表示されているときだけ）
   const lastUnread = useRef<number | null>(null);

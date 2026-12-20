@@ -6,6 +6,7 @@ import { sendMail } from "../mailer.mjs";
 import { allowRequest } from "../security.mjs";
 import { changeStore, currentStore, newProfileId } from "../store.mjs";
 import { profileInput } from "../profiles.mjs";
+import { cleanSavedSearches, mergeSavedSearches } from "../savedSearches.mjs";
 import { cleanText, isEmail } from "../validation.mjs";
 import {
   consumeEmailToken, currentUser, endAllSessions, endSession, hashPassword, issueEmailToken, normalizeEmail, passwordProblem,
@@ -184,6 +185,23 @@ export const accountRoutes = [
     return sendJson(response, 200, { favorites: updated.favorites });
   } },
 
+  // ---- 保存した検索条件（ログインしなくても使え、ログインしたらアカウントに保存する） ----
+  { method: "POST", path: "/api/me/saved-searches/merge", handler: async ({ request, response }) => {
+    const user = requireUser(request, response);
+    if (!user) return;
+    const body = await readJson(request);
+    const updated = await updateUser(user.id, (entry) => { entry.savedSearches = mergeSavedSearches(body.searches, entry.savedSearches || []); });
+    return sendJson(response, 200, { savedSearches: updated.savedSearches });
+  } },
+
+  { method: "PUT", path: "/api/me/saved-searches", handler: async ({ request, response }) => {
+    const user = requireUser(request, response);
+    if (!user) return;
+    const body = await readJson(request);
+    const updated = await updateUser(user.id, (entry) => { entry.savedSearches = cleanSavedSearches(body.searches); });
+    return sendJson(response, 200, { savedSearches: updated.savedSearches });
+  } },
+
   // ---- プロフィール ----
   { method: "PATCH", path: "/api/me", handler: async ({ request, response }) => {
     const user = requireUser(request, response);
@@ -263,7 +281,7 @@ export const accountRoutes = [
     await changeStore((next) => {
       const entry = next.users.find((item) => item.id === user.id);
       // 個人情報を消し、掲載中の物件は掲載終了、進行中のトークは終了にする
-      Object.assign(entry, { email: `deleted-${entry.id}@invalid`, name: "退会済み", passwordHash: "", passwordSalt: "", googleSub: "", favorites: [], identity: { status: "none" }, company: null, deletedAt: new Date().toISOString() });
+      Object.assign(entry, { email: `deleted-${entry.id}@invalid`, name: "退会済み", passwordHash: "", passwordSalt: "", googleSub: "", favorites: [], savedSearches: [], identity: { status: "none" }, company: null, deletedAt: new Date().toISOString() });
       for (const property of next.properties) if (property.ownerUserId === user.id && !["sold", "closed", "rejected"].includes(property.status)) property.status = "closed";
       for (const talk of next.talks) if ((talk.requesterUserId === user.id || talk.ownerUserId === user.id) && talk.status === "open") { talk.status = "closed"; talk.closedAt = new Date().toISOString(); }
       next.sessions = next.sessions.filter((session) => session.userId !== user.id);

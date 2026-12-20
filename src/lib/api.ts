@@ -1,3 +1,4 @@
+import type { SavedSearch } from "../domain/savedSearch";
 import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, ProfileLink, ProfileSettings, Property, PublicProfile, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
@@ -173,6 +174,8 @@ export const resendVerification = () => request("/api/auth/resend-verification",
 export const requestPasswordReset = (email: string) => request("/api/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email }) });
 export const confirmPasswordReset = (token: string, password: string) => request("/api/auth/password-reset/confirm", { method: "POST", body: JSON.stringify({ token, password }) });
 export const mergeFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites/merge", { method: "POST", body: JSON.stringify({ ids }) });
+export const mergeSavedSearches = (searches: SavedSearch[]): Promise<{ savedSearches: SavedSearch[] }> => request("/api/me/saved-searches/merge", { method: "POST", body: JSON.stringify({ searches }) });
+export const putSavedSearches = (searches: SavedSearch[]): Promise<{ savedSearches: SavedSearch[] }> => request("/api/me/saved-searches", { method: "PUT", body: JSON.stringify({ searches }) });
 export const saveFavorites = (ids: string[]): Promise<{ favorites: string[] }> => request("/api/me/favorites", { method: "PUT", body: JSON.stringify({ ids }) });
 export const updateProfile = (value: { name?: string; accountType?: "general" | "company"; notifyEmail?: boolean; shareReadStatus?: boolean; profile?: Partial<ProfileSettings> }): Promise<{ user: Member }> => request("/api/me", { method: "PATCH", body: JSON.stringify(value) });
 export const changePassword = (current: string, password: string) => request("/api/me/password", { method: "POST", body: JSON.stringify({ current, password }) });
