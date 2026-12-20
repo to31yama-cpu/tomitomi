@@ -11,6 +11,7 @@ import type { Property } from "../domain/types";
 import { AvailabilityBadge, CategoryTag, Link, PropertyStats } from "./ui";
 import { SpecialNoteBadges } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
+import { builtAgeLabel } from "../domain/builtAge";
 
 export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void;
@@ -30,11 +31,12 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   </article>;
 }
 
-/** 一覧で大事な広さ・間取り（間取りと建物面積を強調）。 */
+/** 一覧で大事な広さ・間取り・築年数（間取り・建物面積・築年数を強調）。 */
 export function specOf(p: Property): { label: string; key?: boolean }[] {
   return [
     p.floorPlan ? { label: p.floorPlan, key: true } : null,
     p.buildingArea ? { label: `建物${p.buildingArea}㎡`, key: true } : null,
+    builtAgeLabel(p.builtYear) ? { label: builtAgeLabel(p.builtYear), key: true } : null,
     p.landArea && !isRent(p.category) ? { label: `土地${p.landArea}㎡` } : null,
   ].filter((x): x is { label: string; key?: boolean } => Boolean(x));
 }
