@@ -94,3 +94,15 @@
 .preview-banner b { color: var(--c-info-text); }
 .preview-banner-actions { display: inline-flex; gap: var(--space-3); }
 .preview-banner-actions a, .preview-banner-actions .text-link { color: var(--c-info-text); font-size: var(--text-xs); text-decoration: underline; }
+
+/* ===== サンプルのイメージ画像（AI生成） ===== */
+/* 画像の枠は 4:3 にそろえる（画像自体も 4:3 でトリミング済み。はみ出す分は中央で切る） */
+.board-thumb { height: auto; aspect-ratio: 4 / 3; align-self: start; }
+.board-list.is-compact .board-thumb { height: auto; }
+.image-kind-badge { position: absolute; left: 4px; top: 4px; z-index: 2; padding: 0 var(--space-1); border-radius: var(--radius-1); background: var(--c-inverse-bg); color: var(--c-inverse-text); font-size: var(--text-2xs); line-height: 1.6; letter-spacing: .02em; pointer-events: none; }
+.gallery-thumbs button { position: relative; }
+.cover-sample.is-ai { background: var(--c-inverse-bg); color: var(--c-inverse-text); }
+.ai-image-note { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--c-info-line); background: var(--c-info-soft); color: var(--c-text); font-size: var(--text-xs); line-height: 1.7; }
+.ai-image-note b { color: var(--c-info-text); }
+.lightbox-badge { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); padding: var(--space-1) var(--space-3); border-radius: var(--radius-round); background: var(--c-inverse-bg); color: var(--c-inverse-text); font-size: var(--text-sm); white-space: nowrap; }
+.detail-grid .cover-large { height: auto; aspect-ratio: 4 / 3; }

@@ -22,6 +22,7 @@ import type { SavedTalk } from "../lib/storage";
 import { detailCards, mapLink } from "../domain/detailFields";
 import { SpecialNoteBadges } from "../components/SpecialNoteTags";
 import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
+import { isAiSampleImage, thumbOf } from "../domain/sampleImages";
 
 /** 確認状況の欄に出す項目（売買では「物件の状態」「権利・土地情報」から外す）。 */
 const VERIFIED_FIELDS = ["rebuild", "roadAccess", "boundary", "utilities", "roofLeak"];
@@ -103,10 +104,11 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
     <div className="detail-grid">
       <div>
         <Cover property={property} large/>
-        {images.length > 1 && <div className="gallery-thumbs">{images.map((src, i) => <button key={src + i} onClick={() => setLightbox(i)}><img src={src} alt={property.title + " の画像" + (i + 1)} onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }}/></button>)}</div>}
+        {images.length > 1 && <div className="gallery-thumbs">{images.map((src, i) => <button key={src + i} onClick={() => setLightbox(i)}><img src={thumbOf(src)} width={480} height={360} loading="lazy" decoding="async" alt={(isAiSampleImage(src) ? "イメージ画像（AI生成）：" : "") + property.title + " の画像" + (i + 1)} onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }}/>{isAiSampleImage(src) && <span className="image-kind-badge">イメージ</span>}</button>)}</div>}
         {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません（試作サンプルのため、URL掲載のみ対応）。</div>}
+        {images.some(isAiSampleImage) && <p className="ai-image-note"><b>イメージ画像について：</b>この掲載例の画像は、AIで作ったイメージ画像です。実在の物件の写真ではなく、建物の状態・設備・周りの様子を示すものではありません。</p>}
         {images.length > 0 && <div className="gallery-hint">写真をタップすると拡大表示できます。</div>}
-        {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる"><LuX className="icon" aria-hidden="true"/></button></div>}
+        {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt={isAiSampleImage(images[lightbox]) ? "イメージ画像（AI生成）" : "拡大写真"}/>{isAiSampleImage(images[lightbox]) && <span className="lightbox-badge">イメージ画像（AI生成）・実在の物件の写真ではありません</span>}<button className="lightbox-close" aria-label="閉じる"><LuX className="icon" aria-hidden="true"/></button></div>}
         {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
           : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong></div>}
         {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる</a>}

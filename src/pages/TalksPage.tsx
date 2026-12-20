@@ -8,6 +8,7 @@ import type { MemberTalk, Property } from "../domain/types";
 import { listMyTalks, openTalkSession } from "../lib/api";
 import type { SavedTalk } from "../lib/storage";
 import { SafetyButton, SafetyDialog } from "../components/SafetyNotice";
+import { thumbOf } from "../domain/sampleImages";
 
 const listTime = (iso: string) => {
   const date = new Date(iso);
@@ -56,7 +57,7 @@ export function Messenger({ go, auth, search, basePath = "/talks" }: { go: (to: 
         : rows.length === 0 ? <div className="messenger-empty"><p>{filter === "unread" ? "未読のトークはありません。" : "該当するトークはありません。"}</p></div>
         : <ul className="talk-rows">{rows.map((talk) => <li key={talk.id}>
           <button type="button" className={"talk-row" + (talk.unread > 0 ? " is-unread" : "") + (talk.id === selectedId ? " is-active" : "") + (talk.status === "closed" ? " is-closed" : "")} onClick={() => open(talk.id)} aria-current={talk.id === selectedId ? "true" : undefined}>
-            <span className="talk-thumb">{talk.propertyImage ? <img src={talk.propertyImage} alt="" loading="lazy"/> : <span aria-hidden="true">家</span>}</span>
+            <span className="talk-thumb">{talk.propertyImage ? <img src={thumbOf(talk.propertyImage)} alt="" loading="lazy" decoding="async"/> : <span aria-hidden="true">家</span>}</span>
             <span className="talk-row-body">
               <span className="talk-row-top"><span className="talk-row-name">{talk.counterpartName}{talk.counterpartName === "掲載者" ? "" : "さん"}</span><time>{listTime(talk.lastMessageAt)}</time></span>
               <span className="talk-row-property">{talk.role === "owner" ? "自分の物件" : "問い合わせ"}・{talk.propertyTitle || "物件"}{talk.status === "closed" ? "（終了）" : ""}</span>

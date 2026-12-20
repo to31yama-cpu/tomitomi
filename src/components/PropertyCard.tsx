@@ -12,6 +12,7 @@ import { AvailabilityBadge, CategoryTag, Link, PropertyStats } from "./ui";
 import { SpecialNoteBadges } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 import { builtAgeLabel } from "../domain/builtAge";
+import { isAiSampleImage, srcSetOf, thumbOf } from "../domain/sampleImages";
 
 export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   property: Property; go: (to: string) => void; favorite: boolean; toggleFavorite: (id: string) => void;
@@ -52,7 +53,8 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
   const to = "/properties/" + property.id;
   return <li className={"board-row" + (property.summaryOnly || property.status === "sold" || property.status === "expired" ? " is-closed" : "")}>
     <a href={to} className="board-thumb" onClick={(event) => { event.preventDefault(); go(to); }} tabIndex={-1} aria-hidden="true">
-      {image ? <img src={image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }}/> : <span>写真なし</span>}
+      {image ? <img src={thumbOf(image)} alt="" width={480} height={360} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }}/> : <span>写真なし</span>}
+      {isAiSampleImage(image) && <span className="image-kind-badge">イメージ画像</span>}
       {(property.images || []).length > 1 && <small>{property.images.length}枚</small>}
       {(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}
     </a>
@@ -92,8 +94,9 @@ export function Cover({ property, large = false }: { property: Property; large?:
       if (Math.abs(delta) > 42) setIndex((value) => (value + (delta < 0 ? 1 : -1) + images.length) % images.length);
       setTouchX(null);
     }}>
-    {images.length ? <img key={images[current]} src={images[current]} alt={property.title + " の画像" + (current + 1)} loading="lazy" decoding="async" onError={() => setFailed((all) => [...all, images[current]])}/> : <div className="cover-art"><div className="sun"></div><div className="hill hill-one"></div><div className="hill hill-two"></div><div className="house-shape"><span></span></div><div className="cover-caption"><span>{property.prefecture} · {property.municipality}</span><b>{property.propertyType}</b></div></div>}
-    {property.isSample && <span className="cover-sample">サンプルイラスト</span>}
+    {images.length ? <img key={images[current]} src={images[current]} srcSet={srcSetOf(images[current])} sizes={large ? "(min-width: 900px) 640px, 100vw" : "(min-width: 900px) 520px, 100vw"} width={1200} height={900} alt={(isAiSampleImage(images[current]) ? "イメージ画像（AI生成）：" : "") + property.title + " の画像" + (current + 1)} loading={large ? "eager" : "lazy"} decoding="async" onError={() => setFailed((all) => [...all, images[current]])}/> : <div className="cover-art"><div className="sun"></div><div className="hill hill-one"></div><div className="hill hill-two"></div><div className="house-shape"><span></span></div><div className="cover-caption"><span>{property.prefecture} · {property.municipality}</span><b>{property.propertyType}</b></div></div>}
+    {isAiSampleImage(images[current]) ? <span className="cover-sample is-ai" title="AIで作ったイメージ画像です。実在の物件の写真ではありません。">イメージ画像（AI生成）</span>
+      : property.isSample && <span className="cover-sample">サンプルイラスト</span>}
     {images.length > 1 && <>
       <button type="button" className="cover-arrow cover-arrow-prev" onClick={move(-1)} onPointerDown={(event) => event.stopPropagation()} aria-label="前の画像"><span>‹</span></button>
       <button type="button" className="cover-arrow cover-arrow-next" onClick={move(1)} onPointerDown={(event) => event.stopPropagation()} aria-label="次の画像"><span>›</span></button>

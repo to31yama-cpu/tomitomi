@@ -1,4 +1,5 @@
 // 動作確認用の架空サンプル物件。実在の物件ではありません。
+import { photo, photoLabel, SAMPLE_PHOTO_SETS } from "./sampleImages";
 import { normalizeSpecialNoteTags } from "./specialNotes";
 import type { Category, Property } from "./types";
 
@@ -100,4 +101,21 @@ for (const property of SAMPLE_PROPERTIES) if (SAMPLE_VERIFICATIONS[property.id])
     specialNoteTags: ["for-diy"], selectionPriority: "reuse", preferredUse: "住まいとして、または週末の家庭菜園の拠点に（架空の条件）",
     rebuild: "", boundary: "", views: 34, likes: 9,
   });
+}
+
+// 架空サンプルの画像を「イメージ画像（AI生成）」にする（src/domain/sampleImages.ts）。
+// sample-19 は、外観とリビングの1枚目だけを差し替え、ほかの場所（キッチン・浴室など）はイラストのまま残す。
+for (const property of SAMPLE_PROPERTIES) {
+  const set = SAMPLE_PHOTO_SETS[property.id];
+  if (!set) continue;
+  const photos = set.map(photo);
+  const labels = Object.fromEntries(set.map((name) => [photo(name), photoLabel(name)]));
+  if (property.id === "sample-19") {
+    const rest = property.images.filter((url) => !/sample-19-(exterior-1|living-1)\.svg$/.test(url));
+    property.images = [photos[0], ...rest.slice(0, 1), photos[1], ...rest.slice(1)];
+    property.imageLabels = { ...(property.imageLabels || {}), ...labels };
+  } else {
+    property.images = photos; // イラストとイメージ画像を混ぜない
+    property.imageLabels = labels;
+  }
 }

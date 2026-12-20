@@ -9,6 +9,7 @@ import { GROUP_TABS, isRent, listPrice } from "../../domain/rent";
 import type { Property, Status } from "../../domain/types";
 import { bulkMyProperties, claimProperty, listMyProperties, renewMyProperty, setMyPropertyStatus, type BulkAction } from "../../lib/api";
 import { saveDraft } from "../../lib/storage";
+import { thumbOf } from "../../domain/sampleImages";
 
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleDateString("ja-JP") : "";
@@ -158,7 +159,7 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
           const done = DONE.includes(status); const listed = status === "public" || status === "expired";
           return <li key={item.id} className={"my-row" + (selected.includes(item.id) ? " is-selected" : "") + (done ? " is-done" : "")}>
             <input type="checkbox" checked={selected.includes(item.id)} disabled={done} onChange={() => toggle(item.id)} aria-label={`${item.title}を選ぶ`}/>
-            <div className="my-thumb">{item.images?.[0] ? <img src={item.images[0]} alt="" loading="lazy"/> : <span>写真なし</span>}</div>
+            <div className="my-thumb">{item.images?.[0] ? <img src={thumbOf(item.images[0])} alt="" loading="lazy" decoding="async"/> : <span>写真なし</span>}</div>
             <div className="my-main">
               <div className="my-badges"><StatusBadge status={status}/>{status === "public" && item.availability === "paused" && <span className="status status-expired">受付停止中</span>}{item.negotiating && status === "public" && <span className="status status-pending">交渉中</span>}{item.liveEdit && <span className="tiny muted">変更は運営者の確認待ち</span>}{flags.map((f) => <span key={f} className="my-flag">{f}</span>)}</div>
               <button type="button" className="my-title" onClick={() => go(done ? `/properties/${encodeURIComponent(item.id)}` : `/mypage/properties/${encodeURIComponent(item.id)}`)}>{item.title}</button>
