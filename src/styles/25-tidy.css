@@ -1,0 +1,64 @@
+/*
+  点検メモ「先に直したい8つ」（2026-12-20）
+  ・物件詳細：価格の重複を減らす／確かめたいことを色分け／確認状況の詳しい内容はたたむ／カードの中のカードをやめる
+  ・見出しの大きさをそろえる（物件名だけ大きく）
+  ・マイページ・トークは広い画面いっぱいに
+  ・スマホで押しやすく（見た目は変えずに押せる範囲を広げる）
+*/
+
+/* ===== 物件詳細 ===== */
+@media (min-width: 761px) {
+  /* PCでは価格は右の枠に出ているので、写真の下の価格帯は出さない */
+  .detail-price.is-sale-band { display: none; }
+}
+.checklist { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.checklist li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+.checklist li b { font-weight: var(--font-weight-5); white-space: nowrap; }
+.checklist li > span, .checklist li > .vbadge { justify-self: end; }
+.checklist-open { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+.checklist-text { color: var(--c-text-muted); font-size: var(--text-xs); text-align: right; }
+.checklist .vbadge b { white-space: nowrap; }
+
+.verify-section.is-collapsible > summary { display: flex; align-items: baseline; gap: var(--space-3); cursor: pointer; list-style: none; }
+.verify-section.is-collapsible > summary::-webkit-details-marker { display: none; }
+.verify-section.is-collapsible > summary::before { content: ""; align-self: center; width: var(--space-2); height: var(--space-2); border-right: 2px solid var(--c-text-muted); border-bottom: 2px solid var(--c-text-muted); transform: rotate(-45deg); transition: transform .15s; }
+.verify-section.is-collapsible[open] > summary::before { transform: rotate(45deg); }
+.verify-section.is-collapsible > summary h2 { margin: 0; font-size: var(--text-lg); }
+.verify-section.is-collapsible > summary span { color: var(--c-text-muted); font-size: var(--text-xs); }
+.verify-section.is-collapsible[open] > summary { margin-bottom: var(--space-3); }
+
+/* カードの中のカードをやめる（所在地・掲載者） */
+.approx-location { padding: 0; border: 0; background: none; }
+.owner-section .owner-card { padding: var(--space-2) 0; border: 0; border-bottom: 1px solid var(--c-line); border-radius: 0; background: none; box-shadow: none; }
+
+.report-row-links { display: inline-flex; flex-wrap: wrap; gap: var(--space-4); }
+.detail-more-list { margin-top: var(--space-3); border-inline: 0; border-radius: 0; box-shadow: none; background: none; }
+
+/* ===== 見出しの大きさ（物件名だけ大きく、ほかは24px） ===== */
+.page-intro h1, .page-heading h1, .listings-page .page-heading h1, .area-head h1, .talks-page-head h1 { font-size: var(--text-2xl); line-height: 1.35; }
+.page-intro { margin-bottom: var(--space-5); }
+@media (max-width: 760px) {
+  .page-intro h1, .page-heading h1, .listings-page .page-heading h1, .area-head h1, .talks-page-head h1, .compact-heading h1 { font-size: var(--text-xl); }
+  .detail-head h1 { font-size: var(--text-2xl); }
+}
+
+/* ===== 広い画面：マイページ・トークは画面いっぱい ===== */
+@media (min-width: 1100px) {
+  .page-wrap.narrow.is-wide, .talks-page { max-width: none; }
+}
+
+/* ===== スマホ：押せる範囲を広げる（見た目の大きさはそのまま） ===== */
+@media (max-width: 760px) {
+  .preview-banner a, .preview-banner button,
+  .breadcrumbs a, .breadcrumb a { display: inline-block; padding-block: var(--space-3); margin-block: calc(var(--space-3) * -1); }
+  .footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cover-dot { position: relative; }
+  .cover-dot::after { content: ""; position: absolute; inset: calc(var(--space-4) * -1) -3px; }
+  .my-more > summary { display: inline-flex; align-items: center; min-height: 44px; }
+  .report-row-links .text-link { min-height: 44px; }
+  .inquiry-templates .choice-chip, .price-chips button { min-height: 40px; }
+  .cover-arrow::after { content: ""; position: absolute; inset: calc(var(--space-2) * -1); }
+}
+.checklist li.is-unconfirmed .checklist-text { color: var(--c-text-muted); }
+.checklist-section h2 { flex-wrap: wrap; row-gap: var(--space-1); }
+.checklist-section h2 small { white-space: nowrap; }

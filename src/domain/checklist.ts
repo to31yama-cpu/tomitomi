@@ -1,5 +1,5 @@
 import type { Property } from "./types";
-import { showsVerification, statusText, verificationOf, verifyItemsFor, type VerifyKey } from "./verification";
+import { showsVerification, statusText, verificationOf, verifyItemsFor, type VerifyKey, type VerifySource, type VerifyStatus } from "./verification";
 import { isUnknownValue } from "./unknown";
 
 /**
@@ -8,7 +8,8 @@ import { isUnknownValue } from "./unknown";
  * 確認したかどうかの判定はしない（掲載者の申告のまま）。
  */
 export type CheckState = "stated" | "unconfirmed";
-export type CheckItem = { key: string; label: string; state: CheckState; text: string };
+/** status：確認状況の項目のときの状態（色分けに使う：緑=問題なし／赤=不可・問題あり／オレンジ=条件付き／黄=未確認／青=調査中）。 */
+export type CheckItem = { key: string; label: string; state: CheckState; text: string; status?: VerifyStatus; source?: VerifySource };
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
@@ -18,8 +19,8 @@ export function purchaseChecklist(p: Property): CheckItem[] {
     !value || isUnknownValue(value) || /未確認|不明/.test(value) ? { key, label, state: "unconfirmed", text: !value ? "未確認" : isUnknownValue(value) ? "わからない" : value } : { key, label, state: "stated", text: value };
   const fromVerify = (key: VerifyKey, label: string): CheckItem => {
     const v = verificationOf(p, key);
-    if (!v.registered || v.status === "unconfirmed" || v.status === "investigating") return { key, label, state: "unconfirmed", text: v.status === "investigating" ? "調査中" : "未確認" };
-    return { key, label, state: "stated", text: statusText(key, v.status).label };
+    if (!v.registered || v.status === "unconfirmed" || v.status === "investigating") return { key, label, state: "unconfirmed", text: v.status === "investigating" ? "調査中" : "未確認", status: v.registered ? v.status : "unconfirmed" };
+    return { key, label, state: "stated", text: statusText(key, v.status).label, status: v.status, source: v.source };
   };
   const building = verifyItemsFor(p).some((item) => item.key === "roofLeak");
   const items: CheckItem[] = [

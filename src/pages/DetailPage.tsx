@@ -7,13 +7,13 @@ import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Inquiry, Property, Report } from "../domain/types";
 import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
-import { Cover, PropertyCard } from "../components/PropertyCard";
+import { Cover, PropertyRow } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
 import { Badges } from "../components/LoginRequired";
 import { problemTagsOf } from "../domain/conditionFields";
 import { areaPath } from "../domain/areas";
 import { showsVerification } from "../domain/verification";
-import { VerificationSection } from "../components/Verification";
+import { VerificationSection, VerifyBadge } from "../components/Verification";
 import { ConditionSection } from "../components/ConditionSection";
 import { ProblemTagGroups } from "../components/SpecialNoteTags";
 import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
@@ -29,8 +29,8 @@ const VERIFIED_FIELDS = ["rebuild", "roadAccess", "boundary", "utilities", "roof
 const BASIC_KEYS = ["category", "listingRole", "location", "access", "floorPlan", "landArea", "buildingArea", "structure", "builtYear", "floors", "parking", "utilities"] as const;
 const BASIC_LABELS: Record<(typeof BASIC_KEYS)[number] | "handover", string> = { category: "物件分類", listingRole: "掲載者区分", location: "所在地", access: "交通", floorPlan: "間取り", landArea: "土地面積", buildingArea: "建物面積", structure: "構造", builtYear: "築年", floors: "階数", parking: "駐車場", utilities: "上下水道・設備", handover: "引渡し" };
 
-export function DetailPage({ property, go, properties, favorite, toggleFavorite, onReport, toast, savedTalks, setSavedTalks, auth }: {
-  property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
+export function DetailPage({ property, go, properties, favorite, favorites = [], toggleFavorite, onReport, toast, savedTalks, setSavedTalks, auth }: {
+  property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; favorites?: string[]; toggleFavorite: (id: string) => void;
   onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
   onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void;
   savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void; auth: Auth;
@@ -98,7 +98,7 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.municipality}の物件`, to: areaPath(property.prefecture, property.municipality) }, { label: property.title }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{placeOf(property)}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} sample={property.isSample} className="detail-stats"/><Badges badges={ownerBadges}/></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{placeOf(property)}{property.status !== "public" && <>　·　<StatusBadge status={property.status}/></>}</p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} sample={property.isSample} className="detail-stats"/><Badges badges={ownerBadges}/></div>
     </div>
     {property.isSample && <SampleNote/>}
     <div className="detail-grid">
@@ -106,11 +106,11 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         <Cover property={property} large/>
         {images.length > 1 && <div className="gallery-thumbs">{images.map((src, i) => <button key={src + i} onClick={() => setLightbox(i)}><img src={thumbOf(src)} width={480} height={360} loading="lazy" decoding="async" alt={(isAiSampleImage(src) ? "イメージ画像（AI生成）：" : "") + property.title + " の画像" + (i + 1)} onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }}/>{isAiSampleImage(src) && <span className="image-kind-badge">イメージ</span>}</button>)}</div>}
         {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません（試作サンプルのため、URL掲載のみ対応）。</div>}
-        {images.some(isAiSampleImage) && <p className="ai-image-note"><b>イメージ画像について：</b>この掲載例の画像は、AIで作ったイメージ画像です。実在の物件の写真ではなく、建物の状態・設備・周りの様子を示すものではありません。</p>}
-        {images.length > 0 && <div className="gallery-hint">写真をタップすると拡大表示できます。</div>}
+        {images.some(isAiSampleImage) ? <p className="ai-image-note"><b>イメージ画像：</b>AIで作った画像で、実在の物件・建物の状態を示すものではありません。写真を押すと拡大します。</p>
+          : images.length > 0 && <div className="gallery-hint">写真を押すと拡大します。</div>}
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt={isAiSampleImage(images[lightbox]) ? "イメージ画像（AI生成）" : "拡大写真"}/>{isAiSampleImage(images[lightbox]) && <span className="lightbox-badge">イメージ画像（AI生成）・実在の物件の写真ではありません</span>}<button className="lightbox-close" aria-label="閉じる"><LuX className="icon" aria-hidden="true"/></button></div>}
         {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
-          : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong></div>}
+          : <div className="detail-price is-sale-band"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong></div>}
         {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる</a>}
         {rent && <section className="detail-card rent-terms">
           <h2>賃貸の条件</h2>
@@ -135,13 +135,16 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         </section>
         {checklist.length > 0 && <section className="detail-card checklist-section" id="checklist" aria-labelledby="checklist-title">
           <h2 id="checklist-title">取引の前に確かめたいこと<small>{unconfirmed > 0 ? `未確認 ${unconfirmed}項目` : "すべて記載あり"}</small></h2>
-          <ul className="checklist">{checklist.map((item) => <li key={item.key} className={"is-" + item.state}>
-            {item.state === "stated" ? <LuCircleCheck className="icon" aria-hidden="true"/> : <LuCircleAlert className="icon" aria-hidden="true"/>}
-            <b>{item.label}</b><span>{item.state === "stated" ? item.text : `${item.text}：問い合わせで確認`}</span>
-          </li>)}</ul>
+          <ul className="checklist">{checklist.map((item) => { const plain = ["未確認", "わからない", "調査中"].includes(item.text); return <li key={item.key} className={"is-" + item.state}>
+            <b>{item.label}</b>
+            {item.status ? <VerifyBadge itemKey={item.key} label="" status={item.status} source={item.source}/>
+              : item.state === "stated" ? <span>{item.text}</span>
+              : <span className="checklist-open">{!plain && <span className="checklist-text">{item.text}</span>}<VerifyBadge itemKey={item.key} label="" status="unconfirmed"/></span>}
+          </li>; })}</ul>
+          <p className="checklist-note">未確認の項目は、掲載者にトークで確認できます。</p>
           <p className="checklist-note">記載は掲載者の申告です。「確認済み」の表示があるもの以外は、運営者は確かめていません。</p>
         </section>}
-        {verify && <VerificationSection property={property}/>}
+        {verify && <VerificationSection property={property} collapsed={checklist.length > 0}/>}
         {hasBuilding && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」の項目や載っていない項目は、トークで確認できます。"/>}
         {!hasBuilding && property.leftovers && <ConditionSection title="物件の状態" id="condition" property={property} section="building" only={["leftovers"]}/>}
         {problemTags.length > 0 && <section className="detail-card note-section" aria-labelledby="problem-tags-title">
@@ -157,10 +160,9 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
             <Info label="条件で重視すること" value={detailMap.selectionPriority}/><Info label="希望する活用方法" value={property.preferredUse}/>
           </div>
         </section>}
-        {!rent && <section className="detail-card cost-info">
-          <h2>費用情報</h2>
+        {!rent && (property.ownerContribution > 0 || property.removalCostNote || property.otherCostNote) && <section className="detail-card cost-info">
+          <h2>価格のほかの費用</h2>
           <div className="info-grid">
-            <Info label="希望価格・譲渡代金" value={listPrice(property)}/>
             {property.ownerContribution > 0 && <Info label="所有者の費用負担（引き取り費用など）" value={money(property.ownerContribution)}/>}
             <Info label="残置物の撤去費用" value={property.removalCostNote || ""}/>
             <Info label="その他の条件付き費用" value={property.otherCostNote || ""}/>
@@ -190,13 +192,8 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
             <li>{LEGAL}</li>
           </ul>
         </section>
-        <div className="report-row" id="report"><span>掲載情報に不備を見つけましたか？</span><button className="text-link" onClick={() => setReportOpen(!reportOpen)}>掲載内容を報告</button></div>
+        <div className="report-row" id="report"><span>掲載情報に不備を見つけましたか？</span><span className="report-row-links"><button className="text-link" onClick={share}>共有する</button><button className="text-link" onClick={print}>印刷する</button><button className="text-link" onClick={() => setReportOpen(!reportOpen)}>掲載内容を報告</button></span></div>
         {reportOpen && (reportSent ? <div className="success-box">{reportMessage ? `このブラウザーに保存しました。${reportMessage}` : "掲載報告を受け付け、運営画面に保存しました。"}</div> : <form className="detail-card report-form" onSubmit={submitReport}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>写真・文章の無断転載（権利侵害）</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
-        <div className="detail-actions-row">
-          <button className="button button-outline" onClick={() => go("/listings")}>一覧へ戻る</button>
-          <button className="button button-outline" onClick={print}>印刷する</button>
-          <button className="button button-outline" onClick={share}>共有する</button>
-        </div>
         {owner && <section className="detail-card owner-section" aria-labelledby="owner-section-title">
           <h2 id="owner-section-title">掲載者について</h2>
           <a className="owner-card" href={`/users/${owner.id}`} onClick={openOwner}>
@@ -208,10 +205,10 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <p className="muted small ownership-note">「本人確認済み」は掲載者本人であることの確認です。物件の所有者であることや、売る権限があることの確認ではありません。{property.ownershipVerified ? "" : "所有権・売却権限は、取引の前に登記事項証明書などで必ず確認してください。"}</p>
           {ownerOthers.length > 0 && <>
             <div className="owner-others-head"><h3>この掲載者のほかの物件</h3><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
-            <div className="card-grid similar-grid">{ownerOthers.slice(0, 4).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div>
+            <ul className="board-list is-compact detail-more-list">{ownerOthers.slice(0, 4).map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={() => toggleFavorite(p.id)}/>)}</ul>
           </>}
         </section>}
-        {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><div className="card-grid similar-grid">{similar.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div></section>}
+        {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><ul className="board-list is-compact detail-more-list">{similar.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={() => toggleFavorite(p.id)}/>)}</ul></section>}
       </div>
       <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">

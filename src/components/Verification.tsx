@@ -27,10 +27,9 @@ export function CardVerifications({ property }: { property: Property }) {
 }
 
 /** 物件ページ：すべての確認項目。 */
-export function VerificationSection({ property }: { property: Property }) {
+export function VerificationSection({ property, collapsed = false }: { property: Property; collapsed?: boolean }) {
   const items = verifyItemsFor(property);
-  return <section className="detail-card verify-section" aria-labelledby="verify-title">
-    <h2 id="verify-title">確認状況</h2>
+  const body = <>
     <p className="muted small">「掲載者申告」は掲載者が自分で答えた内容、「確認済み」は運営者が資料などの根拠を確認した内容です。登録のない項目は「未確認」と表示します。</p>
     <ul className="verify-list">{items.map((item) => {
       const v = verificationOf(property, item.key);
@@ -43,7 +42,10 @@ export function VerificationSection({ property }: { property: Property }) {
         {details.length > 0 && <dl className="verify-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       </li>;
     })}</ul>
-  </section>;
+  </>;
+  // 物件ページでは「取引の前に確かめたいこと」に結果をまとめて出すので、詳しい内容（備考・確認の根拠）はたたんでおく
+  if (collapsed) return <details className="detail-card verify-section is-collapsible"><summary><h2 id="verify-title">確認状況の詳しい内容</h2><span>備考・確認の根拠</span></summary>{body}</details>;
+  return <section className="detail-card verify-section" aria-labelledby="verify-title"><h2 id="verify-title">確認状況</h2>{body}</section>;
 }
 
 /** 掲載・編集フォーム：確認状況の入力（再建築は確認根拠・確認日・確認者・備考も）。 */

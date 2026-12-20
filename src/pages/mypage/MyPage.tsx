@@ -25,7 +25,7 @@ export function MyPage({ go, search, auth, properties, favorites, toast }: { go:
   if (!auth.ready) return <div className="wrap page-wrap narrow"><p className="muted">読み込んでいます…</p></div>;
   if (!auth.user) return <div className="wrap page-wrap narrow"><PageIntro kicker="" title="マイページ" text=""/><LoginRequired auth={auth} go={go} next="/mypage" purpose="マイページの利用"/></div>;
   const user = auth.user;
-  return <div className="wrap page-wrap narrow">
+  return <div className="wrap page-wrap narrow is-wide">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "マイページ" }]} />
     <PageIntro kicker="" title={`${user.name || "会員"}さんのマイページ`} text={user.email}>
       <Badges badges={[...(user.emailVerified ? ["メール確認済み"] : []), ...(user.identityStatus === "verified" ? ["本人確認済み"] : []), ...(user.company?.status === "verified" ? ["宅建業者確認済み"] : [])]}/>
