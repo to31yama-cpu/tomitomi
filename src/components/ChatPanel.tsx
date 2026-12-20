@@ -1,7 +1,7 @@
 import { LuHouse, LuInfo, LuPaperclip, LuTriangleAlert } from "react-icons/lu";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Attachment, ChatMessage, ChatRole, ChatSession, TalkStatus } from "../domain/types";
-import { ApiRequestError, attachmentUrl, closeTalk, listTalkMessages, openTalkSession, reportTalkMessage, sendTalkMessage, uploadTalkAttachment } from "../lib/api";
+import { ApiRequestError, attachmentUrl, listTalkMessages, openTalkSession, reportTalkMessage, sendTalkMessage, uploadTalkAttachment } from "../lib/api";
 import { Badges } from "./LoginRequired";
 
 const POLL_INTERVAL_MS = 5000;
@@ -52,7 +52,7 @@ type ViewProps = {
 };
 
 /** トークの見た目（メッセージ一覧と入力欄）。会員のトーク・以前の方式・デモで共通。 */
-export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, messages, status, sending, error, onSend, onClose, note, counterpartReadAt, blocked, talkId, onUpload, onReport, variant = "inline", onBack, onOpenProperty }: ViewProps) {
+export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, messages, status, sending, error, onSend, note, counterpartReadAt, blocked, talkId, onUpload, onReport, variant = "inline", onBack, onOpenProperty }: ViewProps) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -117,7 +117,6 @@ export function ChatView({ role, counterpart, counterpartBadges, propertyTitle, 
         </form>
         <div className="chat-foot">
           <small className="chat-count">{text.length}/{MAX_LENGTH}文字・Ctrl（⌘）+Enterでも送信</small>
-          {onClose && <button type="button" className="text-link chat-close" onClick={onClose}>トークを終了する</button>}
         </div>
       </>}
   </section>;
@@ -183,11 +182,6 @@ export function ChatPanel({ talkId, role: legacyRole, code, initialSession, onId
       return false;
     } finally { setSending(false); }
   };
-  const close = async () => {
-    if (!window.confirm("このトークを終了しますか？ 終了すると、どちらからもメッセージを送れなくなります。")) return;
-    try { const status = await closeTalk(talkId, token); setMeta((current) => ({ ...current, status })); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "トークを終了できませんでした。"); }
-  };
   const report = async (message: ChatMessage) => {
     const reason = window.prompt("通報の理由を入力してください（例：不適切な表現、詐欺の疑い）", "不適切な内容");
     if (reason === null) return;
@@ -197,7 +191,7 @@ export function ChatPanel({ talkId, role: legacyRole, code, initialSession, onId
 
   if (!ready) return <section className={"chat-panel" + (variant === "full" ? " chat-panel--full" : "")}>{error ? <><div className="error-box" role="alert">{error}</div><button className="button button-outline" onClick={() => void open()}>再接続</button></> : <p className="chat-empty">トークを開いています…</p>}</section>;
   return <ChatView role={meta.role} counterpart={meta.counterpartName || (meta.role === "owner" ? "購入希望者" : "掲載者")} counterpartBadges={meta.counterpartBadges} propertyTitle={meta.propertyTitle}
-    messages={messages} status={meta.status} sending={sending} error={error} onSend={send} onClose={() => void close()} counterpartReadAt={meta.counterpartReadAt}
+    messages={messages} status={meta.status} sending={sending} error={error} onSend={send} counterpartReadAt={meta.counterpartReadAt}
     talkId={talkId} onUpload={legacy ? undefined : (file) => uploadTalkAttachment(talkId, file)} onReport={(message) => void report(message)}
     variant={variant} onBack={onBack} onOpenProperty={onOpenProperty}
     blocked={meta.canSend ? undefined : <>返信するには本人確認が必要です。<button type="button" className="text-link" onClick={onIdentityRequired}>本人確認へ進む</button></>}/>;
