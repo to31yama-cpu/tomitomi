@@ -5,6 +5,7 @@ import { LISTED_STATUSES } from "../domain/constants";
 import { makeId, now } from "../domain/format";
 import type { Inquiry, Property, PropertyDraft, Report } from "../domain/types";
 import { ApiRequestError, recordView, sendLike, createProperty as sendProperty, getPublicProperties, submitInquiry as sendInquiry, submitReport as sendReport, updateOwnerProperty, uploadPropertyImage as sendPropertyImage } from "../lib/api";
+import type { SavedSearch } from "../domain/savedSearch";
 import { loadFavorites, loadInquiries, loadProperties, loadRecent, loadReports, loadSearches, loadSkipped, loadSavedTalks, getClientId, persist, storageKeys, type SavedTalk } from "../lib/storage";
 
 export type SaveResult = { storedOnServer: boolean; error: string };
@@ -46,7 +47,7 @@ export function useMarketplace(setToast: (message: string) => void) {
   const [inquiries, setInquiries] = usePersistentState<Inquiry[]>(storageKeys.inquiries, loadInquiries);
   const [reports, setReports] = usePersistentState<Report[]>(storageKeys.reports, loadReports);
   const [favorites, setFavorites] = usePersistentState<string[]>(storageKeys.favorites, loadFavorites);
-  const [savedSearches, setSavedSearches] = usePersistentState<string[]>(storageKeys.searches, loadSearches);
+  const [savedSearches, setSavedSearches] = usePersistentState<SavedSearch[]>(storageKeys.searches, loadSearches);
   const [recent, setRecent] = usePersistentState<string[]>(storageKeys.recent, loadRecent);
   const [skipped, setSkipped] = usePersistentState<string[]>(storageKeys.skipped, loadSkipped);
 

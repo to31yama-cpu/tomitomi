@@ -1,3 +1,4 @@
+import type { SavedSearch } from "../domain/savedSearch";
 import { useEffect, useState } from "react";
 import { ReviewPanel, UsersPanel, MessageReport, OutboxPanel, AuditPanel, LinksPanel, CompletenessPanel } from "./admin/AdminPanels";
 import { ApiRequestError, deleteAdminProperty, getAdminData, loginAdmin, logoutAdmin, resetAdminData, updateAdminRecord, type AdminData } from "../lib/api";
@@ -15,7 +16,7 @@ export function AdminPage({ properties, setProperties, inquiries, setInquiries, 
   properties: Property[]; setProperties: (fn: (items: Property[]) => Property[]) => void;
   inquiries: Inquiry[]; setInquiries: (fn: (items: Inquiry[]) => Inquiry[]) => void;
   reports: Report[]; setReports: (fn: (items: Report[]) => Report[]) => void;
-  setFavorites: (fn: (items: string[]) => string[]) => void; setSearches: (fn: (items: string[]) => string[]) => void;
+  setFavorites: (fn: (items: string[]) => string[]) => void; setSearches: (fn: (items: SavedSearch[]) => SavedSearch[]) => void;
   setRecent: (fn: (items: string[]) => string[]) => void;
   toast: (value: string) => void;
 }) {

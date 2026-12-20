@@ -1,4 +1,5 @@
 // ブラウザー内（localStorage）に保存するデータの読み書き。キー名はここだけで管理します。
+import { migrateSavedSearches, type SavedSearch } from "../domain/savedSearch";
 import { CATEGORIES, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { SAMPLE_PROPERTIES } from "../domain/samples";
 import type { ChatMessage, Inquiry, Property, Report, SelectionPriority } from "../domain/types";
@@ -102,7 +103,10 @@ export function loadProperties(): Property[] {
 export const loadInquiries = (): Inquiry[] => readArray<Inquiry>(KEYS.inquiries);
 export const loadReports = (): Report[] => readArray<Report>(KEYS.reports);
 export const loadFavorites = (): string[] => readStringArray(KEYS.favorites);
-export const loadSearches = (): string[] => readStringArray(KEYS.searches, (x) => x.startsWith("?"));
+/** 保存した検索条件（古い形式の「URLだけの配列」も読み込んで新しい形に直す） */
+export const loadSearches = (): SavedSearch[] => {
+  try { return migrateSavedSearches(JSON.parse(localStorage.getItem(KEYS.searches) || "[]")); } catch { return []; }
+};
 export const loadRecent = (): string[] => readStringArray(KEYS.recent, undefined, 12);
 export const loadSkipped = (): string[] => readStringArray(KEYS.skipped);
 export const loadDraft = (): Record<string, unknown> | null => {

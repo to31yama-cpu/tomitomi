@@ -1,5 +1,5 @@
-import { LuBookmark, LuChevronDown, LuChevronUp, LuLayoutGrid, LuList, LuSlidersHorizontal } from "react-icons/lu";
-import { useEffect, useMemo, useState } from "react";
+import { LuChevronDown, LuX, LuChevronUp, LuLayoutGrid, LuList, LuSlidersHorizontal } from "react-icons/lu";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CAT, LISTED_STATUSES, PREFECTURES, SALE_ONLY } from "../domain/constants";
 import type { Filters, Property } from "../domain/types";
 import { activeFilterCount, applyFilters, BUILDING_STATES, emptyFilters, filtersFromSearch, MAIN_SORTS, relaxSuggestions, SORT_OPTIONS, tagList } from "../domain/filters";
@@ -9,6 +9,8 @@ import { PropertyCard, PropertyRow } from "../components/PropertyCard";
 import { SpecialNoteTagPicker } from "../components/SpecialNoteTags";
 import { municipalitiesFor } from "../domain/municipalities";
 import { MunicipalityMapEntry } from "../components/MunicipalityMapEntry";
+import { SaveSearchButton, SavedSearchShortcuts } from "../components/SavedSearches";
+import { findSaved, newSince, type SavedSearch } from "../domain/savedSearch";
 
 const OCCUPANCY_OPTIONS = ["空き家", "居住中", "賃貸中", "その他"];
 const SALE_TYPES = ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"];
@@ -40,7 +42,7 @@ const AKIYA_CHIPS: AkiyaChip[] = [
 
 export function ListingsPage({ go, search, properties, favorites, toggleFavorite, savedSearches, setSavedSearches, toast }: {
   go: (to: string) => void; search: string; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
-  savedSearches: string[]; setSavedSearches: (values: string[]) => void; toast: (value: string) => void;
+  savedSearches: SavedSearch[]; setSavedSearches: (values: SavedSearch[]) => void; toast: (value: string) => void;
 }) {
   const initial = useMemo(() => filtersFromSearch(search), [search]);
   const [f, setF] = useState<Filters>(initial);
@@ -83,12 +85,18 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
     const query = params.toString();
     return query ? "?" + query : "";
   };
-  const saveSearch = () => {
-    const key = searchQuery() || "?";
-    if (savedSearches.includes(key)) { toast("この検索条件は保存済みです。"); return; }
-    setSavedSearches([key, ...savedSearches].slice(0, 12));
-    toast("検索条件を保存しました。");
-  };
+  const isListed = (p: Property) => LISTED_STATUSES.includes(p.status);
+  // 保存した条件から開いたとき：前回から増えた物件の数を一度だけ知らせ、「前回見た日時」を今にする
+  const [arrival, setArrival] = useState<{ name: string; count: number } | null>(null);
+  const markedFor = useRef("");
+  useEffect(() => {
+    const saved = findSaved(savedSearches, search || "?");
+    if (!saved || !search || !properties.length || markedFor.current === saved.id + search) return;
+    markedFor.current = saved.id + search;
+    const fresh = newSince(applyFilters(properties, filtersFromSearch(saved.query), isListed), saved).length;
+    setArrival(fresh ? { name: saved.name, count: fresh } : null);
+    setSavedSearches(savedSearches.map((item) => item.id === saved.id ? { ...item, seenAt: new Date().toISOString() } : item));
+  }, [search, properties.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const shareSearch = async () => {
     const url = window.location.origin + "/listings" + searchQuery();
     try { await navigator.clipboard.writeText(url); toast("検索URLをコピーしました。"); }
@@ -117,6 +125,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
     <div className="listing-layout">
       <button type="button" className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><LuSlidersHorizontal className="icon" aria-hidden="true"/>絞り込み{count > 0 ? `（${count}）` : ""}<span>{filtersOpen ? <>閉じる<LuChevronUp className="icon" aria-hidden="true"/></> : <>開く<LuChevronDown className="icon" aria-hidden="true"/></>}</span></button>
       <aside className={"filter-panel" + (filtersOpen ? " is-open" : "")}>
+        <SavedSearchShortcuts searches={savedSearches} properties={properties} isListed={isListed} go={go} current={searchQuery() || "?"}/>
         <div className="filter-heading"><b>絞り込み{count > 0 && <span className="filter-count">（{count}件適用）</span>}</b><button onClick={() => setF({ ...emptyFilters, group: f.group })}>リセット</button></div>
         <Field label="フリーワード"><input value={f.keyword} onChange={(e) => put("keyword", e.target.value)} placeholder="駅名・間取り・特徴など"/></Field>
         <Field label="都道府県"><select value={f.prefecture} onChange={(e) => setF((old) => ({ ...old, prefecture: e.target.value, municipality: "" }))}><option value="">全国</option>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
@@ -158,12 +167,13 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
           <Field label="建物の状態"><select value={f.buildingState} onChange={(e) => put("buildingState", e.target.value)}><option value="">指定しない</option>{BUILDING_STATES.map((state) => <option key={state} value={state}>{state === "不明" ? "わからない" : state}</option>)}</select></Field>
           <SpecialNoteTagPicker legend="問題点・特徴タグ（すべて含む物件）" value={tagList(f.tags)} onChange={(tags) => put("tags", tags.join(","))} hint={false}/>
         </details>}
-        <button className="button button-outline button-full" onClick={saveSearch}><LuBookmark className="icon" aria-hidden="true"/>この条件を保存</button>
         <button className="button button-dark button-full filter-apply" onClick={() => { setFiltersOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{filtered.length}件を見る</button>
         <div className="filter-legal">物件情報は投稿者の申告です。家賃・価格以外に、保証会社・火災保険・税金・登記などの費用がかかる場合があります。</div>
       </aside>
       <div className="results">
+        {arrival && <div className="arrival-note" role="status"><span>「{arrival.name}」に、前回から <b>新着{arrival.count}件</b></span>{f.sort !== "newest" && <button type="button" className="text-link" onClick={() => put("sort", "newest")}>新しい順にする</button>}<button type="button" className="icon-button" aria-label="閉じる" title="閉じる" onClick={() => setArrival(null)}><LuX className="icon" aria-hidden="true"/></button></div>}
         <div className="results-top"><b>{filtered.length}件</b><div className="results-controls">
+          <SaveSearchButton className="is-compact" query={searchQuery() || "?"} searches={savedSearches} setSearches={setSavedSearches} toast={toast}/>
           <label>並び順 <select value={f.sort} onChange={(e) => put("sort", e.target.value)} aria-label="並び順">{SORT_OPTIONS.filter((o) => MAIN_SORTS.includes(o.value) || o.value === f.sort || (o.value === "initial-asc" && Boolean(f.group) && f.group !== "sale")).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
           <span className="view-switch" role="group" aria-label="表示">
             <button type="button" className={view === "board" ? "is-active" : ""} aria-pressed={view === "board"} onClick={() => changeView("board")}><LuList className="icon" aria-hidden="true"/>リスト</button>
@@ -182,7 +192,7 @@ export function ListingsPage({ go, search, properties, favorites, toggleFavorite
             {suggestions.length ? <><p>条件を1つ外すと、次の件数が見つかります。</p>
               <ul>{suggestions.map((item) => <li key={item.key}><button type="button" onClick={() => setF((old) => ({ ...old, [item.key]: emptyFilters[item.key], ...(item.key === "minBuiltYear" || item.key === "maxBuiltYear" ? { minBuiltYear: "", maxBuiltYear: "" } : {}), ...(item.key === "group" ? { category: "" } : {}) }))}>「{item.label}」を外す<small>{item.count}件</small></button></li>)}</ul></>
               : <p>まだ掲載がありません。条件を保存しておくと、マイページで新しい掲載を確かめられます。</p>}
-            <div className="button-row"><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をすべてリセット</button><button className="button button-outline" onClick={saveSearch}><LuBookmark className="icon" aria-hidden="true"/>この条件を保存</button></div>
+            <div className="button-row"><button className="button button-outline" onClick={() => setF({ ...emptyFilters, group: f.group })}>条件をすべてリセット</button><SaveSearchButton className="is-inline" query={searchQuery() || "?"} searches={savedSearches} setSearches={setSavedSearches} toast={toast}/></div>
           </div>}
         {filtered.length > 0 && <div className="results-legal">表示している金額は投稿者の申告です。初期費用は敷金・礼金・その他の合計で、保証会社・火災保険・仲介手数料などが別にかかることがあります。契約前に必ず確認してください。</div>}
       </div>
