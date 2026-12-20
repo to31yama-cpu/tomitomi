@@ -41,7 +41,7 @@ export function Layout({ go, children, favoritesCount, unread, loggedIn, preview
   }, [open]);
   return <div className="site">
     <div className="sample-banner">掲載例は架空サンプル</div>
-    {preview && <div className="preview-banner" role="note"><LuEye className="icon" aria-hidden="true"/><span><b>見学モード</b>：ログインしなくても、マイページ・トーク・掲載フォームなどを架空の会員として見られます。送信・保存はできません。</span><span className="preview-banner-actions"><Link go={go} to="/login">ログインする</Link><button type="button" className="text-link" onClick={onEndPreview}>見学をやめる</button></span></div>}
+    {preview && <div className="preview-banner" role="note"><LuEye className="icon" aria-hidden="true"/><span><b>見学モード</b><span className="preview-banner-long">：ログインしなくても、マイページ・トーク・掲載フォームなどを架空の会員として見られます。送信・保存はできません。</span><span className="preview-banner-short">（保存はできません）</span></span><span className="preview-banner-actions"><Link go={go} to="/login">ログインする</Link><button type="button" className="text-link" onClick={onEndPreview}>見学をやめる</button></span></div>}
     <a className="skip-link" href="#main-content">本文へ移動</a>
     <header className="header"><div className="header-inner">
       <Link go={desktopGo} to="/" className="brand" aria-label="おうち掲示板 ホーム"><BrandMark/><span><strong className="brand-name">おうち掲示板</strong><small>{SITE_TAGLINE}</small></span></Link>

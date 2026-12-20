@@ -1,0 +1,72 @@
+/*
+  大きい画面では横幅を広く使う（v6）。
+  ・ページの幅：最大 1440px（前は 1180px）
+  ・物件詳細：写真を大きく。画面の高さを超えない範囲で 4:3
+  ・出会う：見出しと絞り込みを1段にまとめ、カードを上へ。カードの高さは画面に合わせて自動（--deck-h）
+*/
+@media (min-width: 1100px) {
+  .wrap { width: min(1440px, calc(100% - 64px)); }
+  .header-inner { width: min(1440px, calc(100% - 64px)); }
+  .social-home { max-width: none; }
+  .home-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+  .page-wrap.narrow { max-width: 1040px; }
+}
+/* とても広い画面では新着を3列に（1列あたりの幅が十分あるときだけ） */
+@media (min-width: 1600px) {
+  .board-list.is-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .board-list.is-compact .board-row:nth-child(2n) { border-right: 1px solid var(--c-line); }
+  .board-list.is-compact .board-row:nth-child(3n) { border-right: 0; }
+}
+
+/* ===== 物件詳細 ===== */
+@media (min-width: 1100px) {
+  .detail-grid { grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-8); }
+  .detail-grid .cover-large { max-height: calc(100svh - 150px); }
+  .detail-head h1 { font-size: var(--text-4xl); }
+}
+
+/* ===== 出会う ===== */
+@media (min-width: 900px) {
+  .discover-page { max-width: none; }
+  .discover-page .breadcrumb { display: none; }
+  .discover-page { padding-top: var(--space-4); }
+  .discover-heading { margin: 0 0 var(--space-3); align-items: center; }
+  .discover-heading h1 { margin: 0; font-size: var(--text-2xl); }
+  .discover-heading p { margin: 0; }
+  /* 絞り込みは1段に */
+  .discover-filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+  .discover-filter-selects { flex: 1; }
+  .discover-layout { grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-5); }
+  .deck-position { margin-bottom: var(--space-1); }
+  .deck-stack, .deck-card { max-width: none; }
+  .deck-cover .cover, .deck-cover .cover-large { height: var(--deck-h, clamp(260px, calc(100vh - 420px), 460px)); }
+  .deck-body { max-height: var(--deck-h, clamp(260px, calc(100vh - 420px), 460px)); }
+  .deck-swipe-hint { margin: var(--space-1) 0 0; }
+  .discover-stage .deck-actions { margin-top: var(--space-2); padding: var(--space-2) 0; }
+}
+
+/* 見学モードの帯は1行に（狭い画面では文を短く） */
+.preview-banner-short { display: none; }
+@media (max-width: 760px) {
+  .preview-banner { flex-wrap: nowrap; padding: var(--space-1) var(--space-3); gap: var(--space-2); }
+  .preview-banner-long { display: none; }
+  .preview-banner-short { display: inline; }
+  .preview-banner > .icon { display: none; }
+  .preview-banner a, .preview-banner button { white-space: nowrap; }
+  .preview-banner { font-size: var(--text-2xs); }
+}
+
+/* ===== 出会う（スマホ）：カードを上へ。絞り込みは横に流れる1行に ===== */
+@media (max-width: 899px) {
+  .discover-page { padding-top: var(--space-2); }
+  .discover-heading { flex-direction: row; align-items: center; justify-content: space-between; margin: 0 0 var(--space-2); }
+  .discover-heading h1 { margin: 0; font-size: var(--text-xl); text-align: left; }
+  .discover-heading p { display: none; }
+  .discover-heading .text-link { font-size: var(--text-xs); }
+  .discover-filters { flex-direction: row; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; padding: var(--space-2); margin-bottom: var(--space-2); scrollbar-width: none; }
+  .discover-filters::-webkit-scrollbar { display: none; }
+  .discover-filter-chips, .discover-filter-selects { flex-wrap: nowrap; flex: none; }
+  .discover-filter-selects .discover-filter-count { display: none; }
+  .discover-chip, .discover-filters select { flex: none; white-space: nowrap; }
+  .deck-position { margin-bottom: var(--space-1); }
+}

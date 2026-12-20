@@ -78,6 +78,22 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const property = deck[index];
   const nextProperty = deck[index + 1];
   const isSaved = Boolean(property && favorites.includes(property.id));
+
+  // PC：カードの高さを画面に合わせ、下の「戻す・パス・気になる」までスクロールせずに見えるようにする
+  const pageRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const [deckHeight, setDeckHeight] = useState(0);
+  useEffect(() => {
+    const fit = () => {
+      if (window.innerWidth < 900 || !stackRef.current) { setDeckHeight(0); return; }
+      const top = stackRef.current.getBoundingClientRect().top + window.scrollY; // ページの上からの位置
+      const actions = 104; // 下の操作ボタンの高さ＋余白
+      setDeckHeight(Math.round(Math.max(300, Math.min(720, window.innerHeight - top - actions))));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [Boolean(property)]); // eslint-disable-line react-hooks/exhaustive-deps
   // 件数の表示：パスした家は山から抜けるので、この回に判定した数を足して「最初の件数」をそろえる
   const seen = history.length;
   const total = replay ? deck.length : deck.length + history.filter((item) => item.dir === "skip").length;
@@ -282,7 +298,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
     </article>
   );
 
-  return <div className="wrap page-wrap discover-page">
+  return <div className="wrap page-wrap discover-page" ref={pageRef} style={deckHeight ? { ["--deck-h" as string]: `${deckHeight}px` } : undefined}>
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "家と出会う" }]} />
     <div className="discover-heading">
       <div><h1>家と出会う</h1><p>おすすめを1件ずつ見て、気になる家を残す</p></div>
@@ -327,7 +343,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       <div className="discover-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} tabIndex={0} aria-label="物件カード。カードを右へ動かすか右矢印キーで気になるに保存、左へ動かすか左矢印キーでパス。">
         {property ? <>
           <p className="deck-position" aria-live="polite">おすすめ {total}件中 {Math.min(seen + 1, total)}件目<span>（あと{Math.max(0, total - seen - 1)}件）</span>{total < filtered.length && <small>「気になる」・パス済みの{filtered.length - total}件を除いています</small>}</p>
-          <div className="deck-stack">{nextProperty && renderCard(nextProperty, true)}{renderCard(property, false)}</div>
+          <div className="deck-stack" ref={stackRef}>{nextProperty && renderCard(nextProperty, true)}{renderCard(property, false)}</div>
           <div className="deck-actions" aria-label="物件への反応">
             <button type="button" className="deck-undo" onClick={undo} disabled={!history.length || Boolean(leaving)} aria-label="ひとつ戻す"><LuUndo2 className="icon" aria-hidden="true"/><span>戻す</span></button>
             <button type="button" className={"deck-pass" + (pressed === "skip" ? " is-pressed" : "")} onClick={() => demoFling("skip")} disabled={Boolean(leaving || demo)}>今回はパス</button>
