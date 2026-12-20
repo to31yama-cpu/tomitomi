@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import type { AuthState, Member } from "../domain/types";
 import { getAuth, listMyTalks, logout as sendLogout, mergeFavorites, mergeSavedSearches, putSavedSearches, saveFavorites } from "../lib/api";
 import { migrateSavedSearches, type SavedSearch } from "../domain/savedSearch";
+import { OPEN_PREVIEW, PREVIEW_MEMBER, PREVIEW_MEMBER_ID, previewTurnedOff, setPreviewActive, setPreviewTurnedOff } from "../lib/preview";
 
 const EMPTY: AuthState = { user: null, googleEnabled: false, mailConfigured: false, devTools: false };
 
@@ -14,46 +15,59 @@ export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateActi
   const [unread, setUnread] = useState(0);
   const mergedFor = useRef("");
   const userId = auth.user?.id || "";
+  /** 見学モードの架空の会員か（src/lib/preview.ts） */
+  const preview = userId === PREVIEW_MEMBER_ID;
+  /** アカウントと同期する相手（見学中は同期しない） */
+  const syncId = preview ? "" : userId;
 
+  // ログインしていないとき、見学モードが有効なら架空の会員として画面を見せる（送信・保存はしない）
+  const applyAuth = (next: AuthState) => {
+    const usePreview = !next.user && OPEN_PREVIEW && !previewTurnedOff();
+    setPreviewActive(usePreview);
+    setAuth(usePreview ? { ...next, user: PREVIEW_MEMBER } : next);
+    return usePreview ? null : next.user;
+  };
   const refresh = async (): Promise<Member | null> => {
-    try { const next = await getAuth(); setAuth(next); return next.user; }
-    catch { setAuth(EMPTY); return null; /* サーバーがない環境（静的ホスティング）ではログインなしで動く */ }
+    try { return applyAuth(await getAuth()); }
+    catch { return applyAuth(EMPTY); /* サーバーがない環境（静的ホスティング）ではログインなしで動く */ }
     finally { setReady(true); }
   };
   useEffect(() => { void refresh(); }, []);
 
   // ログインしたら、このブラウザーのお気に入りとアカウントのお気に入りを合わせる
   useEffect(() => {
-    if (!userId) { mergedFor.current = ""; return; }
+    if (!syncId) { mergedFor.current = ""; return; }
+    const userId = syncId;
     let active = true;
     mergeFavorites(favorites).then((result) => { if (!active) return; mergedFor.current = userId; setFavorites(result.favorites); }).catch(() => { mergedFor.current = userId; });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [syncId]);
 
   // ログイン中は、お気に入りの変更をアカウントにも保存する（少し待ってまとめて送る）
   useEffect(() => {
-    if (!userId || mergedFor.current !== userId) return;
+    if (!syncId || mergedFor.current !== syncId) return;
     const timer = window.setTimeout(() => { saveFavorites(favorites).catch(() => { /* 次の変更で再送 */ }); }, 600);
     return () => window.clearTimeout(timer);
-  }, [favorites, userId]);
+  }, [favorites, syncId]);
 
   // 保存した検索条件も同じ：ログインしたら合わせ、ログイン中は変更をアカウントに保存する
   const searchesMergedFor = useRef("");
   useEffect(() => {
-    if (!userId || !setSavedSearches) { searchesMergedFor.current = ""; return; }
+    if (!syncId || !setSavedSearches) { searchesMergedFor.current = ""; return; }
+    const userId = syncId;
     let active = true;
     mergeSavedSearches(savedSearches)
       .then((result) => { if (!active) return; searchesMergedFor.current = userId; setSavedSearches(migrateSavedSearches(result.savedSearches)); })
       .catch(() => { searchesMergedFor.current = userId; });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [syncId]);
   useEffect(() => {
-    if (!userId || searchesMergedFor.current !== userId) return;
+    if (!syncId || searchesMergedFor.current !== syncId) return;
     const timer = window.setTimeout(() => { putSavedSearches(savedSearches).catch(() => { /* 次の変更で再送 */ }); }, 600);
     return () => window.clearTimeout(timer);
-  }, [savedSearches, userId]);
+  }, [savedSearches, syncId]);
 
   // トークの未読数（30秒ごと、画面が表示されているときだけ）
   const lastUnread = useRef<number | null>(null);
@@ -78,9 +92,14 @@ export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateActi
   }, [userId]);
 
   const setUser = (user: Member | null) => setAuth((current) => ({ ...current, user }));
-  const logout = async () => { try { await sendLogout(); } finally { setUser(null); } };
+  const logout = async () => {
+    if (preview) { setPreviewTurnedOff(true); setPreviewActive(false); setUser(null); return; } // 見学をやめる
+    try { await sendLogout(); } finally { setUser(null); }
+  };
+  /** 見学をやめた端末で、もう一度見学モードにする */
+  const startPreview = () => { setPreviewTurnedOff(false); void refresh(); };
 
-  return { ...auth, ready, unread, refresh, refreshUnread, setUser, logout };
+  return { ...auth, ready, unread, refresh, refreshUnread, setUser, logout, preview, startPreview };
 }
 
 export type Auth = ReturnType<typeof useAuth>;

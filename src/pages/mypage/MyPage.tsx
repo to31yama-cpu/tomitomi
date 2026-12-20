@@ -16,18 +16,18 @@ import { ProfileLinksEditor } from "./ProfileLinksEditor";
 import { PREFECTURES } from "../../domain/constants";
 
 type Tab = "listings" | "talks" | "notifications" | "favorites" | "account";
-const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["notifications", "通知"], ["favorites", "お気に入り"], ["account", "アカウント"]];
+const TABS: [Tab, string][] = [["listings", "掲載した物件"], ["talks", "トーク"], ["notifications", "通知"], ["favorites", "気になる"], ["account", "アカウント"]];
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
 
 export function MyPage({ go, search, auth, properties, favorites, toast }: { go: (to: string) => void; search: string; auth: Auth; properties: Property[]; favorites: string[]; toast: (message: string) => void }) {
   const requested = new URLSearchParams(search).get("tab") as Tab | null;
   const tab: Tab = requested && TABS.some(([value]) => value === requested) ? requested : "listings";
   if (!auth.ready) return <div className="wrap page-wrap narrow"><p className="muted">読み込んでいます…</p></div>;
-  if (!auth.user) return <div className="wrap page-wrap narrow"><PageIntro kicker="MY PAGE" title="マイページ" text=""/><LoginRequired auth={auth} go={go} next="/mypage" purpose="マイページの利用"/></div>;
+  if (!auth.user) return <div className="wrap page-wrap narrow"><PageIntro kicker="" title="マイページ" text=""/><LoginRequired auth={auth} go={go} next="/mypage" purpose="マイページの利用"/></div>;
   const user = auth.user;
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "マイページ" }]} />
-    <PageIntro kicker="MY PAGE" title={`${user.name || "会員"}さんのマイページ`} text={user.email}>
+    <PageIntro kicker="" title={`${user.name || "会員"}さんのマイページ`} text={user.email}>
       <Badges badges={[...(user.emailVerified ? ["メール確認済み"] : []), ...(user.identityStatus === "verified" ? ["本人確認済み"] : []), ...(user.company?.status === "verified" ? ["宅建業者確認済み"] : [])]}/>
     </PageIntro>
     {!user.emailVerified && <div className="demo-warning"><b>メールアドレスの確認が済んでいません</b><span>届いたメールのリンクを開くと、物件の掲載ができるようになります。<button className="text-link" onClick={() => go("/mypage?tab=account")}>確認メールを再送する</button></span></div>}
@@ -43,9 +43,9 @@ export function MyPage({ go, search, auth, properties, favorites, toast }: { go:
 function MyFavorites({ go, properties, favorites }: { go: (to: string) => void; properties: Property[]; favorites: string[] }) {
   const items = favorites.map((id) => properties.find((p) => p.id === id)).filter((p): p is Property => Boolean(p));
   return <section>
-    <div className="mypage-head"><h2>お気に入り（{favorites.length}件）</h2><button className="button button-outline button-small" onClick={() => go("/favorites")}>お気に入りページへ</button></div>
-    <p className="muted tiny">お気に入りはログインしなくても使えます。ログイン中は、ほかの端末とも同じお気に入りになります。</p>
-    {items.length === 0 ? <div className="empty-state compact-empty"><p>まだお気に入りはありません。</p></div>
+    <div className="mypage-head"><h2>「気になる」（{favorites.length}件）</h2><button className="button button-outline button-small" onClick={() => go("/favorites")}>「気になる」のページへ</button></div>
+    <p className="muted tiny">「気になる」はログインしなくても使えます。ログイン中は、ほかの端末とも同じ内容になります。</p>
+    {items.length === 0 ? <div className="empty-state compact-empty"><p>まだ「気になる」はありません。</p></div>
       : <ul className="talk-list">{items.map((item) => <li key={item.id} className="contact-request-item"><div className="contact-request-head"><button className="text-link" onClick={() => go(`/properties/${encodeURIComponent(item.id)}`)}>{item.title}</button>{item.status !== "public" && <StatusBadge status={item.status}/>}</div><p>{item.prefecture} {item.municipality}　·　{listPrice(item)}</p></li>)}</ul>}
   </section>;
 }

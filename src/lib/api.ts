@@ -1,4 +1,5 @@
 import type { SavedSearch } from "../domain/savedSearch";
+import { previewActive, previewResponse, PreviewBlocked } from "./preview";
 import type { Attachment, AuthState, ChatMessage, ChatRole, ChatSession, Inquiry, Member, MemberTalk, ProfileLink, ProfileSettings, Property, PublicProfile, PropertyDraft, Report, ReviewCheck, Status, TalkStatus, TalkSummary } from "../domain/types";
 
 export type SubmitResult<T> = { record: T; storedOnServer: true };
@@ -20,6 +21,16 @@ export class ApiRequestError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
+  // 見学モード中は、会員の情報を読む問い合わせに架空のデータを返し、書き込みは止める（src/lib/preview.ts）
+  if (previewActive() && !token) {
+    try {
+      const demo = previewResponse(path, (options.method || "GET").toUpperCase());
+      if (demo !== undefined) return demo as T;
+    } catch (error) {
+      if (error instanceof PreviewBlocked) throw new ApiRequestError(error.message, 403, "preview_blocked");
+      throw error;
+    }
+  }
   const headers = new Headers(options.headers);
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);

@@ -87,3 +87,10 @@
 .messenger-empty-icon { width: 40px; height: 40px; color: var(--c-primary-text); }
 .messenger-empty b { font-size: var(--text-lg); }
 .messenger-empty p { margin: 0; color: var(--c-text-muted); font-size: var(--text-sm); }
+
+/* ===== 見学モードの帯 ===== */
+.preview-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--c-info-line); background: var(--c-info-soft); color: var(--c-text); font-size: var(--text-xs); line-height: 1.6; text-align: center; }
+.preview-banner .icon { margin: 0; color: var(--c-info-text); }
+.preview-banner b { color: var(--c-info-text); }
+.preview-banner-actions { display: inline-flex; gap: var(--space-3); }
+.preview-banner-actions a, .preview-banner-actions .text-link { color: var(--c-info-text); font-size: var(--text-xs); text-decoration: underline; }

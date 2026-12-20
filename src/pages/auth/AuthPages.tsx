@@ -18,7 +18,7 @@ export function LoginPage({ go, search, auth }: { go: (to: string) => void; sear
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState(new URLSearchParams(search).get("error") === "google" ? "Googleでのログインに失敗しました。もう一度お試しください。" : "");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (auth.user) go(next); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [auth.user?.id]);
+  useEffect(() => { if (auth.user && !auth.preview) go(next); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [auth.user?.id]);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError("");
     try { const result = await login(form.email, form.password); auth.setUser(result.user); }
