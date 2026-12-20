@@ -88,7 +88,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       if (window.innerWidth < 900 || !stackRef.current) { setDeckHeight(0); return; }
       const top = stackRef.current.getBoundingClientRect().top + window.scrollY; // ページの上からの位置
       const actions = 104; // 下の操作ボタンの高さ＋余白
-      setDeckHeight(Math.round(Math.max(300, Math.min(720, window.innerHeight - top - actions))));
+      setDeckHeight(Math.round(Math.max(300, Math.min(960, window.innerHeight - top - actions))));
     };
     fit();
     window.addEventListener("resize", fit);
@@ -300,43 +300,37 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
 
   return <div className="wrap page-wrap discover-page" ref={pageRef} style={deckHeight ? { ["--deck-h" as string]: `${deckHeight}px` } : undefined}>
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "家と出会う" }]} />
-    <div className="discover-heading">
-      <div><h1>家と出会う</h1><p>おすすめを1件ずつ見て、気になる家を残す</p></div>
-      <button className="text-link" onClick={() => go("/listings")}>条件で絞り込むなら「探す」</button>
-    </div>
-    <div className="discover-filters" aria-label="表示する家の条件">
-      <div className="discover-filter-chips">
-        <button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
-        {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain" && inScope({ category: value })).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
-      </div>
-      <div className="discover-filter-selects">
-      <select aria-label="市町村" value={filterMunicipality} onChange={(event) => changeFilter(() => setFilterMunicipality(event.target.value))}>
-        <option value="all">市町村：すべて</option>
-        {municipalities.map((name) => <option key={name} value={name}>{name}</option>)}
-      </select>
-      <select aria-label="物件種別" value={filterType} onChange={(event) => changeFilter(() => setFilterType(event.target.value))}>
-        <option value="all">種別：すべて</option>
-        {propertyTypes.map((name) => <option key={name} value={name}>{name}</option>)}
-      </select>
-      <select aria-label="価格の上限" value={filterMaxPrice} onChange={(event) => changeFilter(() => setFilterMaxPrice(event.target.value))}>
-        <option value="all">価格：すべて</option>
-        <option value="0">0円のみ</option>
-        <option value="1000000">100万円まで</option>
-        <option value="3000000">300万円まで</option>
-        <option value="5000000">500万円まで</option>
-      </select>
-      <span className="discover-filter-count">条件に合う家 {filtered.length}件</span>
-      {filterActive && <button type="button" className="text-link" onClick={clearFilters}>クリア</button>}
-      </div>
-    </div>
     <div className="discover-layout">
       <aside className="discover-side">
-        <h2>使い方</h2>
-        <ul className="discover-howto">
-          <li><b>気になる</b>（右へ動かす・<kbd>→</kbd>）：あとで見返すために残します</li>
-          <li><b>今回はパス</b>（左へ動かす・<kbd>←</kbd>）：次の家へ進みます</li>
-          <li><b>詳しく見る</b>（写真を押す・<kbd>Enter</kbd>）</li>
-        </ul>
+      <div className="discover-heading">
+        <div><h1>家と出会う</h1><p>おすすめを1件ずつ見て、気になる家を残す</p></div>
+        <button className="text-link" onClick={() => go("/listings")}>条件で絞り込むなら「探す」</button>
+      </div>
+      <div className="discover-filters" aria-label="表示する家の条件">
+        <div className="discover-filter-chips">
+          <button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
+          {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain" && inScope({ category: value })).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
+        </div>
+        <div className="discover-filter-selects">
+        <select aria-label="市町村" value={filterMunicipality} onChange={(event) => changeFilter(() => setFilterMunicipality(event.target.value))}>
+          <option value="all">市町村：すべて</option>
+          {municipalities.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+        <select aria-label="物件種別" value={filterType} onChange={(event) => changeFilter(() => setFilterType(event.target.value))}>
+          <option value="all">種別：すべて</option>
+          {propertyTypes.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+        <select aria-label="価格の上限" value={filterMaxPrice} onChange={(event) => changeFilter(() => setFilterMaxPrice(event.target.value))}>
+          <option value="all">価格：すべて</option>
+          <option value="0">0円のみ</option>
+          <option value="1000000">100万円まで</option>
+          <option value="3000000">300万円まで</option>
+          <option value="5000000">500万円まで</option>
+        </select>
+        <span className="discover-filter-count">条件に合う家 {filtered.length}件</span>
+        {filterActive && <button type="button" className="text-link" onClick={clearFilters}>クリア</button>}
+        </div>
+      </div>
         <p className="discover-reassure">「気になる」は自分用のメモです。押しても掲載者への問い合わせは送られません。</p>
         <div className="discover-count"><span><LuHeart className="icon" aria-hidden="true"/>気になる</span><b>{favorites.length}件</b><button onClick={() => go("/favorites")}>一覧を見る</button></div>
       </aside>
