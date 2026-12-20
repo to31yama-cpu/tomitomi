@@ -40,6 +40,10 @@ function readStringArray(key: string, accept: (value: string) => boolean = () =>
   } catch { return []; }
 }
 
+/** サンプル物件で、常にコードの最新を使う項目 */
+const SAMPLE_CONTENT_KEYS = ["images", "imageLabels", "buildingArea", "landArea", "builtYear", "floorPlan", "title", "description", "verifications"] as const;
+const pickSampleContent = (sample: Property): Partial<Property> => Object.fromEntries(SAMPLE_CONTENT_KEYS.map((key) => [key, sample[key]])) as Partial<Property>;
+
 export function loadProperties(): Property[] {
   try {
     const raw = localStorage.getItem(KEYS.properties);
@@ -96,6 +100,8 @@ export function loadProperties(): Property[] {
       preferredUse: typeof row.preferredUse === "string" ? row.preferredUse : sampleDefaults?.preferredUse ?? "",
     } as Property);
     }).map((property) => property.category === "bargain" && property.price === 0 && property.ownerContribution > 0 ? { ...property, category: "owner-pays" as const } : property)
+      // サンプル物件の中身（画像・広さ・築年など）はコードの最新を使う。以前このブラウザーに保存した古いサンプル（イラストの画像など）が残らないように
+      .map((property) => { const latest = property.isSample ? SAMPLE_PROPERTIES.find((sample) => sample.id === property.id) : undefined; return latest ? { ...property, ...pickSampleContent(latest) } : property; })
       // 後から追加したサンプル（賃貸など）も、以前の保存データに足して表示する
       .concat(SAMPLE_PROPERTIES.filter((sample) => !rows.some((row) => row.id === sample.id)));
   } catch { return SAMPLE_PROPERTIES; }
