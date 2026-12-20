@@ -15,6 +15,7 @@ import { BulkImport } from "./BulkImport";
 import { QuickForm } from "./QuickForm";
 import { StandardForm } from "./StandardForm";
 import { SubmitDone } from "./SubmitDone";
+import { BuyerPreview } from "./BuyerPreview";
 
 type Stage = "poster" | "method" | "input" | "confirm";
 const STAGES: Stage[] = ["poster", "method", "input", "confirm"];
@@ -88,6 +89,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
           <MethodTabs posterType={draft.posterType || "general"} current={draft.entryMethod || "form"} onPick={(entryMethod) => update({ entryMethod })}/>
           <button type="button" className="button button-outline button-small" onClick={() => moveTo("method")}>入力方法の選択に戻る</button>
         </div>
+        {(draft.entryMethod === "quick" || draft.entryMethod === "form" || !draft.entryMethod) && <details className="buyer-preview-toggle"><summary>買い手からの見え方を見る</summary><BuyerPreview draft={draft} compact/></details>}
         {draft.entryMethod === "quick" ? <QuickForm {...formProps}/>
           : draft.entryMethod === "chat" ? <ConversationForm {...formProps}/>
           : draft.entryMethod === "url" ? <ImportForm {...formProps}/>

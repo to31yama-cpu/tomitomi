@@ -41,3 +41,49 @@
 .saved-item-actions { display: flex; align-items: center; gap: var(--space-1); }
 .saved-item-rename { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .saved-item-rename input { flex: 1 1 200px; padding: var(--space-1) var(--space-3); border: 1px solid var(--c-line-strong); border-radius: var(--radius-2); background: var(--c-surface); color: var(--c-text); font-size: var(--text-md); }
+
+/* ===== 買い手からの見え方（掲載フォーム） ===== */
+.buyer-preview { display: grid; gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-4); border: 1px dashed var(--c-line-strong); border-radius: var(--radius-3); background: var(--c-surface-2); }
+.buyer-preview h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); }
+.buyer-preview h3 .icon { margin: 0; color: var(--c-primary-text); }
+.buyer-preview-note, .buyer-preview-hint { margin: 0; color: var(--c-text-muted); font-size: var(--text-xs); line-height: 1.7; }
+.buyer-preview-hint { color: var(--c-warn-text); }
+.buyer-preview-card { margin: 0; padding: 0; border-radius: var(--radius-2); background: var(--c-surface); overflow: hidden; pointer-events: none; }
+.buyer-preview-toggle { margin: 0 0 var(--space-4); }
+.buyer-preview-toggle > summary { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid var(--c-line-strong); border-radius: var(--radius-round); background: var(--c-surface); color: var(--c-primary-text); font-size: var(--text-sm); cursor: pointer; }
+.buyer-preview-toggle[open] > summary { margin-bottom: var(--space-1); }
+
+/* ===== 物件詳細：スマホの下の操作バー ===== */
+.detail-mobile-bar { display: none; }
+@media (max-width: 760px) {
+  .detail-mobile-bar { position: fixed; z-index: 34; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--c-line-strong); background: var(--c-surface); box-shadow: var(--shadow-2); }
+  .detail-mobile-price { display: grid; margin-right: auto; line-height: 1.2; }
+  .detail-mobile-price small { color: var(--c-text-muted); font-size: var(--text-xs); }
+  .detail-mobile-price b { color: var(--c-accent-text); font-size: var(--text-lg); }
+  .detail-mobile-fav { width: 44px; height: 44px; border-color: var(--c-line-strong); }
+  .detail-mobile-fav.is-on { color: var(--c-accent-text); border-color: var(--c-accent-line); background: var(--c-accent-soft); }
+  .detail-mobile-ask { min-height: 44px; padding-inline: var(--space-5); }
+  .detail-page, .page-wrap:has(.detail-mobile-bar) { padding-bottom: calc(72px + var(--space-8)); }
+}
+
+/* ===== トーク：安全のために ===== */
+.talks-page-tools { display: flex; align-items: center; gap: var(--space-2); }
+.safety-button { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--c-line-strong); border-radius: var(--radius-round); background: var(--c-surface); color: var(--c-primary-text); cursor: pointer; }
+.safety-button .icon { width: 22px; height: 22px; margin: 0; }
+.safety-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: var(--radius-round); background: var(--c-accent-solid); }
+.safety-dialog { width: min(520px, 92vw); padding: 0; border: 0; border-radius: var(--radius-3); background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow-3); }
+.safety-dialog::backdrop { background: color-mix(in srgb, var(--c-text) 45%, transparent); }
+.safety-dialog-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); background: var(--c-primary-soft); color: var(--c-primary-text); }
+.safety-dialog-head h2 { margin: 0; font-size: var(--text-lg); }
+.safety-dialog-head .icon { margin: 0; }
+.safety-dialog-head .icon-button { margin-left: auto; }
+.safety-tips { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-5); list-style: none; }
+.safety-tips li { display: grid; gap: var(--space-1); font-size: var(--text-sm); line-height: 1.7; }
+.safety-tips b { font-size: var(--text-md); }
+.safety-tips span { color: var(--c-text-muted); }
+.safety-report { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-5); border-top: 1px solid var(--c-line); font-size: var(--text-sm); color: var(--c-text-muted); line-height: 1.7; }
+.safety-report p { margin: 0; }
+.messenger-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-8) var(--space-4); text-align: center; }
+.messenger-empty-icon { width: 40px; height: 40px; color: var(--c-primary-text); }
+.messenger-empty b { font-size: var(--text-lg); }
+.messenger-empty p { margin: 0; color: var(--c-text-muted); font-size: var(--text-sm); }

@@ -1,4 +1,4 @@
-import { LuBadgeCheck, LuCircleAlert, LuCircleCheck, LuExternalLink, LuFlag, LuHeart, LuMapPin, LuX } from "react-icons/lu";
+import { LuBadgeCheck, LuCircleAlert, LuCircleCheck, LuExternalLink, LuFlag, LuHeart, LuMapPin, LuMessageCircle, LuX } from "react-icons/lu";
 import { purchaseChecklist } from "../domain/checklist";
 import { setPageTitle, setShareMeta } from "../lib/pageTitle";
 import { featureLabel, initialCost, isRent, kindOf, listPrice, moveInTotal, walkMinutesOf, placeOf } from "../domain/rent";
@@ -233,6 +233,12 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
           <button type="button" className="keyfacts-report" onClick={() => { setReportOpen(true); window.setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); }}><LuFlag className="icon" aria-hidden="true"/>この掲載を報告する</button>
         </div>
       </aside>
+    </div>
+    {/* スマホ：価格と「気になる」「問い合わせる」をいつでも押せるように画面の下に置く */}
+    <div className="detail-mobile-bar" role="region" aria-label="この物件の操作">
+      <span className="detail-mobile-price"><small>{rent ? "家賃" : "価格"}</small><b>{listPrice(property)}</b></span>
+      <button type="button" className={"icon-button detail-mobile-fav" + (favorite ? " is-on" : "")} aria-pressed={favorite} aria-label={favorite ? "「気になる」から外す" : "「気になる」に追加"} title={favorite ? "「気になる」から外す" : "「気になる」に追加"} onClick={() => toggleFavorite(property.id)}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button>
+      <button type="button" className="button button-dark detail-mobile-ask" disabled={!acceptingInquiries} onClick={() => document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" })}><LuMessageCircle className="icon" aria-hidden="true"/>{acceptingInquiries ? "問い合わせる" : "受付を停止中"}</button>
     </div>
   </div>;
 }

@@ -4,6 +4,7 @@ import { CompletenessEditor } from "../../components/Completeness";
 import { CONFIRM_ROWS, categoryOf, isRentDraft, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit, toSubmission } from "../../domain/listingDraft";
 import type { Category } from "../../domain/types";
 import { ErrorBox, type DraftProps } from "./shared";
+import { BuyerPreview } from "./BuyerPreview";
 
 const CATEGORY_OPTIONS = SALE_ONLY.map((value) => ({ value, label: `${CAT[value]}（${CATEGORY_HINTS[value]}）` }));
 
@@ -26,6 +27,7 @@ export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: Dra
   return <div className="form-card confirm-step">
     <section><div className="form-section-head"><h2>内容確認</h2><p>送信すると「掲載審査」に進み、運営者の確認後に公開されます。</p></div>
       <ErrorBox message={error}/>
+      <BuyerPreview draft={draft}/>
 
       {isRentDraft(draft) ? <div className="deal-suggestion"><small>載せるもの</small><b>{CAT[category as Category]}</b><p>初期費用（敷金・礼金・その他）と入居時の支払いの目安を、一覧と物件ページに表示します。</p></div>
       : <div className="deal-suggestion">

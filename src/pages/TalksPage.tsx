@@ -7,6 +7,7 @@ import { Breadcrumbs, Field } from "../components/ui";
 import type { MemberTalk, Property } from "../domain/types";
 import { listMyTalks, openTalkSession } from "../lib/api";
 import type { SavedTalk } from "../lib/storage";
+import { SafetyButton, SafetyDialog } from "../components/SafetyNotice";
 
 const listTime = (iso: string) => {
   const date = new Date(iso);
@@ -51,7 +52,7 @@ export function Messenger({ go, auth, search, basePath = "/talks" }: { go: (to: 
         <b>トーク{unreadTotal > 0 && <span className="unread-count">未読 {unreadTotal}</span>}</b>
         <div className="messenger-filters" role="tablist">{FILTERS.map(([value, label]) => <button key={value} role="tab" aria-selected={filter === value} className={filter === value ? "is-current" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
       </div>
-      {talks.length === 0 ? <div className="messenger-empty"><p>まだトークはありません。気になる物件のページから、掲載者にメッセージを送ってみましょう。</p><button className="button button-dark button-small" onClick={() => go("/discover")}>家と出会う</button></div>
+      {talks.length === 0 ? <div className="messenger-empty"><LuMessagesSquare className="messenger-empty-icon" aria-hidden="true"/><b>まだトークはありません</b><p>物件ページの「問い合わせる」から、掲載者にメッセージを送れます。</p><div className="button-row"><button className="button button-dark button-small" onClick={() => go("/listings")}>物件を探す</button><button className="button button-outline button-small" onClick={() => go("/favorites")}>「気になる」を見る</button></div></div>
         : rows.length === 0 ? <div className="messenger-empty"><p>{filter === "unread" ? "未読のトークはありません。" : "該当するトークはありません。"}</p></div>
         : <ul className="talk-rows">{rows.map((talk) => <li key={talk.id}>
           <button type="button" className={"talk-row" + (talk.unread > 0 ? " is-unread" : "") + (talk.id === selectedId ? " is-active" : "") + (talk.status === "closed" ? " is-closed" : "")} onClick={() => open(talk.id)} aria-current={talk.id === selectedId ? "true" : undefined}>
@@ -105,9 +106,12 @@ export function TalksPage({ go, auth, search, properties, savedTalks, setSavedTa
   };
 
   const chatOpen = new URLSearchParams(search).has("t");
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safetySeen, setSafetySeen] = useState(() => { try { return localStorage.getItem("ib-safety-seen") === "1"; } catch { return true; } });
   return <div className={"wrap page-wrap talks-page" + (chatOpen ? " has-chat" : "")}>
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "トーク" }]} />
-    <div className="talks-page-head"><div><h1>トーク</h1><p>問い合わせから交渉まで、ここでやり取りできます。連絡先はお互いに表示されません。新着はメールでもお知らせします。</p></div>{auth.user && <BrowserNotificationToggle/>}</div>
+    <div className="talks-page-head"><div><h1>トーク</h1><p>問い合わせから交渉まで、ここでやり取りできます。連絡先はお互いに表示されません。新着はメールでもお知らせします。</p></div><div className="talks-page-tools">{auth.user && <BrowserNotificationToggle/>}<SafetyButton onOpen={() => setSafetyOpen(true)} dot={!safetySeen}/></div></div>
+    <SafetyDialog open={safetyOpen} onClose={() => { setSafetyOpen(false); setSafetySeen(true); try { localStorage.setItem("ib-safety-seen", "1"); } catch { /* 保存できなくても困らない */ } }} go={go}/>
     {!auth.ready ? <p className="muted">読み込んでいます…</p> : auth.user ? <Messenger go={go} auth={auth} search={search}/> : <LoginRequired auth={auth} go={go} next="/talks" purpose="トーク"/>}
     {savedTalks.length > 0 && <section className="legacy-talks">
       <h2>このブラウザーで始めたトーク（以前の方式・デモ）</h2>

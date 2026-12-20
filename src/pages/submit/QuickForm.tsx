@@ -18,7 +18,7 @@ export function QuickForm({ draft, update, onUploadImage, onNext }: DraftProps &
     setError(""); onNext();
   };
   return <div className="form-card quick-form">
-    <Section title="3分で仮掲載" subtitle="必要なのは「載せるもの・場所・金額」だけ。写真や面積などは、掲載後にマイページから追加できます。">
+    <Section title="3分で仮掲載" subtitle={GROUP_CHOICES.length > 1 ? "必要なのは「載せるもの・場所・金額」だけ。写真や面積などは、掲載後にマイページから追加できます。" : "必要なのは「物件種別・場所・金額」だけ。写真や面積などは、掲載後にマイページから追加できます。"}>
       <ErrorBox message={error}/>
       <div className="form-grid">
         {GROUP_CHOICES.length > 1 && <div className="span-two"><div className="field-label">何を載せますか？<b>必須</b></div><GroupPicker draft={draft} update={update} compact/></div>}
