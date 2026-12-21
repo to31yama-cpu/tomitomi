@@ -47,7 +47,7 @@ const SORTS: [string, string, (a: Property, b: Property) => number][] = [
   ["talk", "トークが新しい順", (a, b) => (b.lastTalkAt || "").localeCompare(a.lastTalkAt || "")],
   ["expires", "期限が近い順", (a, b) => (a.expiresAt || "9").localeCompare(b.expiresAt || "9")],
   ["views", "閲覧が多い順", (a, b) => (b.views || 0) - (a.views || 0)],
-  ["likes", "お気に入りが多い順", (a, b) => (b.likes || 0) - (a.likes || 0)],
+  ["likes", "「気になる」が多い順", (a, b) => (b.likes || 0) - (a.likes || 0)],
   ["price", "金額が安い順", (a, b) => (a.price || 0) - (b.price || 0)],
 ];
 const BULK: [BulkAction, string, string?][] = [
@@ -111,7 +111,7 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
     go("/submit?step=input");
   };
   const exportCsv = () => {
-    const head = ["物件ID", "不動産ID", "タイトル", "状態", "受付", "種類", "金額", "都道府県", "市区町村", "閲覧数", "お気に入り数", "トーク数", "未読", "掲載期限", "登録日"];
+    const head = ["物件ID", "不動産ID", "タイトル", "状態", "受付", "種類", "金額", "都道府県", "市区町村", "閲覧数", "気になる数", "トーク数", "未読", "掲載期限", "登録日"];
     const cell = (v: unknown) => { const t = String(v ?? ""); return /[",\n\r]/.test(t) || /^[=+\-@]/.test(t) ? `"${(/^[=+\-@]/.test(t) ? "'" : "") + t.replace(/"/g, '""')}"` : t; };
     const lines = rows.map((p) => [p.id, p.realEstateId, p.title, STATUS_LABELS[statusOf(p)], p.availability === "paused" ? "一時停止" : "受付中", CAT[p.category], listPrice(p), p.prefecture, p.municipality, p.views || 0, p.likes || 0, p.talkCount || 0, p.talkUnread || 0, dateText(p.expiresAt), dateText(p.createdAt)].map(cell).join(","));
     const url = URL.createObjectURL(new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }));
@@ -135,7 +135,7 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
       <div className="my-summary">
         {VIEWS.filter(([value]) => value !== "all").map(([value, label]) => <button key={value} type="button" className={"my-summary-item" + (view === value ? " is-active" : "") + (value === "action" && counts.action > 0 ? " is-alert" : "")} onClick={() => setView(view === value ? "all" : value)} aria-pressed={view === value}><b>{counts[value]}</b><small>{label}</small></button>)}
       </div>
-      <p className="my-totals tiny muted">合計　閲覧 {totals.views.toLocaleString()}回・お気に入り {totals.likes.toLocaleString()}・トーク {totals.talks}件{totals.unread > 0 && <>（<button className="text-link" onClick={() => go("/mypage?tab=talks")}>未読 {totals.unread}件</button>）</>}</p>
+      <p className="my-totals tiny muted">合計　閲覧 {totals.views.toLocaleString()}回・気になる {totals.likes.toLocaleString()}・トーク {totals.talks}件{totals.unread > 0 && <>（<button className="text-link" onClick={() => go("/mypage?tab=talks")}>未読 {totals.unread}件</button>）</>}</p>
       <div className="my-toolbar">
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="タイトル・市区町村・部屋番号・物件IDで検索" aria-label="自分の物件を検索"/>
         <select value={view} onChange={(e) => setView(e.target.value as View)} aria-label="状態">{VIEWS.map(([value, label]) => <option key={value} value={value}>{label}（{counts[value]}）</option>)}</select>
