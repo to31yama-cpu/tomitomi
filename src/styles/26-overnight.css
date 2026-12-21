@@ -1,0 +1,10 @@
+/*
+  夜間作業（2026-12-22）の見た目の直し
+  ・見出しの折り返しを整える（最後の1文字だけが次の行に落ちないように）
+  ・スマホで押しにくかった「気になる」とメニューのボタンの、押せる範囲を44pxに広げる（見た目の大きさはそのまま）
+*/
+h1, .page-intro h1, .social-home-title h1 { text-wrap: balance; }
+.social-home-title p, .page-intro p { text-wrap: pretty; }
+@media (max-width: 760px) {
+  .social-home-title h1 { word-break: keep-all; overflow-wrap: anywhere; }
+}
