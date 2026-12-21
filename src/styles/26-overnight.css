@@ -8,3 +8,11 @@ h1, .page-intro h1, .social-home-title h1 { text-wrap: balance; }
 @media (max-width: 760px) {
   .social-home-title h1 { word-break: keep-all; overflow-wrap: anywhere; }
 }
+
+/* スマホ：押せる範囲を44pxに（見た目の大きさは変えない。::after は「気になる」を押したときの輪に使っているので ::before を使う） */
+@media (max-width: 760px) {
+  .favorite { position: relative; }
+  .favorite::before { content: ""; position: absolute; inset: calc((44px - 100%) / -2); min-width: 44px; min-height: 44px; }
+  .menu-button { position: relative; }
+  .menu-button::before { content: ""; position: absolute; inset: -4px; }
+}
