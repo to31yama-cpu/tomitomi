@@ -10,7 +10,8 @@
     "preview": "node --env-file-if-exists=.env server.mjs --production",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node tests/listing-parser.test.mjs && node tests/listing-writer.test.mjs && node tests/cost-estimate.test.mjs && node tests/csv-import.test.mjs",
-    "design:palette": "node scripts/design/palette.mjs"
+    "design:palette": "node scripts/design/palette.mjs",
+    "test:e2e": "node tests/e2e/run.mjs"
   },
   "dependencies": {
     "react": "19.1.0",
