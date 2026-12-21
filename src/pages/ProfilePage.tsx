@@ -37,7 +37,7 @@ export function ProfilePage({ id, go, properties, favorites, toggleFavorite }: {
     getPublicProfile(id).then((result) => { if (alive) setData(result); }).catch((reason) => { if (alive) setError(reason instanceof Error ? reason.message : "読み込めませんでした。"); });
     return () => { alive = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => data ? setPageTitle(`${data.profile.name}さんのプロフィール | おうち掲示板`) : undefined, [data]);
+  useEffect(() => data ? setPageTitle(`${data.profile.name}さんのプロフィール｜おうち掲示板`) : undefined, [data]);
 
   const groups = useMemo(() => {
     const listings = data?.listings || [];

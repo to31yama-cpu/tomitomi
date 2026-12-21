@@ -19,7 +19,7 @@ export function AreaPage({ prefecture, municipality, properties, go, favorites, 
   const rent = here.filter((p) => isRent(p.category));
   const free = sale.filter((p) => p.price === 0).length;
   useEffect(() => {
-    const restore = setPageTitle(`${municipality}の家・土地 | おうち掲示板`);
+    const restore = setPageTitle(`${municipality}の家・土地｜おうち掲示板`);
     setMeta("description", `${prefecture}${municipality}の家・土地の一覧。建物の状態や再建築の可否、残置物の有無まで掲載者の回答を確認できます。掲載・問い合わせは無料です。`);
     return restore;
   }, [prefecture, municipality]);

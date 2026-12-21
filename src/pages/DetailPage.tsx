@@ -44,8 +44,8 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
   const images = property.images.length ? property.images : [];
   useEffect(() => {
     const summary = [placeOf(property), listPrice(property), property.floorPlan, property.buildingArea ? `建物${property.buildingArea}㎡` : ""].filter(Boolean).join("・");
-    const undoTitle = setPageTitle(`${property.title}（${listPrice(property)}）| おうち掲示板`);
-    const undoMeta = setShareMeta(`${property.title} | おうち掲示板`, `${summary}。${property.isSample ? "掲載例（架空のサンプル）です。" : "掲載者の申告による情報です。"}`);
+    const undoTitle = setPageTitle(`${property.title}（${listPrice(property)}）｜おうち掲示板`);
+    const undoMeta = setShareMeta(`${property.title}｜おうち掲示板`, `${summary}。${property.isSample ? "掲載例（架空のサンプル）です。" : "掲載者の申告による情報です。"}`);
     return () => { undoTitle(); undoMeta(); };
   }, [property]);
   useEffect(() => { if (lightbox < 0) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(-1); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [lightbox]);
