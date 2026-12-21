@@ -83,7 +83,7 @@ export function describeFilters(f: Filters): string[] {
   if (f.noLeak) out.push("雨漏りなし");
   if (f.noTermite) out.push("シロアリ被害なし");
   if (f.plumbingOk) out.push("水回りが使える");
-  if (f.postedWithin) out.push(f.postedWithin === "1" ? "今日・昨日の投稿" : `${f.postedWithin}日以内の投稿`);
+  if (f.postedWithin) out.push(f.postedWithin === "1" ? "今日・昨日の掲載" : `${f.postedWithin}日以内の掲載`);
   if (f.availability) out.push(f.availability === "open" ? "問い合わせ受付中" : f.availability === "paused" ? "受付を一時停止中" : "受付終了");
   for (const id of tagList(f.features)) out.push(FEATURES.find((item) => item.id === id)?.label ?? id);
   out.push(...specialNoteLabels(tagList(f.tags)));

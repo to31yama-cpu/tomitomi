@@ -27,7 +27,7 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
       {showsVerification(property) && !property.summaryOnly && <CardVerifications property={property}/>}
       {!property.summaryOnly && <UnconfirmedChip property={property}/>}
       <SpecialNoteBadges tags={showsVerification(property) ? withoutVerifiedTags(problemTagsOf(property)) : problemTagsOf(property)} limit={3} compact/>
-      <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の投稿" : "個人の投稿"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る</Link></div>
+      <div className="card-footer"><span>{property.isSample ? "掲載例" : property.listingRole === "business" ? "事業者の掲載" : "個人の掲載"}</span><Link go={go} to={"/properties/" + property.id}>詳細を見る</Link></div>
     </div>
   </article>;
 }

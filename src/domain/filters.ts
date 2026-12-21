@@ -114,7 +114,7 @@ const RELAX_LABELS: Partial<Record<keyof Filters, string>> = {
   keyword: "キーワード", prefecture: "都道府県", municipality: "市区町村", category: "譲渡のかたち", type: "種別", occupancy: "現況",
   minPrice: "金額の下限", maxPrice: "金額の上限", maxInitial: "初期費用", noDepositKey: "敷金・礼金なし", maxWalk: "駅からの距離",
   floorPlan: "間取り", minBuilding: "広さ", minLand: "土地の広さ（下限）", maxLand: "土地の広さ（上限）", minBuiltYear: "築年数", maxBuiltYear: "築年数",
-  features: "こだわり条件", tags: "問題点・特徴タグ", hasPhoto: "写真あり", parking: "駐車場あり", postedWithin: "投稿日", availability: "受付状況",
+  features: "こだわり条件", tags: "問題点・特徴タグ", hasPhoto: "写真あり", parking: "駐車場あり", postedWithin: "掲載日", availability: "受付状況",
   buildingState: "建物の状態", repair: "修繕必要", noLeak: "雨漏りなし", noTermite: "シロアリ被害なし", plumbingOk: "水回りが使える", group: "種類",
 };
 /**

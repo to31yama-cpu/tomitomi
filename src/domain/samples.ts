@@ -48,7 +48,7 @@ function rentSample(id: string, title: string, prefecture: string, city: string,
     images: terms.images === false ? [1, 2].map((n) => `/samples/${id}-${n}.svg`) : base.images, rentUnit: terms.rentUnit ?? "月",
     managementFee: terms.managementFee ?? 0, deposit: terms.deposit ?? 0, keyMoney: terms.keyMoney ?? 0, otherInitialCost: terms.otherInitialCost ?? 0,
     walkMinutes: terms.walkMinutes, features: terms.features ?? [], availableFrom: terms.availableFrom ?? "即入居可", contractTerm: terms.contractTerm ?? "2年（更新料なし）",
-    description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "", rebuild: "", boundary: "", roofLeak: "",
+    description: terms.description ?? "架空のサンプル掲載です。実在の物件ではありません。", preferredUse: "", rebuild: "", boundary: "", roofLeak: "",
   };
 }
 
