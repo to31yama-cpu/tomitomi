@@ -27,7 +27,7 @@ export function LoginPage({ go, search, auth }: { go: (to: string) => void; sear
   };
   return <div className="wrap page-wrap narrow auth-page">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "ログイン" }]} />
-    <PageIntro kicker="LOGIN" title="ログイン" text="物件の検索・閲覧・お気に入りはログインなしで使えます。掲載・トーク・問い合わせにはログインが必要です。"/>
+    <PageIntro kicker="LOGIN" title="ログイン" text="物件の検索・閲覧・「気になる」はログインなしで使えます。掲載・トーク・問い合わせにはログインが必要です。"/>
     <form className="form-card auth-card" onSubmit={submit}>
       <GoogleButton auth={auth} next={next}/>
       {error && <div className="error-box" role="alert">{error}</div>}
