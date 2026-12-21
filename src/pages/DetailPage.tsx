@@ -105,7 +105,7 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
       <div>
         <Cover property={property} large/>
         {images.length > 1 && <div className="gallery-thumbs">{images.map((src, i) => <button key={src + i} onClick={() => setLightbox(i)}><img src={thumbOf(src)} width={480} height={360} loading="lazy" decoding="async" alt={(isAiSampleImage(src) ? "イメージ画像（AI生成）：" : "") + property.title + " の画像" + (i + 1)} onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }}/>{isAiSampleImage(src) && <span className="image-kind-badge">イメージ</span>}</button>)}</div>}
-        {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません（試作サンプルのため、URL掲載のみ対応）。</div>}
+        {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません。</div>}
         {images.some(isAiSampleImage) ? <p className="ai-image-note"><b>イメージ画像：</b>AIで作った画像で、実在の物件・建物の状態を示すものではありません。写真を押すと拡大します。</p>
           : images.length > 0 && <div className="gallery-hint">写真を押すと拡大します。</div>}
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt={isAiSampleImage(images[lightbox]) ? "イメージ画像（AI生成）" : "拡大写真"}/>{isAiSampleImage(images[lightbox]) && <span className="lightbox-badge">イメージ画像（AI生成）・実在の物件の写真ではありません</span>}<button className="lightbox-close" aria-label="閉じる"><LuX className="icon" aria-hidden="true"/></button></div>}
