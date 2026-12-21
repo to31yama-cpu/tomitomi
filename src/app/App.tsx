@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { expectPreview } from "../lib/preview";
 import { setRouteTitle, setUnreadCount } from "../lib/pageTitle";
 import { Layout } from "../components/Layout";
 import { propertyIdFromPath, renderRoute, routeTitleOf } from "./routes";
@@ -25,7 +26,7 @@ function App() {
   const detail = detailId === undefined ? undefined : m.listed.find((p) => p.id === detailId);
   useEffect(() => { if (detail && !detail.summaryOnly && detail.status === "public") m.markViewed(detail.id); }, [detail?.id]);
 
-  return <Layout go={go} favoritesCount={m.favorites.length} unread={auth.unread} loggedIn={Boolean(auth.user)} preview={auth.preview} onEndPreview={() => { void auth.logout(); go("/"); }}>{renderRoute({ path, search, go, toast: setToast, m, detail, auth })}{toast && <div className="toast" role="status">{toast}</div>}</Layout>;
+  return <Layout go={go} favoritesCount={m.favorites.length} unread={auth.unread} loggedIn={Boolean(auth.user)} preview={auth.preview || (!auth.ready && expectPreview())} onEndPreview={() => { void auth.logout(); go("/"); }}>{renderRoute({ path, search, go, toast: setToast, m, detail, auth })}{toast && <div className="toast" role="status">{toast}</div>}</Layout>;
 }
 
 export default App;

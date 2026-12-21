@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import type { AuthState, Member } from "../domain/types";
 import { getAuth, listMyTalks, logout as sendLogout, mergeFavorites, mergeSavedSearches, putSavedSearches, saveFavorites } from "../lib/api";
 import { migrateSavedSearches, type SavedSearch } from "../domain/savedSearch";
-import { OPEN_PREVIEW, PREVIEW_MEMBER, PREVIEW_MEMBER_ID, previewTurnedOff, setPreviewActive, setPreviewTurnedOff } from "../lib/preview";
+import { OPEN_PREVIEW, PREVIEW_MEMBER, PREVIEW_MEMBER_ID, previewTurnedOff, rememberMember, setPreviewActive, setPreviewTurnedOff } from "../lib/preview";
 
 const EMPTY: AuthState = { user: null, googleEnabled: false, mailConfigured: false, devTools: false };
 
@@ -24,6 +24,7 @@ export function useAuth(favorites: string[], setFavorites: Dispatch<SetStateActi
   const applyAuth = (next: AuthState) => {
     const usePreview = !next.user && OPEN_PREVIEW && !previewTurnedOff();
     setPreviewActive(usePreview);
+    rememberMember(Boolean(next.user));
     setAuth(usePreview ? { ...next, user: PREVIEW_MEMBER } : next);
     return usePreview ? null : next.user;
   };

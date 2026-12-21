@@ -19,6 +19,14 @@ const OFF_KEY = "ib-preview-off";
 export const previewTurnedOff = () => { try { return localStorage.getItem(OFF_KEY) === "1"; } catch { return false; } };
 export const setPreviewTurnedOff = (off: boolean) => { try { if (off) localStorage.setItem(OFF_KEY, "1"); else localStorage.removeItem(OFF_KEY); } catch { /* 保存できなくても困らない */ } };
 
+/**
+ * ログイン状態を確かめ終わる前から見学の帯を出しておくか。
+ * 帯があとから出ると画面全体が下にずれる（レイアウトのずれ）ので、前回ログインしていなかった端末では最初から出す。
+ */
+const MEMBER_KEY = "ib-last-member";
+export const expectPreview = () => { if (!OPEN_PREVIEW || previewTurnedOff()) return false; try { return localStorage.getItem(MEMBER_KEY) !== "1"; } catch { return true; } };
+export const rememberMember = (member: boolean) => { try { if (member) localStorage.setItem(MEMBER_KEY, "1"); else localStorage.removeItem(MEMBER_KEY); } catch { /* 保存できなくても困らない */ } };
+
 /** いま見学中か（useAuth が見学用の会員を使っているあいだ true） */
 let active = false;
 export const previewActive = () => active;
