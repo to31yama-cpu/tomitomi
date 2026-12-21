@@ -57,7 +57,7 @@ export function ArticlesPage({ go }: { go: (to: string) => void }) {
       <div className="resource-checklist-notes"><b>メモ</b><span></span><span></span></div>
       <p className="resource-checklist-footnote">項目例です。すべての物件に当てはまるとは限りません。試作版では書類の提出や本人確認を受け付けていません。権利・法令・税務・契約については、関係機関や専門家へご確認ください。</p>
     </section>
-    <div className="article-grid">{articles.map((item, i) => <article className="article-card" key={item[0]}><span>GUIDE 0{(i % 9) + 1}</span><h2>{item[0]}</h2><p>{item[1]}</p><button onClick={() => go("/faq")}>関連する質問を見る</button></article>)}</div>
+    <div className="article-grid">{articles.map((item) => <article className="article-card" key={item[0]}><h2>{item[0]}</h2><p>{item[1]}</p><button onClick={() => go("/faq")}>関連する質問を見る</button></article>)}</div>
     <div className="guide-warning"><h2>参考情報について</h2><p>ここに表示される記事は試作データです。個別の取引判断、法律・税務の助言として利用しないでください。</p></div>
   </div>;
 }
