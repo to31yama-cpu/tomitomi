@@ -6,6 +6,7 @@ import { PropertyStats, StatusBadge } from "../../components/ui";
 import { CAT, STATUS_LABELS } from "../../domain/constants";
 import { draftFromProperty, type PosterType } from "../../domain/listingDraft";
 import { GROUP_TABS, isRent, listPrice } from "../../domain/rent";
+import { SCOPE_TABS } from "../../domain/scope";
 import type { Property, Status } from "../../domain/types";
 import { bulkMyProperties, claimProperty, listMyProperties, renewMyProperty, setMyPropertyStatus, type BulkAction } from "../../lib/api";
 import { saveDraft } from "../../lib/storage";
@@ -139,7 +140,8 @@ export function MyListings({ go, toast, posterType }: { go: (to: string) => void
       <div className="my-toolbar">
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="タイトル・市区町村・部屋番号・物件IDで検索" aria-label="自分の物件を検索"/>
         <select value={view} onChange={(e) => setView(e.target.value as View)} aria-label="状態">{VIEWS.map(([value, label]) => <option key={value} value={value}>{label}（{counts[value]}）</option>)}</select>
-        <select value={group} onChange={(e) => setGroup(e.target.value)} aria-label="種類">{GROUP_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.id ? tab.label : "種類（すべて）"}</option>)}</select>
+        {/* 今の範囲（src/domain/scope.ts）の種類だけ。売買だけのときは選ぶものがないので出さない */}
+        {SCOPE_TABS.length > 2 && <select value={group} onChange={(e) => setGroup(e.target.value)} aria-label="種類">{SCOPE_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.id ? tab.label : "種類（すべて）"}</option>)}</select>}
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="並び順">{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         <button type="button" className="text-link" onClick={exportCsv}>CSVで書き出す（{rows.length}件）</button>
       </div>
