@@ -1,5 +1,15 @@
 # おうち掲示板
 
+> **このブランチ（v6/rent）は賃貸版です。** 空き家の一戸建てを、持ち主などが直接貸す掲示板（DIY可・田舎の定期借家など）。アパート・マンションの部屋は対象にしません。売買・譲渡だけの版は `v5/pc-simplify`。
+>
+> - 扱う種類：`src/domain/scope.ts` の `ACTIVE_GROUPS = ["rent"]`。画面の言葉は `RENT_ONLY_MODE` で切り替わる
+> - 契約の種類（定期借家／普通借家）は必須、定期借家は契約期間も必須：`src/domain/lease.ts`、サーバーは `server/validation.mjs`
+> - 物件に足した項目：`leaseType`（fixed / ordinary）・`recontract`・`repairTerms`・`diyNote`
+> - 案内・読みもの・よくある質問の文章：`src/domain/rentTexts.ts`
+> - 運営は媒介をしない。説明文の方針と未確認事項は `docs/legal-review.md` の「賃貸版」
+>
+> 以下は共通の説明です（売買の区分についての記述は v5 までのもの）。
+
 空き家・土地などの掲載者と、活用したい人をつなぐ日本語の試作情報掲示板です。茨城県を初期対象地域にしつつ、全国47都道府県を選べます。
 
 ## 起動・確認方法
