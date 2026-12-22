@@ -1,0 +1,38 @@
+/* 賃貸の契約の種類（定期借家／普通借家）：選択欄と説明 */
+.lease-choice { min-width: 0; margin: var(--space-4) 0; padding: 0; border: 0; }
+.lease-choice legend { margin-bottom: var(--space-1); padding: 0; font-size: var(--text-sm); font-weight: 700; }
+.lease-choice legend b { margin-left: var(--space-2); color: var(--c-accent-text); font-size: var(--text-xs); }
+.lease-lead { margin: 0 0 var(--space-3); color: var(--c-text-muted); font-size: var(--text-sm); line-height: 1.7; }
+.lease-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+.lease-option { padding: var(--space-3) var(--space-4) var(--space-4); border-top: 2px solid transparent; }
+.lease-option + .lease-option { border-left: 1px solid var(--c-line); }
+.lease-option.is-selected { border-top-color: var(--c-primary-solid); background: var(--c-primary-soft); }
+.lease-option label { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; }
+.lease-option input { width: var(--space-5); height: var(--space-5); margin: 0; accent-color: var(--c-primary-solid); }
+.lease-option label b { font-size: var(--text-base); }
+.lease-text p { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; line-height: 1.7; }
+.lease-text ul, .lease-explain ul:not(.lease-links) { margin: 0; padding-left: var(--space-5); color: var(--c-text); font-size: var(--text-sm); line-height: 1.8; }
+.lease-note { margin: var(--space-3) 0 0; color: var(--c-text-muted); font-size: var(--text-xs); line-height: 1.8; }
+.lease-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-xs); }
+.lease-links a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); color: var(--c-primary-text); text-decoration: underline; }
+.lease-explain { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--c-line); }
+.lease-explain h3 { margin: 0 0 var(--space-1); font-size: var(--text-md); }
+.lease-explain p:not(.lease-note) { margin: 0 0 var(--space-2); font-size: var(--text-md); line-height: 1.8; }
+.lease-help { max-width: 72ch; padding-top: 0; border-top: 0; }
+.lease-help summary { min-height: var(--space-6); font-size: var(--text-sm); }
+.lease-help dl { margin: 0; font-size: var(--text-sm); line-height: 1.8; }
+.lease-help dl > div { padding: var(--space-2) 0; border-top: 1px solid var(--c-line); }
+.lease-help dt { font-weight: 700; }
+.lease-help dd { margin: 0; color: var(--c-text); }
+.lease-guide { margin: var(--space-8) 0 var(--space-6); }
+.lease-guide h2 { margin: 0 0 var(--space-3); font-size: var(--text-xl); }
+.lease-guide > div { padding: var(--space-4) 0; border-top: 1px solid var(--c-line); }
+.lease-guide h3 { margin: 0 0 var(--space-1); font-size: var(--text-base); }
+.lease-guide p:not(.lease-note) { margin: 0 0 var(--space-2); font-size: var(--text-md); line-height: 1.8; }
+.lease-guide ul:not(.lease-links) { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); line-height: 1.8; }
+@media (max-width: 760px) {
+  .lease-options { grid-template-columns: 1fr; }
+  .lease-option { padding: var(--space-2) var(--space-3) var(--space-3); }
+  .lease-option + .lease-option { border-top-color: var(--c-line); border-left: 0; }
+  .lease-option.is-selected { border-top-color: var(--c-primary-solid); }
+}

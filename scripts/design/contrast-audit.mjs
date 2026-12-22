@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 const port = process.argv[2] || 4310;
-const pages = ["/", "/listings?group=sale", "/listings?group=rent", "/properties/sample-19", "/properties/sample-1", "/discover", "/users/sample-b", "/users/sample-c", "/submit", "/login", "/contact", "/area/ibaraki/tsukuba", "/guide", "/terms", "/favorites"];
+const pages = ["/", "/listings", "/listings?leaseType=fixed", "/properties/sample-21", "/properties/sample-26", "/discover", "/users/sample-b", "/users/sample-c", "/submit", "/login", "/contact", "/area/ibaraki/tsukuba", "/owners", "/faq", "/submit?step=input", "/terms", "/favorites"];
 const b = await chromium.launch(); const out = [];
 for (const scheme of ["light", "dark"]) for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   const ctx = await b.newContext({ viewport: vp, colorScheme: scheme }); const p = await ctx.newPage();
