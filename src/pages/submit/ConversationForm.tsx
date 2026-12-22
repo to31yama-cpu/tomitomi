@@ -4,8 +4,10 @@ import { ImageUploadField } from "../../components/ImageUploadField";
 import { PREFECTURES } from "../../domain/constants";
 import { BUILDING_STATES } from "../../domain/filters";
 import { EMPTY_DRAFT, categoryOf, dealSuggestionOf, isRentDraft, missingForProvisional, rentMoneyOf, type ListingDraft } from "../../domain/listingDraft";
-import { FEATURES, featuresFor, kindOf } from "../../domain/rent";
-import { builtYearNumber, parseArea, parseBuiltYear, parseFloorPlan, parseListingText, type Finding } from "../../domain/listingParser";
+import { FEATURES, kindOf } from "../../domain/rent";
+import { RENT_ONLY_MODE, shownFeatures as featuresFor } from "../../domain/scope";
+import { LEASE_NOTE, LEASE_TEXT, LEASE_TYPES, leaseLabel, needsLease, RECONTRACT_CHOICES, REPAIR_CHOICES, DIY_CHOICES } from "../../domain/lease";
+import { builtYearNumber, parseArea, parseBuiltYear, parseFloorPlan, parseForScope, type Finding } from "../../domain/listingParser";
 import { suggestDescription, suggestTitle } from "../../domain/listingWriter";
 import { municipalitiesFor } from "../../domain/municipalities";
 import { formatYen, parsePriceText } from "../../domain/price";
@@ -54,7 +56,8 @@ const rentMoney = (key: "depositText" | "keyMoneyText" | "managementFeeText") =>
   return rentMoneyOf(value, Math.max(0, parsePriceText(d.priceText) ?? 0)) === null ? "「なし」「1か月」「3万円」のように教えてください。" : { [key]: value } as Partial<ListingDraft>;
 };
 /** 貸す場合は聞かない（売買の判断に使う項目） */
-const SALE_QUESTIONS = new Set(["roadAccess", "repairNeed", "occupancy", "roofLeak", "termite", "inheritance", "inheritanceRegistration", "rebuild", "boundary", "landArea", "buildingState"]);
+// 空き家の一戸建てを貸すときは、建物の状態・雨漏りなどは借りる人の判断に大事なので聞く
+const SALE_QUESTIONS = new Set(["roadAccess", "repairNeed", "occupancy", "inheritance", "inheritanceRegistration", "rebuild", "boundary", ...(RENT_ONLY_MODE ? [] : ["roofLeak", "termite", "landArea", "buildingState"])]);
 const GROUP_BY_LABEL = Object.fromEntries(GROUP_CHOICES.map((c) => [c.label, c.value]));
 const field = (key: keyof ListingDraft) => (d: ListingDraft) => String(d[key] ?? "").trim() !== "" && String(d[key] ?? "") !== String(EMPTY_DRAFT[key] ?? "");
 const text = (key: keyof ListingDraft) => (d: ListingDraft) => String(d[key] ?? "");
@@ -66,12 +69,18 @@ const QUESTIONS: Question[] = [
   { id: "listingGroup", stage: "基本", kind: "choice", ask: () => "何を載せますか？", chips: () => GROUP_CHOICES.map((c) => c.label),
     filled: (d) => Boolean(d.listingGroup), apply: (v, d) => { const g = GROUP_BY_LABEL[v.trim()] as ListingDraft["listingGroup"] | undefined; if (!g) return "下の選択肢から選んでください。"; const types = typesFor({ ...d, listingGroup: g }); return { listingGroup: g, category: "", propertyType: types.includes(d.propertyType) ? d.propertyType : types[0] }; },
     show: (d) => GROUP_CHOICES.find((c) => c.value === d.listingGroup)?.label ?? "" },
-  { id: "propertyType", stage: "基本", kind: "choice", ask: (d) => d.listingGroup === "space" ? "貸すのは何ですか？" : "どんな建物・部屋ですか？", chips: (d) => typesFor(d),
+  { id: "propertyType", stage: "基本", kind: "choice", ask: (d) => d.listingGroup === "space" ? "貸すのは何ですか？" : RENT_ONLY_MODE ? "どんな家ですか？" : "どんな建物・部屋ですか？", chips: (d) => typesFor(d),
     filled: (d) => d.propertyType !== EMPTY_DRAFT.propertyType && typesFor(d).includes(d.propertyType), apply: simple("propertyType"), show: text("propertyType") },
   { id: "prefecture", stage: "基本", kind: "choice", ask: () => "場所はどの都道府県ですか？", chips: (d) => [d.prefecture, "東京都", "大阪府", "神奈川県", "愛知県", "福岡県", "北海道"].filter((p, i, a) => p && a.indexOf(p) === i).slice(0, 6), placeholder: "都道府県を入力（例：栃木県）",
     filled: (d) => Boolean(d.prefecture), apply: (v) => PREFECTURES.includes(v.trim()) ? { prefecture: v.trim() } : "都道府県名を「栃木県」のように入力してください。", show: text("prefecture") },
   { id: "municipality", stage: "基本", kind: "text", ask: (d) => `${d.prefecture}のどの市区町村ですか？（番地などの詳しい住所は公開しません）`, placeholder: "例：笠間市",
     filled: field("municipality"), apply: (v) => v.trim() ? { municipality: v.trim() } : "市区町村を入力してください。", show: text("municipality") },
+  { id: "leaseType", stage: "基本", kind: "choice", when: (d) => needsLease(d.listingGroup), ask: () => `どちらの契約で貸す予定ですか？\n\n${LEASE_TYPES.map((type) => `【${type.label}】${LEASE_TEXT[type.id].summary}${LEASE_TEXT[type.id].points[0]}`).join("\n\n")}\n\n${LEASE_NOTE}`, chips: () => LEASE_TYPES.map((type) => type.label),
+    filled: field("leaseType"), apply: (v) => { const type = LEASE_TYPES.find((item) => item.label === v.trim()); return type ? { leaseType: type.id, ...(type.id === "fixed" ? {} : { recontract: "" }) } : "「定期借家」か「普通借家」を選んでください。"; }, show: (d) => leaseLabel(d.leaseType) },
+  { id: "contractTerm", stage: "基本", kind: "text", when: (d) => needsLease(d.listingGroup) && d.leaseType === "fixed", ask: () => "契約期間はどのくらいですか？ 定期借家は期間を決めて貸す契約です。", chips: () => ["1年", "2年", "3年", "5年"], placeholder: "例：3年 / 2029年3月末まで",
+    filled: field("contractTerm"), apply: (v) => v.trim() ? { contractTerm: v.trim() } : "期間を「3年」のように入力してください。", show: text("contractTerm") },
+  { id: "recontract", stage: "基本", kind: "text", optional: true, when: (d) => needsLease(d.listingGroup) && d.leaseType === "fixed", ask: () => "期間が終わったあと、再契約の相談はできますか？", chips: () => RECONTRACT_CHOICES, placeholder: "例：再契約の相談ができる",
+    filled: field("recontract"), apply: simple("recontract"), show: text("recontract") },
   { id: "rentPrice", stage: "基本", kind: "text", when: isRentDraft, ask: (d) => `${kindOf(d.listingGroup)?.priceLabel ?? "家賃"}は1${d.rentUnit || kindOf(d.listingGroup)?.unit || "月"}いくらですか？`, chips: (d) => d.listingGroup === "space" ? ["3千円", "5千円", "1万円"] : ["2万円", "3万円", "4万円", "5万円"], placeholder: "例：3万円", scan: true,
     filled: (d) => isRentDraft(d) && parsePriceText(d.priceText) !== null,
     apply: (v) => { const p = parsePriceText(v); return p === null ? "「3万円」のように金額で教えてください。" : { priceText: formatYen(p) }; },
@@ -126,6 +135,10 @@ const QUESTIONS: Question[] = [
     filled: field("plumbing"), apply: simple("plumbing"), show: text("plumbing") },
   { id: "repairNeed", stage: "状態", kind: "choice", optional: true, when: hasBuilding, ask: () => "住むには修繕が必要だと思いますか？", chips: () => ["不要", "一部必要", "大規模に必要"], unknown: UNKNOWN,
     filled: field("repairNeed"), apply: simple("repairNeed"), show: text("repairNeed") },
+  { id: "repairTerms", stage: "状態", kind: "text", optional: true, when: (d) => needsLease(d.listingGroup), ask: () => "住み始めてからこわれた所は、だれが直して費用を持ちますか？", chips: () => REPAIR_CHOICES, placeholder: "例：屋根・外壁は貸主、室内は借主",
+    filled: field("repairTerms"), apply: simple("repairTerms"), show: text("repairTerms") },
+  { id: "diyNote", stage: "状態", kind: "text", optional: true, when: (d) => needsLease(d.listingGroup), ask: () => "借りる人が自分で直したり、変えたりしてもよい所はありますか？ 退去するときに元に戻す必要があるかも教えてください。", chips: () => DIY_CHOICES, placeholder: "例：内装は自由。元に戻さなくてよい",
+    filled: field("diyNote"), apply: simple("diyNote"), show: text("diyNote") },
   // 権利
   { id: "inheritance", stage: "権利", kind: "choice", optional: true, ask: () => "相続した物件ですか？", chips: () => ["はい", "いいえ"], unknown: UNKNOWN,
     filled: (d) => d.specialNoteTags.includes("inheritance") || d.inheritanceRegistration !== "",
@@ -158,12 +171,15 @@ const QUESTIONS: Question[] = [
     show: (d) => d.features.map((id) => FEATURES.find((f) => f.id === id)?.label ?? id).join("・") || "なし" },
   { id: "appeal", stage: "アピール", kind: "textarea", optional: true, ask: () => "この物件のいいところや、思い出を教えてください。紹介文に使います。", placeholder: "例：南向きで日当たりがよく、庭で家庭菜園ができます。",
     filled: field("appeal"), apply: simple("appeal"), show: text("appeal") },
-  { id: "preferredUse", stage: "アピール", kind: "text", optional: true, ask: () => "どんな人・どんな使い方をしてほしいですか？", chips: () => ["住まいとして", "週末の別荘・二拠点暮らし", "お店やアトリエ", "倉庫や作業場", "家庭菜園"], placeholder: "例：子育て世帯に住んでほしい",
+  { id: "preferredUse", stage: "アピール", kind: "text", optional: true, ask: () => "どんな人・どんな使い方をしてほしいですか？", chips: () => ["住まいとして", "週末だけ・二拠点暮らし", "お店やアトリエ", "倉庫や作業場", "家庭菜園"], placeholder: "例：子育て世帯に住んでほしい",
     filled: field("preferredUse"), apply: simple("preferredUse"), show: text("preferredUse") },
 ];
 const STAGES: Stage[] = ["基本", "写真", "建物", "状態", "権利", "設備", "アピール"];
 
-const EXAMPLES = [
+const EXAMPLES = RENT_ONLY_MODE ? [
+  "笠間市にある実家の平屋を貸したいです。築40年くらいで4DK、家賃3万円、敷金1か月、礼金なし。定期借家で3年を考えています。DIY可、駐車場は2台、雨漏りはありません。",
+  "水戸市の古民家を貸します。家賃4万円、普通借家。建物は86㎡、昭和55年築。ペット相談可で、庭で家庭菜園ができます。プロパンガスで浄化槽。水戸駅から車で15分。",
+] : [
   "笠間市にある実家です。築40年くらいの平屋で4DK、土地は120坪くらい。0円でいいので手放したいです。家具が残っていて、駐車場は2台。10年ほど空き家です。",
   "水戸市の古民家を300万円で売りたいです。建物は86㎡、昭和55年築。雨漏りはありません。プロパンガスで浄化槽。水戸駅から車で15分。",
 ];
@@ -237,7 +253,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
   const readFreeText = (raw: string) => {
     const input = raw.trim();
     if (!input) { setError("物件のことを少し書いてみてください。書きにくければ「質問に答えていく」を押してください。"); return; }
-    const { patch, findings } = parseListingText(input, draft);
+    const { patch, findings } = parseForScope(input, draft);
     if (findings.length) update(mergePatch(draft, patch));
     const next = { ...draft, ...mergePatch(draft, patch) } as ListingDraft;
     const filledIds = [...QUESTIONS.filter((q) => q.filled(next)).map((q) => q.id), ...findings.map((f) => String(f.key)).filter((key) => QUESTIONS.some((q) => q.id === key))];
@@ -262,8 +278,8 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
     const extra: string[] = [];
     // 答えの中に、ほかの項目のことも書いてあれば拾う（まだ答えていない項目だけ）
     if (current.scan && !viaChip) {
-      const scanned = parseListingText(input, draft).findings.filter((f) => f.key !== current.id && !(f.key in patch) && !asked.some((q) => q.id === f.key && done.has(q.id)));
-      const bonus = Object.fromEntries(scanned.map((f) => [f.key, parseListingText(input, draft).patch[f.key]])) as Partial<ListingDraft>;
+      const scanned = parseForScope(input, draft).findings.filter((f) => f.key !== current.id && !(f.key in patch) && !asked.some((q) => q.id === f.key && done.has(q.id)));
+      const bonus = Object.fromEntries(scanned.map((f) => [f.key, parseForScope(input, draft).patch[f.key]])) as Partial<ListingDraft>;
       if (scanned.length) { patch = { ...mergePatch(draft, bonus), ...patch }; extra.push(...scanned.map((f) => `${f.label}：${f.value}`)); }
     }
     update(patch);
@@ -301,7 +317,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
     </div>
 
     <ol className="chat-messages convo-messages" ref={listRef} aria-live="polite">
-      <li className="chat-message is-theirs convo-bot"><p>こんにちは！ おうち掲示板の掲載アシスタントです。物件のことを、思いつくままに話してください。場所・どんな家か・いくらで手放したいか・今の状態など、分かる範囲で大丈夫です。読み取れたところは自動で入力し、足りないところだけ質問します。</p></li>
+      <li className="chat-message is-theirs convo-bot"><p>こんにちは！ おうち掲示板の掲載アシスタントです。物件のことを、思いつくままに話してください。場所・どんな家か・{RENT_ONLY_MODE ? "家賃や契約の期間" : "いくらで手放したいか"}・今の状態など、分かる範囲で大丈夫です。読み取れたところは自動で入力し、足りないところだけ質問します。</p></li>
       {log.map((entry) => <Fragment key={entry.id}>
         {entry.kind === "intro" && <li className="chat-message is-mine"><p>{entry.answer}</p></li>}
         {entry.kind === "summary" && <li className="chat-message is-theirs convo-bot">{showFindings(entry.findings || [])}</li>}
@@ -313,7 +329,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
       {freeDone && current && (typing
         ? <li className="chat-message is-theirs convo-bot convo-typing" aria-label="入力中"><p><i/><i/><i/></p></li>
         : <li className="chat-message is-theirs convo-bot"><p>{current.ask(draft)}</p>
-          {(current.id === "ownerContributionText" || current.id === "images") && suggestion ? <small className="convo-tip">今の条件だと「{suggestion.kind}」として掲載します。</small> : null}</li>)}
+          {(current.id === "ownerContributionText" || current.id === "images") && !isRentDraft(draft) && suggestion ? <small className="convo-tip">今の条件だと「{suggestion.kind}」として掲載します。</small> : null}</li>)}
       {freeDone && !current && !writing && !wrote && <li className="chat-message is-theirs convo-bot"><p>ありがとうございました！ ここまでの答えから、タイトルと紹介文の下書きを作れます。</p></li>}
       {freeDone && !current && wrote && <li className="chat-message is-theirs convo-bot"><p>準備ができました！ 最後に内容を確認して送信しましょう。送信後、運営者の確認を経て公開されます。</p></li>}
     </ol>
@@ -321,7 +337,7 @@ export function ConversationForm({ draft, update, onUploadImage, onNext }: Draft
 
     {!freeDone ? <div className="convo-answer convo-free">
       <form className="chat-form" onSubmit={(e) => { e.preventDefault(); readFreeText(value); }}>
-        <textarea rows={4} value={value} placeholder="例：笠間市にある実家です。築40年くらいの平屋で、0円でいいので手放したいです…" onChange={(e) => setValue(e.target.value)} aria-label="物件について自由に入力"/>
+        <textarea rows={4} value={value} placeholder={RENT_ONLY_MODE ? "例：笠間市にある実家です。築40年くらいの平屋を、家賃3万円で貸したいです…" : "例：笠間市にある実家です。築40年くらいの平屋で、0円でいいので手放したいです…"} onChange={(e) => setValue(e.target.value)} aria-label="物件について自由に入力"/>
         <div className="convo-free-actions">
           {speech.supported && <button type="button" className={"button button-outline convo-mic" + (speech.listening ? " is-listening" : "")} onClick={speech.toggle} aria-pressed={speech.listening}>{speech.listening ? <><LuSquare className="icon" aria-hidden="true"/>止める</> : <><LuMic className="icon" aria-hidden="true"/>話して入力</>}</button>}
           <button className="button button-dark">読み取ってもらう</button>

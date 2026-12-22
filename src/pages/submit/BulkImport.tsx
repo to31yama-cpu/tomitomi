@@ -4,6 +4,8 @@ import { importImages, submitBulk } from "../../lib/api";
 import { TARGET_LABELS, decodeCsv, guessTarget, parseCsv, rowSubmission, rowToDraft, templateCsv, type RowResult, type Target } from "../../domain/csvImport";
 import { formatYen, parsePriceText } from "../../domain/price";
 import { ErrorBox } from "./shared";
+import { ACTIVE_GROUPS, ONLY_GROUP, RENT_ONLY_MODE } from "../../domain/scope";
+import type { ListingDraft } from "../../domain/listingDraft";
 
 /*
  * CSVで一括登録（不動産会社向け）。
@@ -42,7 +44,7 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const results: RowResult[] = rows.map((cells) => rowToDraft(cells, mapping, { posterType: "company", listingRole: "business" }, headers));
+  const results: RowResult[] = rows.map((cells) => rowToDraft(cells, mapping, { posterType: "company", listingRole: "business", ...(ONLY_GROUP ? { listingGroup: ONLY_GROUP as ListingDraft["listingGroup"] } : {}) }, headers));
   const ready = results.filter((r) => !r.errors.length);
   const photoCount = ready.reduce((sum, r) => sum + r.images.length, 0);
 
@@ -70,11 +72,11 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
   };
 
   return <div className="form-card bulk-import">
-    <div className="form-section-head"><h2>CSVで一括登録</h2><p>業務システムや Excel から書き出した CSV を選んでください（1回{MAX_ROWS}件まで）。列の名前は自動で対応づけます。決まった形式はありませんが、迷ったらひな形をお使いください。</p></div>
+    <div className="form-section-head"><h2>CSVで一括登録</h2><p>業務システムや Excel から書き出した CSV を選んでください（1回{MAX_ROWS}件まで）。列の名前は自動で対応づけます。決まった形式はありませんが、迷ったらひな形をお使いください。{RENT_ONLY_MODE && "「契約の種類」の列（定期借家か普通借家）は必ず入れてください。"}</p></div>
     <div className="bulk-actions">
       <label className="button button-dark bulk-file">CSVファイルを選ぶ<input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => void pick(e)}/></label>
       <button type="button" className="button button-outline" onClick={() => downloadTemplate("rent")}>賃貸のひな形</button>
-      <button type="button" className="button button-outline" onClick={() => downloadTemplate("sale")}>売買のひな形</button>
+      {ACTIVE_GROUPS.includes("sale") && <button type="button" className="button button-outline" onClick={() => downloadTemplate("sale")}>売買のひな形</button>}
     </div>
     <small className="muted">文字コードは UTF-8・Shift_JIS のどちらでも読めます。写真は「写真URL」の列に、自社のサーバーにある画像のURLを空白区切りで入れてください（ポータルの画像は取り込めません）。所在地の番地以下は公開されません。</small>
     <ErrorBox message={error}/>
@@ -98,7 +100,7 @@ export function BulkImport({ go }: { go: (to: string) => void }) {
       </tbody></table></div>
 
       <h3>読み取り結果（{ready.length}/{results.length}件が登録できます{photoCount ? `・写真${photoCount}枚` : ""}）</h3>
-      <div className="table-wrap bulk-preview"><table><thead><tr><th>行</th><th>タイトル</th><th>所在地</th><th>種別</th><th>価格</th><th>写真</th><th>確認</th></tr></thead><tbody>
+      <div className="table-wrap bulk-preview"><table><thead><tr><th>行</th><th>タイトル</th><th>所在地</th><th>種別</th><th>{RENT_ONLY_MODE ? "家賃" : "価格"}</th><th>写真</th><th>確認</th></tr></thead><tbody>
         {results.map((r, i) => <tr key={i} className={r.errors.length ? "is-error" : ""}>
           <td>{i + 2}</td><td>{r.draft.title}</td><td>{r.draft.prefecture}{r.draft.municipality}</td><td>{r.draft.propertyType}</td>
           <td>{parsePriceText(r.draft.priceText) === null ? "—" : formatYen(parsePriceText(r.draft.priceText)!)}</td><td>{r.images.length || ""}</td>

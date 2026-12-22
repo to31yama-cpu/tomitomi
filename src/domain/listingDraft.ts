@@ -7,7 +7,8 @@ import requirements from "./listingRequirements.json";
 import { formatYen, parsePriceText, suggestDealCategory } from "./price";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import type { Category, Property } from "./types";
-import { ACTIVE_GROUPS } from "./scope";
+import { ACTIVE_GROUPS, ONLY_GROUP, RENT_HOME_TYPES, RENT_ONLY_MODE } from "./scope";
+import { isLeaseType, leaseLabel, leaseProblem, needsLease } from "./lease";
 
 export type PosterType = "general" | "company";
 export type EntryMethod = "form" | "chat" | "quick" | "url" | "csv";
@@ -45,6 +46,8 @@ export type ListingDraft = {
   /** 賃貸の条件（金額は「3万円」「1か月」のように自由入力。送信時に円へ直す） */
   managementFeeText: string; depositText: string; keyMoneyText: string; otherInitialCostText: string; initialCostNote: string;
   availableFrom: string; contractTerm: string; rentUnit: string; walkMinutesText: string;
+  /** 契約の種類（fixed=定期借家／ordinary=普通借家）と、再契約・修繕の分担・DIYの扱い */
+  leaseType: string; recontract: string; repairTerms: string; diyNote: string;
   /** こだわり条件（listingKinds.json の features の id） */
   features: string[];
 };
@@ -66,6 +69,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   // 扱う種類が1つだけのとき（いまは売買・譲渡だけ）は、最初から選んだ状態にする
   listingGroup: ACTIVE_GROUPS.length === 1 ? ACTIVE_GROUPS[0] as ListingDraft["listingGroup"] : "", managementFeeText: "", depositText: "", keyMoneyText: "", otherInitialCostText: "", initialCostNote: "",
   availableFrom: "", contractTerm: "", rentUnit: "月", walkMinutesText: "", features: [],
+  leaseType: "", recontract: "", repairTerms: "", diyNote: "",
 };
 
 const str = (value: unknown, fallback = "") => typeof value === "string" ? value : typeof value === "number" ? String(value) : fallback;
@@ -90,12 +94,22 @@ export function normalizeDraft(saved: Record<string, unknown> | null): ListingDr
   draft.entryMethod = s.entryMethod === "form" || s.entryMethod === "chat" || s.entryMethod === "quick" || s.entryMethod === "url" || s.entryMethod === "csv" ? s.entryMethod : "";
   draft.specialNoteTags = normalizeSpecialNoteTags(s.specialNoteTags);
   draft.listingGroup = ["sale", "rent", "share", "short-term", "space"].includes(str(s.listingGroup)) ? s.listingGroup as ListingDraft["listingGroup"] : EMPTY_DRAFT.listingGroup;
+  draft.leaseType = isLeaseType(s.leaseType) ? s.leaseType : "";
   draft.features = Array.isArray(s.features) ? s.features.filter((x): x is string => typeof x === "string" && FEATURES.some((f) => f.id === x)) : [];
   draft.images = Array.isArray(s.images) ? s.images.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
   draft.imageLabels = s.imageLabels && typeof s.imageLabels === "object" && !Array.isArray(s.imageLabels) ? Object.fromEntries(Object.entries(s.imageLabels as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string")) : {};
   draft.verifications = s.verifications && typeof s.verifications === "object" && !Array.isArray(s.verifications) ? s.verifications as ListingDraft["verifications"] : {};
   draft.consent = s.consent === true;
   return draft as ListingDraft;
+}
+
+/**
+ * いま扱っていない種類の下書き（売買の版で書きかけたものなど）を、扱っている種類にそろえる。
+ * 売買価格を家賃として読まないよう、金額は消す。
+ */
+export function draftForScope(draft: ListingDraft): ListingDraft {
+  if (!ONLY_GROUP || !draft.listingGroup || draft.listingGroup === ONLY_GROUP) return draft;
+  return { ...draft, listingGroup: ONLY_GROUP as ListingDraft["listingGroup"], category: "", priceText: "", ownerContributionText: "" };
 }
 
 export const priceOf = (draft: ListingDraft) => parsePriceText(draft.priceText);
@@ -127,6 +141,8 @@ type Requirement = { key: string; label: string };
 
 function hasValue(draft: ListingDraft, key: string): boolean {
   if (key === "price") return priceOf(draft) !== null;
+  if (key === "leaseType") return !needsLease(draft.listingGroup) || isLeaseType(draft.leaseType);
+  if (key === "contractTerm") return !needsLease(draft.listingGroup) || draft.leaseType !== "fixed" || Boolean(draft.contractTerm.trim());
   if (key === "contact") return Boolean(draft.contactPhone.trim() || draft.contactEmail.trim());
   if (key === "area") return Boolean(draft.landArea.trim() || draft.buildingArea.trim());
   if (key === "images") return draft.images.length > 0;
@@ -151,12 +167,15 @@ export function validateDraftForSubmit(draft: ListingDraft): string {
   if (!draft.municipality.trim()) return "物件の市区町村を入力してください。";
   if (publicAreaProblem(draft.publicArea)) return publicAreaProblem(draft.publicArea);
   if (!draft.propertyType) return "物件種別を選んでください。";
+  if (RENT_ONLY_MODE && isRentDraft(draft) && !RENT_HOME_TYPES.includes(draft.propertyType)) return `この掲示板で扱うのは一戸建ての空き家です（アパート・マンションの部屋は載せられません）。物件種別を${RENT_HOME_TYPES.join("・")}から選んでください。`;
   if (priceOf(draft) === null) return isRentDraft(draft) ? "家賃・賃料を「3万円」のように入力してください。" : "希望価格を「100万円」「0円」のように入力してください。";
   if (isRentDraft(draft)) {
     const rent = priceOf(draft);
     for (const [key, label] of [["managementFeeText", "共益費・管理費"], ["depositText", "敷金"], ["keyMoneyText", "礼金"], ["otherInitialCostText", "その他の初期費用"]] as const) {
       if (rentMoneyOf(draft[key], rent) === null) return `${label}は「3万円」「1か月」のように入力してください。`;
     }
+    const lease = leaseProblem(draft.listingGroup, draft.leaseType, draft.contractTerm);
+    if (lease) return lease;
   }
   if (canEnterContribution(draft) && draft.ownerContributionText.trim() && parsePriceText(draft.ownerContributionText) === null) return "引取り費用などは「50万円」のように入力してください。";
   if (draft.contactEmail.trim() && !isEmail(draft.contactEmail.trim())) return "メールアドレスの形式を確認してください。";
@@ -206,7 +225,11 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "礼金", value: (d) => isRentDraft(d) ? moneyRow(d, d.keyMoneyText) : "" },
   { label: "その他の初期費用", value: (d) => isRentDraft(d) ? moneyRow(d, d.otherInitialCostText) + (d.initialCostNote ? `（${d.initialCostNote}）` : "") : "" },
   { label: "入居可能時期", value: (d) => isRentDraft(d) ? d.availableFrom : "" },
+  { label: "契約の種類", value: (d) => needsLease(d.listingGroup) ? leaseLabel(d.leaseType) || "未選択" : "" },
   { label: "契約期間", value: (d) => isRentDraft(d) ? d.contractTerm : "" },
+  { label: "再契約の考え方", value: (d) => isRentDraft(d) && d.leaseType === "fixed" ? d.recontract : "" },
+  { label: "修繕の分担", value: (d) => isRentDraft(d) ? d.repairTerms : "" },
+  { label: "DIYの範囲・退去時の扱い", value: (d) => isRentDraft(d) ? d.diyNote : "" },
   { label: "こだわり条件", value: (d) => d.features.map(featureLabel).filter(Boolean).join("・") },
   { label: "引取り費用など（所有者負担）", value: (d) => { if (!canEnterContribution(d)) return ""; const c = contributionOf(d); return c ? formatYen(c) : "なし"; } },
   { label: "掲載者の立場", value: (d) => listingRoleLabel(d.listingRole) },
@@ -218,7 +241,7 @@ export const CONFIRM_ROWS: { label: string; value: (draft: ListingDraft) => stri
   { label: "間取り", value: (d) => d.floorPlan }, { label: "構造", value: (d) => d.structure }, { label: "築年", value: (d) => d.builtYear },
   { label: "建物面積（㎡）", value: (d) => d.buildingArea }, { label: "土地面積（㎡）", value: (d) => d.landArea },
   { label: "建物・土地の状態", value: (d) => d.condition }, { label: "現況", value: (d) => d.occupancy },
-  { label: "引渡し", value: (d) => d.handover }, { label: "用途地域", value: (d) => d.zoning },
+  { label: "引渡し", value: (d) => isRentDraft(d) ? "" : d.handover }, { label: "用途地域", value: (d) => d.zoning },
   { label: "駐車場", value: (d) => d.parking }, { label: "設備・ライフライン", value: (d) => d.utilities }, { label: "交通・アクセス", value: (d) => d.access },
   { label: "修繕の目安", value: (d) => d.repairs }, { label: "権利に関する情報", value: (d) => d.rights }, { label: "告知事項", value: (d) => d.disclosure },
   { label: "ガス", value: (d) => d.gas }, { label: "境界確定", value: (d) => d.boundary }, { label: "残置物", value: (d) => d.leftovers },
@@ -258,7 +281,7 @@ export function draftFromProperty(p: Property, posterType: PosterType): ListingD
     description: text(p.description), buildingState: text(p.buildingState), gas: text(p.gas), boundary: text(p.boundary), leftovers: text(p.leftovers),
     registry: text(p.registry), floors: text(p.floors), floorTilt: text(p.floorTilt), exteriorWall: text(p.exteriorWall), roofCondition: text(p.roofCondition), plumbing: text(p.plumbing), repairNeed: text(p.repairNeed), roadAccess: text(p.roadAccess), publicArea: text(p.publicArea), detailTown: text(p.detailTown), detailChome: text(p.detailChome), detailBanchi: text(p.detailBanchi), detailBuilding: text(p.detailBuilding), roadWidth: text(p.roadWidth), roadDirection: text(p.roadDirection), setback: text(p.setback), legalRestrictions: text(p.legalRestrictions), repairHistory: text(p.repairHistory), electricity: text(p.electricity), removalCostNote: text(p.removalCostNote), otherCostNote: text(p.otherCostNote), imageLabels: { ...(p.imageLabels || {}) }, verifications: { ...(p.verifications || {}) }, roofLeak: text(p.roofLeak), termite: text(p.termite), rebuild: text(p.rebuild), inheritanceRegistration: text(p.inheritanceRegistration),
     managementFeeText: rent ? yen(p.managementFee) : "", depositText: rent ? yen(p.deposit) : "", keyMoneyText: rent ? yen(p.keyMoney) : "", otherInitialCostText: rent ? yen(p.otherInitialCost) : "",
-    initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", rentUnit: p.rentUnit || "月",
+    initialCostNote: p.initialCostNote || "", availableFrom: p.availableFrom || "", contractTerm: p.contractTerm || "", leaseType: p.leaseType || "", recontract: p.recontract || "", repairTerms: p.repairTerms || "", diyNote: p.diyNote || "", rentUnit: p.rentUnit || "月",
     walkMinutesText: p.walkMinutes ? String(p.walkMinutes) : "", features: p.features || [],
   });
 }

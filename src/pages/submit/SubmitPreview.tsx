@@ -1,6 +1,9 @@
-import { LuCamera, LuCircleCheck, LuClock, LuListChecks, LuLogIn, LuUserPlus } from "react-icons/lu";
+import { Fragment } from "react";
+import { LuCamera, LuCircleCheck, LuClock, LuFileText, LuListChecks, LuLogIn, LuUserPlus } from "react-icons/lu";
 import requirements from "../../domain/listingRequirements.json";
 import { Breadcrumbs } from "../../components/ui";
+import { LEASE_NOTE, LEASE_TEXT, LEASE_TYPES } from "../../domain/lease";
+import { RENT_ONLY_MODE } from "../../domain/scope";
 
 /** 写真ガイド（掲載前の案内用）。撮っておくと問い合わせで聞かれにくい場所。 */
 const PHOTO_TIPS: { label: string; hint: string }[] = [
@@ -33,7 +36,7 @@ export function SubmitPreview({ go, next }: { go: (to: string) => void; next: st
     <div className="submit-preview-head">
       <div>
         <h1>物件を掲載する</h1>
-        <p>売りたい・譲りたい家や土地を、個人も業者も無料で掲載できます。</p>
+        <p>{RENT_ONLY_MODE ? "使っていない一戸建ての空き家を、持ち主が直接、無料で借り手を募集できます。" : "売りたい・譲りたい家や土地を、個人も業者も無料で掲載できます。"}</p>
       </div>
       <div className="button-row">
         <button className="button button-dark" onClick={() => go(`/signup?next=${nextParam}`)}><LuUserPlus className="icon" aria-hidden="true"/>会員登録して掲載する</button>
@@ -42,6 +45,11 @@ export function SubmitPreview({ go, next }: { go: (to: string) => void; next: st
     </div>
 
     <div className="submit-preview-grid">
+      {RENT_ONLY_MODE && <section className="submit-preview-block" aria-labelledby="sp-lease">
+        <h2 id="sp-lease"><LuFileText className="icon" aria-hidden="true"/>先に決めておくこと：契約の種類</h2>
+        <dl className="submit-preview-times">{LEASE_TYPES.map((type) => <Fragment key={type.id}><dt>{type.label}</dt><dd>{LEASE_TEXT[type.id].summary}</dd></Fragment>)}</dl>
+        <p className="lease-note">{LEASE_NOTE}</p>
+      </section>}
       <section className="submit-preview-block" aria-labelledby="sp-fields">
         <h2 id="sp-fields"><LuListChecks className="icon" aria-hidden="true"/>入力する項目</h2>
         <p className="submit-preview-lead">必ず入れるのは <b>{required.length}項目</b>。ほかは分かる範囲で大丈夫です（「わからない」も選べます）。</p>

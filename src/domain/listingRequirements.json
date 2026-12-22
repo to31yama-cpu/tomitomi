@@ -10,7 +10,15 @@
     },
     {
       "key": "price",
-      "label": "売買条件・希望価格"
+      "label": "家賃"
+    },
+    {
+      "key": "leaseType",
+      "label": "契約の種類（定期借家・普通借家）"
+    },
+    {
+      "key": "contractTerm",
+      "label": "契約期間（定期借家のとき）"
     }
   ],
   "public": [

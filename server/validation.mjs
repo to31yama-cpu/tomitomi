@@ -1,7 +1,7 @@
 // 利用者から送られてきた値を、保存してよい形に整える・検査する処理。
 import specialNoteDefinitions from "../src/domain/specialNoteTags.json" with { type: "json" };
 import listingRequirements from "../src/domain/listingRequirements.json" with { type: "json" };
-import { allowedAvailability, allowedCategories, allowedListingRoles, allowedSelectionPriorities, featureIds, rentCategories, uploadedImagePattern, zeroPriceCategories } from "./config.mjs";
+import { allowedAvailability, allowedCategories, allowedLeaseTypes, allowedListingRoles, allowedSelectionPriorities, featureIds, rentCategories, uploadedImagePattern, zeroPriceCategories } from "./config.mjs";
 import { httpError } from "./http.mjs";
 
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -108,6 +108,8 @@ const PROPERTY_TEXT_FIELDS = [
   ["realEstateId", 20],
   // 賃貸の条件
   ["rentUnit", 4], ["initialCostNote", 300], ["availableFrom", 60], ["contractTerm", 100],
+  // 契約の種類と、再契約・修繕の分担・DIYの扱い（掲載者の予定）
+  ["leaseType", 20], ["recontract", 200], ["repairTerms", 300], ["diyNote", 500],
 ];
 
 /** 賃貸の金額の項目（円・0以上の整数）と、駅徒歩（分）。 */
@@ -171,7 +173,7 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   const email = cleanText(source.contactEmail ?? existing.contactEmail, 254);
   if (!allowedCategories.has(category)) throw httpError("掲載区分を選択してください。", 400);
   if (!allowedListingRoles.has(listingRole)) throw httpError("掲載者の立場を選択してください。", 400);
-  if (!Number.isFinite(price) || price < 0) throw httpError("希望価格を確認してください。", 400);
+  if (!Number.isFinite(price) || price < 0) throw httpError(rentCategories.has(category) ? "家賃を確認してください。" : "希望価格を確認してください。", 400);
   if (!Number.isFinite(ownerContribution) || ownerContribution < 0) throw httpError("所有者の費用負担額を確認してください。", 400);
   if (email && !isEmail(email)) throw httpError("メールアドレスの形式を確認してください。", 400);
   if (!cleanText(source.title ?? existing.title, 120)) throw httpError("物件タイトルを入力してください。", 400);
@@ -195,6 +197,12 @@ export function propertyInput(input, existing = {}, { hasAccount = false } = {})
   if (result.walkMinutes > 600) result.walkMinutes = 0;
   if (!rent) { result.rentUnit = ""; result.initialCostNote = ""; result.contractTerm = ""; }
   else if (!["月", "週", "日", "年"].includes(result.rentUnit)) result.rentUnit = "月";
+  // 家を貸す掲載は、定期借家か普通借家かを必ず選ぶ。定期借家は契約期間も必要（どちらの契約に当たるかの判断はしない）
+  if (category === "rent") {
+    if (!allowedLeaseTypes.has(result.leaseType)) throw httpError("契約の種類（定期借家・普通借家）を選んでください。", 400);
+    if (result.leaseType === "fixed" && !result.contractTerm) throw httpError("定期借家のときは、契約期間を入力してください。", 400);
+    if (result.leaseType !== "fixed") result.recontract = "";
+  } else { result.leaseType = ""; result.recontract = ""; result.repairTerms = ""; result.diyNote = ""; }
   const features = Array.isArray(source.features ?? existing.features) ? (source.features ?? existing.features) : [];
   result.features = featureIds.filter((id) => features.includes(id));
   result.images = cleanImages(source.images ?? existing.images);
@@ -242,8 +250,8 @@ export function publicProperty(property, badges = []) {
   const base = Object.fromEntries(Object.entries(normalized).filter(([key]) => !PRIVATE_FIELDS.includes(key)));
   const view = { ...base, status, views: Number(base.views) || 0, likes, ownerBadges: badges, contactName: "", contactEmail: "", contactPhone: "", editCode: "" };
   if (status === "expired" || status === "sold") {
-    const { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample, rentUnit } = view;
-    return { id, title, prefecture, municipality, price, rentUnit, category, propertyType, createdAt, isSample: Boolean(isSample), status, views: view.views, likes, images: status === "sold" ? [] : view.images, ownerContribution: 0, ownerBadges: badges, summaryOnly: true };
+    const { id, title, prefecture, municipality, price, category, propertyType, createdAt, isSample, rentUnit, leaseType } = view;
+    return { id, title, prefecture, municipality, price, rentUnit, leaseType, category, propertyType, createdAt, isSample: Boolean(isSample), status, views: view.views, likes, images: status === "sold" ? [] : view.images, ownerContribution: 0, ownerBadges: badges, summaryOnly: true };
   }
   return view;
 }

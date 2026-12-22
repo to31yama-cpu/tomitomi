@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { leaseSummary, LEASE_PLAN_NOTE, needsLease } from "../../domain/lease";
 import { CAT, CATEGORY_HINTS, SALE_ONLY } from "../../domain/constants";
 import { CompletenessEditor } from "../../components/Completeness";
 import { CONFIRM_ROWS, categoryOf, isRentDraft, dealSuggestionOf, missingForProvisional, missingForPublic, missingRecommended, validateDraftForSubmit, toSubmission } from "../../domain/listingDraft";
@@ -29,7 +30,7 @@ export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: Dra
       <ErrorBox message={error}/>
       <BuyerPreview draft={draft}/>
 
-      {isRentDraft(draft) ? <div className="deal-suggestion"><small>載せるもの</small><b>{CAT[category as Category]}</b><p>初期費用（敷金・礼金・その他）と入居時の支払いの目安を、一覧と物件ページに表示します。</p></div>
+      {isRentDraft(draft) ? <div className="deal-suggestion"><small>契約の種類</small><b>{needsLease(category) ? leaseSummary(draft) || "未選択" : CAT[category as Category]}</b>{needsLease(category) && <p>{LEASE_PLAN_NOTE}</p>}<p>初期費用（敷金・礼金・その他）と入居時の支払いの目安を、一覧と物件ページに表示します。</p></div>
       : <div className="deal-suggestion">
         <small>取引条件の判定（補助）</small>
         {suggestion ? <><b>{suggestion.kind}</b><p>{suggestion.reason}</p></> : <p>希望価格を入力すると自動で判定します。</p>}
@@ -52,7 +53,7 @@ export function ConfirmStep({ draft, update, onBack, onSubmit, submitting }: Dra
       <CompletenessEditor property={toSubmission(draft)}/>
 
       <div className="confirm-list">{rows.map((row) => <div key={row.label}><small>{row.label}</small><b>{row.value}</b></div>)}</div>
-      <label className="consent"><input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })}/><span>所有者本人、または掲載の許可を得て掲載していることを確認しました。写真と文章は自分で撮影・作成したもの、または使用の許可を得たもので、他の不動産サイト等から無断で転載していません。掲載内容と権利関係を確認し、入力内容と写真が試作サーバーに保存されること、連絡先は運営者だけが確認し検討者には表示されないこと、検討者とのやり取りはサイト内のトークで行うことに同意します。運営者は媒介・代理・交渉・契約締結を行いません。</span></label>
+      <label className="consent"><input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })}/><span>所有者本人、または掲載の許可を得て掲載していることを確認しました。写真と文章は自分で撮影・作成したもの、または使用の許可を得たもので、他の不動産サイト等から無断で転載していません。掲載内容と権利関係を確認し、入力内容と写真が試作サーバーに保存されること、連絡先は運営者だけが確認し検討者には表示されないこと、検討者とのやり取りはサイト内のトークで行うことに同意します。{isRentDraft(draft) ? "契約の種類・期間などは自分の予定として掲載し、実際の契約は当事者間で内容を確かめて結びます。" : ""}運営者は媒介・代理・交渉・契約締結を行いません。</span></label>
     </section>
     <div className="wizard-nav">
       <button className="button button-outline" onClick={onBack}>入力に戻る</button>

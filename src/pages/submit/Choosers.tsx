@@ -1,5 +1,6 @@
 import { LuBuilding2, LuClock, LuFileSpreadsheet, LuFileText, LuLink, LuMessageCircle, LuPenLine, LuUserRound } from "react-icons/lu";
 import type { IconType } from "react-icons";
+import { RENT_ONLY_MODE } from "../../domain/scope";
 import type { EntryMethod, PosterType } from "../../domain/listingDraft";
 
 type Choice = { value: string; icon: IconType; title: string; text: string; badge?: string; disabled?: boolean };
@@ -20,7 +21,7 @@ export function PosterChooser({ selected, onPick }: { selected: PosterType | "";
   return <section className="form-card">
     <div className="form-section-head"><h2>どなたが掲載しますか？</h2><p>あとから変更できます。</p></div>
     <ChoiceGrid label="掲載者の種類" selected={selected} onPick={(value) => onPick(value as PosterType)} choices={[
-      { value: "general", icon: LuUserRound, title: "一般の方", text: "家・土地の所有者・相続人の方、所有者から頼まれて掲載する方" },
+      { value: "general", icon: LuUserRound, title: "一般の方", text: RENT_ONLY_MODE ? "空き家の所有者・相続人の方、所有者から頼まれて掲載する方" : "家・土地の所有者・相続人の方、所有者から頼まれて掲載する方" },
       { value: "company", icon: LuBuilding2, title: "不動産会社", text: "宅建業者・不動産管理会社など。物件情報をまとめて掲載したい方" },
     ]}/>
   </section>;
@@ -30,15 +31,15 @@ export const METHOD_LABELS: Record<EntryMethod, string> = { form: "通常入力"
 
 export function MethodChooser({ posterType, selected, onPick, onBack }: { posterType: PosterType; selected: EntryMethod | ""; onPick: (value: EntryMethod) => void; onBack: () => void }) {
   const general: Choice[] = [
-    { value: "quick", icon: LuClock, title: "簡単掲載", badge: "約3分", text: "所在地・種別・価格の3項目だけで仮掲載。残りはあとから追加できます。" },
+    { value: "quick", icon: LuClock, title: "簡単掲載", badge: "約3分", text: RENT_ONLY_MODE ? "物件種別・場所・契約の種類・家賃だけで仮掲載。残りはあとから追加できます。" : "所在地・種別・価格の3項目だけで仮掲載。残りはあとから追加できます。" },
     { value: "chat", icon: LuMessageCircle, title: "会話形式", text: "質問に1つずつ答えるだけ。不動産の知識がなくても大丈夫です。" },
     { value: "form", icon: LuPenLine, title: "通常入力", text: "一般的な不動産サイトと同じフォーム。詳しく入力したい方に。" },
     { value: "url", icon: LuLink, title: "URL・資料から取り込み", text: "ほかのサイトや資料に載せた物件情報を読み取って、下書きを作ります。" },
   ];
   const company: Choice[] = [
     { value: "form", icon: LuPenLine, title: "通常入力", text: "物件ごとに項目を入力して掲載します。" },
-    { value: "url", icon: LuLink, title: "URL・資料から取り込み", badge: "おすすめ", text: "自社サイトの物件ページのURL、またはポータルや販売図面の文章から、条件と写真を読み取って下書きを作ります。" },
-    { value: "pdf", icon: LuFileText, title: "販売図面（PDF）から取り込み", badge: "準備中", disabled: true, text: "図面から物件情報を読み取ります。" },
+    { value: "url", icon: LuLink, title: "URL・資料から取り込み", badge: "おすすめ", text: "自社サイトの物件ページのURL、またはポータルや販売図面・募集図面の文章から、条件と写真を読み取って下書きを作ります。" },
+    { value: "pdf", icon: LuFileText, title: "図面（PDF）から取り込み", badge: "準備中", disabled: true, text: "図面から物件情報を読み取ります。" },
     { value: "csv", icon: LuFileSpreadsheet, title: "CSVで一括登録", text: "業務システムや表計算ソフトから書き出したCSVで、複数の物件をまとめて登録します。列の名前は自動で対応づけます。" },
   ];
   return <section className="form-card">

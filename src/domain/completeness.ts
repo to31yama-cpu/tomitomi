@@ -116,13 +116,17 @@ export const SALE_WEIGHTS: Cat[] = [
   ] },
 ];
 
+/** 家を貸す掲載（シェアハウス・駐車場などを除く） */
+const house = (p: P) => p.category === "rent" && building(p);
 /** 賃貸の配点（売買用の項目は合わないため別に持つ）。 */
 export const RENT_WEIGHTS: Cat[] = [
   { id: "basic", label: "基本情報", items: SALE_WEIGHTS[0].items.filter((d) => d.key !== "occupancy").map((d) => d.key === "price" ? { ...d, label: "家賃・賃料" } : d) },
   { id: "money", label: "費用・契約", items: [
     { key: "initialCostNote", label: "初期費用の内訳", weight: 4, field: "initialCostNote", score: has((p) => Boolean(text(p, "initialCostNote")) || Number(p.deposit) > 0 || Number(p.keyMoney) > 0 || Number(p.otherInitialCost) > 0) },
+    { key: "leaseType", label: "契約の種類", weight: 6, field: "leaseType", when: house, score: (p) => textState(text(p, "leaseType")) },
     { key: "contractTerm", label: "契約期間", weight: 4, field: "contractTerm", score: (p) => textState(text(p, "contractTerm")) },
     { key: "availableFrom", label: "入居できる時期", weight: 4, field: "availableFrom", score: (p) => textState(text(p, "availableFrom")) },
+    { key: "repairTerms", label: "修繕の分担", weight: 3, field: "repairTerms", when: house, score: (p) => textState(text(p, "repairTerms")) },
   ] },
   { id: "spec", label: "部屋・建物", items: [
     { key: "floorPlan", label: "間取り", weight: 4, field: "floorPlan", when: building, score: (p) => textState(text(p, "floorPlan")) },
@@ -130,6 +134,12 @@ export const RENT_WEIGHTS: Cat[] = [
     { key: "builtYear", label: "築年", weight: 3, field: "builtYear", when: building, score: (p) => textState(text(p, "builtYear")) },
     { key: "structure", label: "構造", weight: 2, field: "structure", when: building, score: (p) => textState(text(p, "structure")) },
     { key: "access", label: "駅・バス停から", weight: 4, field: "walkMinutesText", score: has((p) => Number(p.walkMinutes) > 0 || Boolean(text(p, "access"))) },
+  ] },
+  { id: "state", label: "建物の状態", items: [
+    { key: "buildingState", label: "建物の状態", weight: 3, field: "cond-buildingState", when: house, score: (p) => textState(text(p, "buildingState") === "不明" ? "わからない" : text(p, "buildingState")) },
+    { key: "roofLeak", label: "雨漏りの有無", weight: 3, field: "cond-roofLeak", when: house, score: (p) => textState(text(p, "roofLeak")) },
+    { key: "plumbing", label: "水回りの状態", weight: 3, field: "cond-plumbing", when: house, score: (p) => textState(text(p, "plumbing")) },
+    { key: "leftovers", label: "残置物の有無", weight: 2, field: "cond-leftovers", when: house, score: (p) => textState(text(p, "leftovers")) },
   ] },
   { id: "condition", label: "設備・条件", items: [
     { key: "features", label: "こだわり条件", weight: 4, field: "features", score: has((p) => Array.isArray(p.features) && (p.features as string[]).length > 0) },

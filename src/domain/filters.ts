@@ -1,6 +1,7 @@
 import { PREFECTURES, SELECTION_PRIORITY_LABELS } from "./constants";
 import type { Filters, Property } from "./types";
-import { SALE_ONLY_MODE } from "./scope";
+import { RENT_ONLY_MODE, SALE_ONLY_MODE } from "./scope";
+import { isLeaseType, leaseLabel } from "./lease";
 import { GROUP_TABS, FEATURES, initialCost, isRent, moveInTotal, noDepositKey, walkMinutesOf } from "./rent";
 import { normalizeSpecialNoteTags, specialNoteLabels } from "./specialNotes";
 import { needsRepair, problemTagsOf } from "./conditionFields";
@@ -13,7 +14,7 @@ export const emptyFilters: Filters = {
   minBuilding: "", floorPlan: "", availability: "", sort: "newest",
   minBuiltYear: "", maxBuiltYear: "", postedWithin: "", tags: "",
   hasPhoto: "", parking: "", buildingState: "",
-  group: "", maxInitial: "", maxWalk: "", features: "", noDepositKey: "",
+  group: "", maxInitial: "", maxWalk: "", features: "", noDepositKey: "", leaseType: "",
   repair: "", noLeak: "", noTermite: "", plumbingOk: "",
 };
 
@@ -23,13 +24,13 @@ export const SORT_OPTIONS = [
   { value: "newest", label: "新着順" },
   { value: "photo-first", label: "写真付き優先" },
   { value: "info-desc", label: "情報が充実している順" },
-  { value: "price-asc", label: SALE_ONLY_MODE ? "価格の安い順" : "価格・家賃の安い順" },
+  { value: "price-asc", label: RENT_ONLY_MODE ? "家賃の安い順" : SALE_ONLY_MODE ? "価格の安い順" : "価格・家賃の安い順" },
   { value: "initial-asc", label: "初期費用の安い順" },
   { value: "movein-asc", label: "入居時の支払いが安い順" },
   { value: "walk-asc", label: "駅から近い順" },
   { value: "area-desc", label: "広い順" },
   { value: "built-desc", label: "築年数の新しい順" },
-  { value: "price-desc", label: SALE_ONLY_MODE ? "価格の高い順" : "価格・家賃の高い順" },
+  { value: "price-desc", label: RENT_ONLY_MODE ? "家賃の高い順" : SALE_ONLY_MODE ? "価格の高い順" : "価格・家賃の高い順" },
   { value: "views", label: "よく見られている順" },
 ];
 /** 並び順のメニューに出すもの（そのほかの並びもURLでは使える）。 */
@@ -80,6 +81,7 @@ export function filtersFromSearch(search: string): Filters {
     maxWalk: numeric("maxWalk"),
     features: get("features").split(",").filter((id) => FEATURES.some((feature) => feature.id === id)).join(","),
     noDepositKey: get("noDepositKey") === "1" ? "1" : "",
+    leaseType: isLeaseType(get("leaseType")) ? get("leaseType") : "",
     repair: get("repair") === "1" ? "1" : "", noLeak: get("noLeak") === "1" ? "1" : "", noTermite: get("noTermite") === "1" ? "1" : "", plumbingOk: get("plumbingOk") === "1" ? "1" : "",
     type: get("type"),
     occupancy: get("occupancy"),
@@ -102,7 +104,7 @@ export function filtersFromSearch(search: string): Filters {
   };
 }
 
-const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "minBuiltYear", "maxBuiltYear", "postedWithin", "hasPhoto", "parking", "buildingState", "maxInitial", "maxWalk", "noDepositKey", "repair", "noLeak", "noTermite", "plumbingOk"];
+const COUNTED_KEYS: (keyof Filters)[] = ["prefecture", "municipality", "category", "type", "occupancy", "keyword", "minPrice", "maxPrice", "minLand", "maxLand", "minBuilding", "floorPlan", "availability", "minBuiltYear", "maxBuiltYear", "postedWithin", "hasPhoto", "parking", "buildingState", "maxInitial", "maxWalk", "noDepositKey", "leaseType", "repair", "noLeak", "noTermite", "plumbingOk"];
 
 /** Number of applied conditions. Each selected special-note tag counts as one condition. */
 export function activeFilterCount(f: Filters): number {
@@ -112,7 +114,7 @@ export function activeFilterCount(f: Filters): number {
 
 const RELAX_LABELS: Partial<Record<keyof Filters, string>> = {
   keyword: "キーワード", prefecture: "都道府県", municipality: "市区町村", category: "譲渡のかたち", type: "種別", occupancy: "現況",
-  minPrice: "金額の下限", maxPrice: "金額の上限", maxInitial: "初期費用", noDepositKey: "敷金・礼金なし", maxWalk: "駅からの距離",
+  minPrice: "金額の下限", maxPrice: "金額の上限", maxInitial: "初期費用", noDepositKey: "敷金・礼金なし", leaseType: "契約の種類", maxWalk: "駅からの距離",
   floorPlan: "間取り", minBuilding: "広さ", minLand: "土地の広さ（下限）", maxLand: "土地の広さ（上限）", minBuiltYear: "築年数", maxBuiltYear: "築年数",
   features: "こだわり条件", tags: "問題点・特徴タグ", hasPhoto: "写真あり", parking: "駐車場あり", postedWithin: "投稿日", availability: "受付状況",
   buildingState: "建物の状態", repair: "修繕必要", noLeak: "雨漏りなし", noTermite: "シロアリ被害なし", plumbingOk: "水回りが使える", group: "種類",
@@ -148,6 +150,7 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.category && p.category !== f.category && !(f.category === "paid-transfer" && p.category === "bargain")) return false;
     if (f.maxInitial !== "" && (!isRent(p.category) || initialCost(p) > Number(f.maxInitial))) return false;
     if (f.noDepositKey && !noDepositKey(p)) return false;
+    if (f.leaseType && p.leaseType !== f.leaseType) return false;
     if (f.maxWalk !== "") { const walk = walkMinutesOf(p); if (walk === null || walk > Number(f.maxWalk)) return false; }
     if (wantedFeatures.some((id) => !(p.features || []).includes(id))) return false;
     if (f.type && !p.propertyType.includes(f.type)) return false;
@@ -178,7 +181,7 @@ export function applyFilters(properties: Property[], f: Filters, isPublic: (p: P
     if (f.noTermite && !/^なし|駆除済/.test(p.termite || "")) return false;
     if (f.plumbingOk && !/^使える/.test(p.plumbing || "")) return false;
     if (words) {
-      const haystack = [p.title, p.municipality, p.publicArea || "", p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, p.description, ...specialNoteLabels(tags), ...(p.features || []).map((id) => FEATURES.find((x) => x.id === id)?.label ?? ""), SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
+      const haystack = [p.title, p.municipality, p.publicArea || "", p.prefecture, p.floorPlan, p.condition, p.notes, p.propertyType, p.access, p.zoning, p.preferredUse, p.description, leaseLabel(p.leaseType), p.contractTerm, p.diyNote, ...specialNoteLabels(tags), ...(p.features || []).map((id) => FEATURES.find((x) => x.id === id)?.label ?? ""), SELECTION_PRIORITY_LABELS[p.selectionPriority] ?? ""].join(" ").toLocaleLowerCase();
       if (!haystack.includes(words)) return false;
     }
     return true;

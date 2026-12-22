@@ -5,8 +5,9 @@ import { formatYen, parsePriceText } from "./price";
 import { specialNoteLabels } from "./specialNotes";
 import { builtYearNumber } from "./listingParser";
 import { FEATURES } from "./rent";
+import { leaseLabel } from "./lease";
 
-type Source = Pick<ListingDraft, "prefecture" | "municipality" | "propertyType" | "priceText" | "ownerContributionText" | "floorPlan" | "landArea" | "buildingArea" | "builtYear" | "structure" | "occupancy" | "leftovers" | "parking" | "access" | "gas" | "utilities" | "roofLeak" | "termite" | "rebuild" | "buildingState" | "preferredUse" | "specialNoteTags" | "notes"> & { appeal?: string } & Partial<Pick<ListingDraft, "listingGroup" | "rentUnit" | "managementFeeText" | "depositText" | "keyMoneyText" | "otherInitialCostText" | "features" | "availableFrom">>;
+type Source = Pick<ListingDraft, "prefecture" | "municipality" | "propertyType" | "priceText" | "ownerContributionText" | "floorPlan" | "landArea" | "buildingArea" | "builtYear" | "structure" | "occupancy" | "leftovers" | "parking" | "access" | "gas" | "utilities" | "roofLeak" | "termite" | "rebuild" | "buildingState" | "preferredUse" | "specialNoteTags" | "notes"> & { appeal?: string } & Partial<Pick<ListingDraft, "listingGroup" | "rentUnit" | "managementFeeText" | "depositText" | "keyMoneyText" | "otherInitialCostText" | "features" | "availableFrom" | "leaseType" | "contractTerm" | "recontract" | "repairTerms" | "diyNote">>;
 
 const LAND_TYPES = ["土地", "空き地"];
 
@@ -32,7 +33,7 @@ function priceLabel(draft: Source): string {
 export function suggestTitle(draft: Source, thisYear = new Date().getFullYear()): string {
   const year = builtYearNumber(draft.builtYear);
   const age = year ? thisYear - year : null;
-  const kind = isRentSource(draft) ? (draft.propertyType === "戸建て" ? "貸家" : draft.propertyType || "お部屋") : draft.propertyType === "戸建て" && age !== null && age >= 40 ? "古家" : draft.propertyType || "物件";
+  const kind = isRentSource(draft) ? (draft.propertyType === "戸建て" ? "貸家" : draft.propertyType === "古民家" ? "古民家の貸家" : draft.propertyType || "お部屋") : draft.propertyType === "戸建て" && age !== null && age >= 40 ? "古家" : draft.propertyType || "物件";
   const plan = !LAND_TYPES.includes(draft.propertyType) && draft.floorPlan ? `（${draft.floorPlan}）` : "";
   const land = LAND_TYPES.includes(draft.propertyType) && draft.landArea ? `（${Math.round(Number(draft.landArea))}㎡）` : "";
   const price = priceLabel(draft);
@@ -63,6 +64,9 @@ export function suggestDescription(draft: Source, thisYear = new Date().getFullY
       draft.listingGroup !== "space" ? (noMoney(draft.depositText) && noMoney(draft.keyMoneyText) ? "敷金・礼金はありません" : [draft.depositText ? `敷金${noMoney(draft.depositText) ? "なし" : draft.depositText}` : "", draft.keyMoneyText ? `礼金${noMoney(draft.keyMoneyText) ? "なし" : draft.keyMoneyText}` : ""].filter(Boolean).join("、")) : "",
       draft.otherInitialCostText && !noMoney(draft.otherInitialCostText) ? `その他の初期費用${draft.otherInitialCostText}` : ""].filter(Boolean);
     if (money.length) parts.push(money.join("、") + "です。");
+    const lease = leaseLabel(draft.leaseType);
+    const terms = [lease ? `契約の種類：${lease}${draft.contractTerm ? `（期間 ${draft.contractTerm}）` : ""}` : draft.contractTerm ? `契約期間：${draft.contractTerm}` : "", draft.leaseType === "fixed" && draft.recontract ? `再契約：${draft.recontract}` : "", draft.repairTerms ? `修繕の分担：${draft.repairTerms}` : "", draft.diyNote ? `DIY：${draft.diyNote}` : ""].filter(Boolean);
+    if (terms.length) parts.push(terms.join(" ／ "));
     if (draft.availableFrom) parts.push(`入居・利用できる時期：${draft.availableFrom}`);
     const feats = (draft.features || []).map((id) => FEATURES.find((f) => f.id === id)?.label).filter(Boolean);
     if (feats.length) parts.push(`${feats.join("・")}。`);

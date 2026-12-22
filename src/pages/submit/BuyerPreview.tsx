@@ -1,6 +1,6 @@
 import { LuEye } from "react-icons/lu";
 import type { Property } from "../../domain/types";
-import { toSubmission, type ListingDraft } from "../../domain/listingDraft";
+import { isRentDraft, toSubmission, type ListingDraft } from "../../domain/listingDraft";
 import { PropertyRow } from "../../components/PropertyCard";
 
 /** 入力中の下書きを、一覧に載ったときの形（買い手からの見え方）にする。公開前の表示用で、保存はしない。 */
@@ -24,11 +24,12 @@ export function BuyerPreview({ draft, compact = false }: { draft: ListingDraft; 
     !draft.floorPlan.trim() && "間取り",
     !draft.buildingArea.trim() && !draft.landArea.trim() && "広さ",
     !draft.builtYear.trim() && "築年",
+    isRentDraft(draft) && !draft.buildingState && "建物の状態",
   ].filter(Boolean) as string[];
   // 場所と金額がそろうまでは、誤解のない形（「0円」などと出さない）で案内だけ出す
   const ready = Boolean(draft.prefecture && draft.municipality.trim() && draft.priceText.trim());
   return <section className={"buyer-preview" + (compact ? " is-compact" : "")} aria-labelledby="buyer-preview-title">
-    <h3 id="buyer-preview-title"><LuEye className="icon" aria-hidden="true"/>買い手からの見え方</h3>
+    <h3 id="buyer-preview-title"><LuEye className="icon" aria-hidden="true"/>{isRentDraft(draft) ? "借りる人" : "買い手"}からの見え方</h3>
     {ready ? <>
       <p className="buyer-preview-note">一覧ではこのように表示されます（入力に合わせて変わります）。</p>
       <ul className="board-list buyer-preview-card" inert>

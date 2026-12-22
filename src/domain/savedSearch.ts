@@ -3,7 +3,8 @@ import { CAT } from "./constants";
 import { emptyFilters, filtersFromSearch, SORT_OPTIONS, tagList } from "./filters";
 import { FEATURES, GROUP_TABS, shortYen } from "./rent";
 import { specialNoteLabels } from "./specialNotes";
-import { SALE_ONLY_MODE } from "./scope";
+import { ONLY_GROUP } from "./scope";
+import { leaseLabel } from "./lease";
 
 /**
  * 保存した検索条件。このブラウザー（localStorage）に保存する。
@@ -21,7 +22,7 @@ const newId = () => (globalThis.crypto?.randomUUID?.() ?? `s-${Date.now().toStri
 export function normalizeQuery(query: string): string {
   const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   params.delete("sort");
-  if (SALE_ONLY_MODE && params.get("group") === "sale") params.delete("group"); // 売買だけのときは種類の指定がなくても同じ
+  if (ONLY_GROUP && params.get("group") === ONLY_GROUP) params.delete("group"); // 扱う種類が1つだけのときは種類の指定がなくても同じ
   const entries = [...params.entries()].filter(([, v]) => v !== "").sort(([a], [b]) => a.localeCompare(b));
   return "?" + new URLSearchParams(entries).toString();
 }
@@ -56,7 +57,7 @@ const yen = (value: string) => shortYen(Number(value));
 export function describeFilters(f: Filters): string[] {
   const out: string[] = [];
   const group = GROUP_TABS.find((tab) => tab.id && tab.id === f.group);
-  if (group && !SALE_ONLY_MODE) out.push(group.label);
+  if (group && !ONLY_GROUP) out.push(group.label);
   if (f.category) out.push(CAT[f.category as keyof typeof CAT] ?? f.category);
   if (f.prefecture) out.push(f.municipality ? `${f.prefecture}${f.municipality}` : f.prefecture);
   else if (f.municipality) out.push(f.municipality);
@@ -66,6 +67,7 @@ export function describeFilters(f: Filters): string[] {
   else if (f.minPrice) out.push(`${yen(f.minPrice)}以上`);
   if (f.maxInitial) out.push(`初期費用${yen(f.maxInitial)}以下`);
   if (f.noDepositKey) out.push("敷金・礼金なし");
+  if (f.leaseType) out.push(leaseLabel(f.leaseType));
   if (f.maxWalk) out.push(`駅徒歩${f.maxWalk}分以内`);
   if (f.type) out.push(f.type);
   if (f.floorPlan) out.push(f.floorPlan);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isRent } from "../domain/rent";
+import { needsLease } from "../domain/lease";
 import type { Auth } from "../app/useAuth";
 import { TALK_STARTERS } from "../domain/constants";
 import { makeId, now } from "../domain/format";
@@ -61,7 +62,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
     return <>{header}
       {demo ? <ChatView role="requester" counterpart="掲載者" propertyTitle={property.title} messages={demo.demoMessages || []} status="open" sending={false} error="" onSend={demoSend} note="架空サンプル物件のデモです（ログイン不要）。メッセージはこのブラウザーの中だけに保存され、だれにも送られません。"/>
         : <form onSubmit={startDemo}><p className="tiny muted">架空サンプル物件のため、ログインなしでトークの流れを試せます（実際の物件では会員登録と本人確認が必要です）。</p>
-          <InquiryTemplates rent={isRent(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
+          <InquiryTemplates rent={isRent(property.category)} lease={needsLease(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
           <Field label="最初のメッセージ"><textarea rows={3} maxLength={1000} value={message} placeholder="例：見学できますか？" onChange={(e) => setMessage(e.target.value)}/></Field>
           <button className="button button-dark button-full" disabled={!message.trim()}>デモのトークを始める</button></form>}
     </>;
@@ -94,7 +95,7 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
   return <>{header}
     <form onSubmit={submit}>
       {error && <div className="error-box" role="alert">{error}</div>}
-      <InquiryTemplates rent={isRent(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
+      <InquiryTemplates rent={isRent(property.category)} lease={needsLease(property.category)} onPick={(text) => setMessage((current) => current.trim() ? current.trimEnd() + "\n" + text : text)}/>
       <Field label="最初のメッセージ" required hint="表示名で送信されます。連絡先は相手に表示されません。">
         <textarea rows={3} maxLength={1000} value={message} placeholder="例：見学できますか？" onChange={(e) => setMessage(e.target.value)}/>
         <div className="price-chips">{TALK_STARTERS.map((starter) => <button type="button" key={starter} onClick={() => setMessage((current) => current ? current + "\n" + starter : starter)}>{starter}</button>)}</div>
@@ -108,18 +109,22 @@ export function TalkStart({ property, accepting, auth, savedTalks, setSavedTalks
 }
 
 /** 仕様書 v0.4「問い合わせテンプレート」：押すと本文に文章が入る（自由に書き直せる）。 */
-const TEMPLATES: { label: string; text: string; sale?: boolean }[] = [
+const TEMPLATES: { label: string; text: string; sale?: boolean; lease?: boolean }[] = [
   { label: "内見を希望する", text: "内見を希望します。ご都合のよい日時をいくつか教えていただけますか。" },
   { label: "価格について相談したい", text: "価格について相談させていただくことはできますか。", sale: true },
   { label: "追加の写真を見たい", text: "ほかの部屋や外まわりの写真があれば、追加で見せていただけますか。" },
   { label: "建物状態を確認したい", text: "建物の状態（雨漏り・床の傾き・水回りなど）について、分かる範囲で教えてください。" },
   { label: "再建築可否を確認したい", text: "再建築ができる土地かどうか（接道の状況など）、分かる範囲で教えてください。", sale: true },
   { label: "残置物の処分条件を確認したい", text: "残っている家具などの処分は、どなたがどのように行う予定でしょうか。", sale: true },
-  { label: "引き渡し時期を確認したい", text: "引き渡し（入居）できる時期の目安を教えてください。" },
+  { label: "引き渡し時期を確認したい", text: "引き渡し（入居）できる時期の目安を教えてください。", sale: true },
+  { label: "入居時期を確認したい", text: "入居できる時期の目安を教えてください。", lease: true },
+  { label: "契約期間・再契約を確認したい", text: "契約の種類（定期借家・普通借家）と期間、期間が終わったあとの再契約の相談ができるかを教えてください。", lease: true },
+  { label: "DIYの範囲を確認したい", text: "自分で直したり変えたりしてもよい範囲と、退去するときに元に戻す必要があるかを教えてください。", lease: true },
+  { label: "修繕の分担を確認したい", text: "入居後に屋根や水回りがこわれたとき、修繕の手配と費用はどちらの負担になりますか。", lease: true },
 ];
-function InquiryTemplates({ rent, onPick }: { rent: boolean; onPick: (text: string) => void }) {
+function InquiryTemplates({ rent, lease, onPick }: { rent: boolean; lease: boolean; onPick: (text: string) => void }) {
   return <div className="inquiry-templates" role="group" aria-label="問い合わせテンプレート">
     <small>聞きたいことを選ぶと文章が入ります（書き直せます）</small>
-    <div className="choice-chips">{TEMPLATES.filter((t) => !rent || !t.sale).map((t) => <button type="button" key={t.label} className="choice-chip" onClick={() => onPick(t.text)}>{t.label}</button>)}</div>
+    <div className="choice-chips">{TEMPLATES.filter((t) => (!rent || !t.sale) && (lease || !t.lease)).map((t) => <button type="button" key={t.label} className="choice-chip" onClick={() => onPick(t.text)}>{t.label}</button>)}</div>
   </div>;
 }

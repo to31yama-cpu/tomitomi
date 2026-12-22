@@ -8,7 +8,8 @@ import { useState } from "react";
 import { RentSummary } from "./RentSummary";
 import { money } from "../domain/format";
 import type { Property } from "../domain/types";
-import { AvailabilityBadge, CategoryTag, Link, PropertyStats } from "./ui";
+import { AvailabilityBadge, Link, PropertyStats } from "./ui";
+import { KindTag } from "./Lease";
 import { SpecialNoteBadges } from "./SpecialNoteTags";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 import { builtAgeLabel } from "../domain/builtAge";
@@ -20,7 +21,7 @@ export function PropertyCard({ property, go, favorite, toggleFavorite }: {
   const [popping, setPopping] = useState(false);
   return <article className="property-card"><div className="cover-button" onClick={() => go("/properties/" + property.id)} role="button" tabIndex={0} aria-label={property.title} onKeyDown={(event) => { if (event.key === "Enter") go("/properties/" + property.id); }}><Cover property={property}/>{(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}</div>
     <div className="property-body">
-      <div className="card-top"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "「気になる」から外す" : "「気になる」に追加"} title={favorite ? "「気になる」から外す" : "「気になる」に追加"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button></div></div>
+      <div className="card-top"><KindTag property={property}/><AvailabilityBadge availability={property.availability}/><div className="card-top-actions"><button className={"favorite " + (favorite ? "is-favorite" : "") + (popping ? " is-popping" : "")} onClick={() => { if (!favorite) setPopping(true); toggleFavorite(property.id); }} onAnimationEnd={() => setPopping(false)} aria-pressed={favorite} aria-label={favorite ? "「気になる」から外す" : "「気になる」に追加"} title={favorite ? "「気になる」から外す" : "「気になる」に追加"}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/></button></div></div>
       <Link go={go} to={"/properties/" + property.id} className="property-title">{property.title}</Link><p className="location">{placeOf(property)}</p><PropertyStats views={property.views} likes={property.likes} sample={property.isSample} className="card-stats"/><p className="price">{listPrice(property)}</p>{property.ownerContribution > 0 && <p className="owner-contribution">所有者負担の目安　{money(property.ownerContribution)}</p>}
       <div className="fact-row"><span>{property.propertyType}</span>{specOf(property).map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}{property.occupancy && !isRent(property.category) && <span>{property.occupancy}</span>}</div>
       <RentSummary property={property}/>
@@ -59,7 +60,7 @@ export function PropertyRow({ property, go, favorite, toggleFavorite }: {
       {(property.status === "expired" || property.status === "sold") && <span className="listing-label">{property.status === "sold" ? "成約済み" : "掲載休止中"}</span>}
     </a>
     <div className="board-main">
-      <div className="board-tags"><CategoryTag category={property.category}/><AvailabilityBadge availability={property.availability}/>{property.listingRole === "business" && <span className="poster-badge">事業者</span>}</div>
+      <div className="board-tags"><KindTag property={property}/><AvailabilityBadge availability={property.availability}/>{property.listingRole === "business" && <span className="poster-badge">事業者</span>}</div>
       <Link go={go} to={to} className="board-title">{property.title}</Link>
       <p className="board-price"><b>{listPrice(property)}</b>{property.ownerContribution > 0 && <small>＋所有者負担 {money(property.ownerContribution)}</small>}</p>
       {spec.length > 0 && <p className="board-spec">{spec.map((item) => <span key={item.label} className={item.key ? "is-key" : ""}>{item.label}</span>)}</p>}
@@ -107,11 +108,11 @@ export function Cover({ property, large = false }: { property: Property; large?:
 }
 
 
-/** 取引の前に確かめたい項目のうち、未確認の数（売買・譲渡だけ）。 */
+/** 取引の前に確かめたい項目のうち、未確認の数。 */
 export function UnconfirmedChip({ property }: { property: Property }) {
   const count = unconfirmedCount(property);
   if (count === null) return null;
-  return <span className={"unconfirmed-chip" + (count ? "" : " is-none")} title="権利関係・境界・残置物・修繕履歴・雨漏りなどのうち、記載がない・わからない項目の数">
+  return <span className={"unconfirmed-chip" + (count ? "" : " is-none")} title={(isRent(property.category) ? "契約の種類・修繕の分担・DIY・雨漏り・水回りなどのうち、" : "権利関係・境界・残置物・修繕履歴・雨漏りなどのうち、") + "記載がない・わからない項目の数"}>
     <LuCircleAlert className="icon" aria-hidden="true"/>{count ? `未確認 ${count}項目` : "未確認の項目なし"}
   </span>;
 }

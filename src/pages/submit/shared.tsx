@@ -8,16 +8,16 @@ import { isUnknownValue } from "../../domain/unknown";
 import { CONDITION_FIELDS, conditionChoices, type ConditionKey } from "../../domain/conditionFields";
 import { BUILDING_STATES } from "../../domain/filters";
 import { Field } from "../../components/ui";
-import { ACTIVE_GROUPS } from "../../domain/scope";
+import { ACTIVE_GROUPS, RENT_HOME_TYPES, RENT_ONLY_MODE } from "../../domain/scope";
 
 export type DraftProps = { draft: ListingDraft; update: (patch: Partial<ListingDraft>) => void };
 
 export const PROPERTY_TYPES = ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"];
 /** 載せるもの（賃貸・売買など）に合わせた物件種別の選択肢。 */
-export const typesFor = (draft: Pick<ListingDraft, "listingGroup">) => draft.listingGroup && draft.listingGroup !== "sale" ? kindOf(draft.listingGroup)?.types ?? PROPERTY_TYPES : PROPERTY_TYPES;
+export const typesFor = (draft: Pick<ListingDraft, "listingGroup">) => RENT_ONLY_MODE ? RENT_HOME_TYPES : draft.listingGroup && draft.listingGroup !== "sale" ? kindOf(draft.listingGroup)?.types ?? PROPERTY_TYPES : PROPERTY_TYPES;
 /** 「何を載せますか？」の選択肢。 */
 const ALL_GROUP_CHOICES: { value: ListingDraft["listingGroup"]; icon: IconType; label: string; hint: string }[] = [
-  { value: "rent", icon: LuKeyRound, label: "部屋・家を貸す", hint: "賃貸（アパート・マンション・戸建て）" },
+  { value: "rent", icon: LuKeyRound, label: "部屋・家を貸す", hint: "空き家の一戸建てを貸す" },
   { value: "sale", icon: LuHouse, label: "家・土地を売る・譲る", hint: "0円譲渡・有償譲渡・通常売買" },
   { value: "share", icon: LuBedDouble, label: "シェアハウス", hint: "個室・相部屋の入居者募集" },
   { value: "short-term", icon: LuCalendarDays, label: "短期で貸す", hint: "マンスリー・ウィークリー" },

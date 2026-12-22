@@ -1,10 +1,11 @@
-import { LuCalendarDays, LuCamera, LuDroplets, LuHammer, LuLandPlot, LuShowerHead, LuTrees, LuChevronDown, LuChevronUp, LuCoins, LuGift, LuHandCoins, LuHouse, LuKeyRound, LuLayers, LuPawPrint, LuPlus, LuSearch, LuSquareParking, LuTrainFront, LuUserCheck, LuUsers, LuWallet } from "react-icons/lu";
+import { LuCalendarClock, LuSprout, LuCalendarDays, LuCamera, LuDroplets, LuHammer, LuLandPlot, LuShowerHead, LuTrees, LuChevronDown, LuChevronUp, LuCoins, LuGift, LuHandCoins, LuHouse, LuKeyRound, LuLayers, LuPawPrint, LuPlus, LuSearch, LuSquareParking, LuTrainFront, LuUserCheck, LuUsers, LuWallet } from "react-icons/lu";
 import type { IconType } from "react-icons";
 import { GROUP_TABS, shortYen } from "../domain/rent";
 import { AreaLinks } from "./AreaPage";
 import { useState, type FormEvent } from "react";
 import { CAT, LISTED_STATUSES, PREFECTURES, SALE_ONLY } from "../domain/constants";
-import { SALE_ONLY_MODE, SITE_TAGLINE } from "../domain/scope";
+import { ONLY_GROUP, RENT_ONLY_MODE, SALE_ONLY_MODE, SITE_TAGLINE } from "../domain/scope";
+import { LEASE_TYPES } from "../domain/lease";
 import { applyFilters, emptyFilters } from "../domain/filters";
 import type { Property } from "../domain/types";
 import { LegalNotice, Link, SampleNote } from "../components/ui";
@@ -39,7 +40,26 @@ const SALE_MORE: { mark: IconType; label: string; query: Record<string, string> 
   { mark: LuShowerHead, label: "水回りが使える", query: { plumbingOk: "1" } },
   { mark: LuHammer, label: "修繕が必要な家", query: { repair: "1" } },
 ];
-const stories = SALE_ONLY_MODE ? SALE_STORIES : ALL_STORIES;
+/** 空き家の一戸建てを貸す掲示板の「よく探される条件」 */
+const RENT_STORIES: { mark: IconType; label: string; query: Record<string, string> }[] = [
+  { mark: LuHammer, label: "DIY可", query: { features: "diy-ok" } },
+  { mark: LuPawPrint, label: "ペット相談可", query: { features: "pet-ok" } },
+  { mark: LuSprout, label: "家庭菜園・畑OK", query: { features: "farming-ok" } },
+  { mark: LuTrees, label: "古民家", query: { type: "古民家" } },
+  { mark: LuHouse, label: "すぐ住める", query: { buildingState: "すぐ住める" } },
+  { mark: LuCoins, label: "家賃3万円以下", query: { maxPrice: "30000" } },
+  { mark: LuWallet, label: "敷金・礼金0", query: { noDepositKey: "1" } },
+  { mark: LuSquareParking, label: "駐車場あり", query: { parking: "1" } },
+];
+const RENT_MORE: { mark: IconType; label: string; query: Record<string, string> }[] = [
+  { mark: LuCalendarClock, label: "定期借家", query: { leaseType: "fixed" } },
+  { mark: LuKeyRound, label: "普通借家", query: { leaseType: "ordinary" } },
+  { mark: LuShowerHead, label: "水回りが使える", query: { plumbingOk: "1" } },
+  { mark: LuDroplets, label: "雨漏りなし", query: { noLeak: "1" } },
+  { mark: LuUserCheck, label: "保証人不要", query: { features: "no-guarantor" } },
+  { mark: LuCamera, label: "写真あり", query: { hasPhoto: "1" } },
+];
+const stories = RENT_ONLY_MODE ? RENT_STORIES : SALE_ONLY_MODE ? SALE_STORIES : ALL_STORIES;
 const PRICE_CHOICES: Record<string, number[]> = {
   "": [20000, 30000, 50000, 100000, 1000000, 3000000],
   rent: [20000, 30000, 40000, 50000, 70000],
@@ -53,42 +73,45 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
   go: (to: string) => void; properties: Property[]; favorites: string[]; toggleFavorite: (id: string) => void;
 }) {
   const [keyword, setKeyword] = useState("");
-  const [group, setGroup] = useState(SALE_ONLY_MODE ? "sale" : ""); const [prefecture, setPrefecture] = useState(""); const [maxPrice, setMaxPrice] = useState("");
+  const [group, setGroup] = useState(ONLY_GROUP); const [prefecture, setPrefecture] = useState(""); const [maxPrice, setMaxPrice] = useState("");
   const posts = [...properties].filter((property) => property.status === "public" && property.availability !== "closed")
     .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt));
   /** トップのかんたん検索（種類・都道府県・金額・キーワード）。 */
   const search = (event?: FormEvent) => {
     event?.preventDefault();
     const query = new URLSearchParams();
-    if (group && !SALE_ONLY_MODE) query.set("group", group);
+    if (group && !ONLY_GROUP) query.set("group", group);
     if (prefecture) query.set("prefecture", prefecture);
     if (keyword.trim()) query.set("keyword", keyword.trim());
     if (maxPrice) query.set("maxPrice", maxPrice);
     go("/listings" + (query.toString() ? "?" + query.toString() : ""));
   };
   const openStory = (story: typeof stories[number]) => go("/listings?" + new URLSearchParams(story.query).toString());
-  const priceWord = group === "sale" ? "価格" : group ? "家賃・賃料" : "金額";
+  const priceWord = group === "sale" ? "価格" : RENT_ONLY_MODE ? "家賃" : group ? "家賃・賃料" : "金額";
 
   const listed = (p: Property) => LISTED_STATUSES.includes(p.status);
   // 一覧（/listings）の種類タブと同じ数え方にそろえる
-  const groupCounts = SALE_ONLY_MODE
+  const groupCounts = RENT_ONLY_MODE
+    ? [{ id: "", label: "すべて", query: "", count: applyFilters(properties, { ...emptyFilters, group: "rent" }, listed).length },
+      ...LEASE_TYPES.map((type) => ({ id: type.id as string, label: type.label, query: "leaseType=" + type.id, count: applyFilters(properties, { ...emptyFilters, group: "rent", leaseType: type.id }, listed).length }))]
+    : SALE_ONLY_MODE
     ? [{ id: "", label: "すべて", query: "", count: applyFilters(properties, { ...emptyFilters, group: "sale" }, listed).length },
       ...SALE_ONLY.map((id) => ({ id, label: CAT[id], query: "category=" + id, count: applyFilters(properties, { ...emptyFilters, group: "sale", category: id }, listed).length }))]
     : GROUP_TABS.map((tab) => ({ ...tab, query: "group=" + tab.id, count: applyFilters(properties, { ...emptyFilters, group: tab.id }, listed).length }));
   const [moreOpen, setMoreOpen] = useState(false);
 
   return <div className="wrap social-home home-v5">
-    <div className="social-home-title"><div><h1>{SITE_TAGLINE}</h1><p>全国・個人も業者も無料で掲載できます</p></div><Link go={go} to="/submit" className="button button-dark"><LuPlus className="icon" aria-hidden="true"/>掲載する</Link></div>
+    <div className="social-home-title"><div><h1>{SITE_TAGLINE}</h1><p>{RENT_ONLY_MODE ? "DIYできる家、田舎の家を、持ち主から直接借りる。掲載は無料です" : "全国・個人も業者も無料で掲載できます"}</p></div><Link go={go} to="/submit" className="button button-dark"><LuPlus className="icon" aria-hidden="true"/>掲載する</Link></div>
     <form className="home-search" onSubmit={search} role="search" aria-label="かんたん検索">
-      <label className="home-search-keyword"><LuSearch className="icon" aria-hidden="true"/><input aria-label="キーワード" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder={SALE_ONLY_MODE ? "市区町村・古民家・駐車場など" : "駅名・市区町村・ペット可など"}/></label>
-      {!SALE_ONLY_MODE && <select aria-label="種類" value={group} onChange={(e) => { setGroup(e.target.value); setMaxPrice(""); }}>{GROUP_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.id ? tab.label : "種類（すべて）"}</option>)}</select>}
+      <label className="home-search-keyword"><LuSearch className="icon" aria-hidden="true"/><input aria-label="キーワード" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder={RENT_ONLY_MODE ? "市区町村・DIY・畑付きなど" : SALE_ONLY_MODE ? "市区町村・古民家・駐車場など" : "駅名・市区町村・ペット可など"}/></label>
+      {!ONLY_GROUP && <select aria-label="種類" value={group} onChange={(e) => { setGroup(e.target.value); setMaxPrice(""); }}>{GROUP_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.id ? tab.label : "種類（すべて）"}</option>)}</select>}
       <select aria-label="都道府県" value={prefecture} onChange={(e) => setPrefecture(e.target.value)}><option value="">全国</option>{PREFECTURES.map((name) => <option key={name}>{name}</option>)}</select>
       <select aria-label={priceWord} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)}><option value="">{priceWord}（上限なし）</option>{(PRICE_CHOICES[group] ?? PRICE_CHOICES[""]).map((yen) => <option key={yen} value={yen}>{yen === 0 ? "0円のみ" : shortYen(yen) + "以下"}</option>)}</select>
       <button type="submit" className="button button-dark button-small">探す</button>
     </form>
 
     <section className="home-shortcuts" aria-label="よく探される条件">
-      {[...stories, ...(moreOpen ? (SALE_ONLY_MODE ? SALE_MORE : MORE_STORIES) : [])].map((story) => <button type="button" className="home-shortcut" key={story.label} onClick={() => openStory(story)}>
+      {[...stories, ...(moreOpen ? (RENT_ONLY_MODE ? RENT_MORE : SALE_ONLY_MODE ? SALE_MORE : MORE_STORIES) : [])].map((story) => <button type="button" className="home-shortcut" key={story.label} onClick={() => openStory(story)}>
         <story.mark className="icon" aria-hidden="true"/>{story.label}
       </button>)}
       <button type="button" className="home-shortcut is-more" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? <><LuChevronUp className="icon" aria-hidden="true"/>閉じる</> : <><LuChevronDown className="icon" aria-hidden="true"/>もっと見る</>}</button>
@@ -106,7 +129,11 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
       <aside className="home-side">
         <nav className="home-intents" aria-label="目的から選ぶ">
           <h2>目的から選ぶ</h2>
-          {SALE_ONLY_MODE ? <>
+          {RENT_ONLY_MODE ? <>
+            <button type="button" onClick={() => go("/listings")}><LuKeyRound className="icon" aria-hidden="true"/><span><b>家を借りたい</b><small>一戸建ての空き家を条件で探す</small></span></button>
+            <button type="button" onClick={() => go("/listings?features=diy-ok")}><LuHammer className="icon" aria-hidden="true"/><span><b>自分で直して住みたい</b><small>DIY可の家を探す</small></span></button>
+            <button type="button" onClick={() => go("/submit")}><LuPlus className="icon" aria-hidden="true"/><span><b>空き家を貸したい</b><small>持ち主が直接、無料で募集する</small></span></button>
+          </> : SALE_ONLY_MODE ? <>
             <button type="button" onClick={() => go("/listings?maxPrice=0")}><LuGift className="icon" aria-hidden="true"/><span><b>タダで譲り受けたい</b><small>0円（無償譲渡）の家・土地を探す</small></span></button>
             <button type="button" onClick={() => go("/listings")}><LuHouse className="icon" aria-hidden="true"/><span><b>買いたい</b><small>有償譲渡・通常売買の家・土地を探す</small></span></button>
             <button type="button" onClick={() => go("/submit")}><LuPlus className="icon" aria-hidden="true"/><span><b>売りたい・譲りたい</b><small>個人も業者も無料で掲載する</small></span></button>
@@ -116,7 +143,7 @@ export function HomePage({ go, properties, favorites, toggleFavorite }: {
             <button type="button" onClick={() => go("/submit")}><LuPlus className="icon" aria-hidden="true"/><span><b>貸したい・譲りたい</b><small>個人も業者も無料で掲載する</small></span></button>
           </>}
         </nav>
-        <section className="home-counts" aria-label="種類別の件数">
+        <section className="home-counts" aria-label={RENT_ONLY_MODE ? "契約の種類別の件数" : "種類別の件数"}>
           <h2>掲載中の件数</h2>
           <ul>{groupCounts.filter((tab) => tab.id).map((tab) => <li key={tab.id}><button type="button" onClick={() => go("/listings?" + tab.query)}>{tab.label}<b>{tab.count}件</b></button></li>)}</ul>
           <p>合計 {groupCounts[0].count}件{properties.some((p) => p.isSample) ? "（掲載例のサンプルを含む）" : ""}</p>

@@ -21,7 +21,7 @@ const STEP_LABELS = ["基本情報", "物件情報", "条件・写真"];
 
 /** A：通常入力。一般的な不動産サイトと同じ、項目を並べたフォーム（3段階）。 */
 /** 入力欄がどの画面にあるか（0：基本情報、1：物件情報、2：条件・写真）。 */
-const STEP_OF: Record<string, number> = { propertyType: 0, municipality: 0, price: 0, title: 1, floorPlan: 1, structure: 1, "cond-floors": 1, builtYear: 1, buildingArea: 1, landArea: 1, description: 1, walkMinutesText: 0 };
+const STEP_OF: Record<string, number> = { propertyType: 0, municipality: 0, price: 0, title: 1, floorPlan: 1, structure: 1, "cond-floors": 1, builtYear: 1, buildingArea: 1, landArea: 1, description: 1, walkMinutesText: 0, leaseType: 0, contractTerm: 0, repairTerms: 0, availableFrom: 0, initialCostNote: 0 };
 
 export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft }: DraftProps & { onUploadImage: (file: File) => Promise<string>; onNext: () => void; onSaveDraft: () => void }) {
   /** 充実度の「足りない情報」から、その入力欄のある画面へ移って表示する。 */
@@ -67,11 +67,11 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
     <ErrorBox message={error}/>
     <CompletenessEditor property={toSubmission(draft)} onJump={jump}/>
     <div className="form-card">
-      {step === 0 && <Section title="基本情報" subtitle={isRentDraft(draft) ? "必須は「所在地・物件種別・家賃」だけです。敷金・礼金なども入れると、初期費用で探す人に見つかりやすくなります。" : "必須は「所在地・物件種別・希望価格」だけです。連絡はサイト内のトークで行います。"}>
+      {step === 0 && <Section title="基本情報" subtitle={isRentDraft(draft) ? "必須は「物件種別・所在地・契約の種類・家賃」です（定期借家のときは契約期間も）。敷金・礼金なども入れると、初期費用で探す人に見つかりやすくなります。" : "必須は「所在地・物件種別・希望価格」だけです。連絡はサイト内のトークで行います。"}>
         <div className="form-grid">
           {GROUP_CHOICES.length > 1 && <div className="span-two"><div className="field-label">何を載せますか？<b>必須</b></div><GroupPicker draft={draft} update={update}/></div>}
           {draft.posterType !== "company" && <Field label="掲載者の立場" required hint="掲載代行の場合は、所有者に掲載と問い合わせ取次ぎの許可を得てください。"><select value={draft.listingRole} onChange={(e) => update({ listingRole: e.target.value })}><option value="owner">所有者本人・相続人</option><option value="authorized-agent">所有者の許可を得た掲載代行</option></select></Field>}
-          <Field label="物件種別" required><select value={draft.propertyType} onChange={(e) => update({ propertyType: e.target.value })}>{typesFor(draft).map((t) => <option key={t}>{t}</option>)}</select></Field>
+          <Field label="物件種別" required><select value={draft.propertyType} onChange={(e) => update({ propertyType: e.target.value })}>{!typesFor(draft).includes(draft.propertyType) && <option value={draft.propertyType} disabled>{draft.propertyType}（この掲示板では扱っていません）</option>}{typesFor(draft).map((t) => <option key={t}>{t}</option>)}</select></Field>
           <LocationFields draft={draft} update={update}/>
           {isRentDraft(draft) ? <RentFields draft={draft} update={update}/> : <PriceFields draft={draft} update={update}/>}
           <ContactFields draft={draft} update={update}/>
@@ -98,10 +98,10 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
           <div className="span-two"><ImageUploadField images={draft.images} onChange={(images) => update({ images })} onUpload={onUploadImage} labels={draft.imageLabels} onLabelsChange={(imageLabels) => update({ imageLabels })} hasBuilding={!["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(draft.propertyType)}/></div>
           <FeaturePicker draft={draft} update={update}/>
           <Field label="問い合わせ受付状況"><select value={draft.availability} onChange={(e) => update({ availability: e.target.value })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
-          <Field label="引渡し"><select value={draft.handover} onChange={(e) => update({ handover: e.target.value })}>{HANDOVER_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>
+          {!isRentDraft(draft) && <Field label="引渡し"><select value={draft.handover} onChange={(e) => update({ handover: e.target.value })}>{HANDOVER_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></Field>}
           <Field label="条件で重視すること"><select value={draft.selectionPriority} onChange={(e) => update({ selectionPriority: e.target.value })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
-          <Field label="希望する活用方法（任意）"><input maxLength={1000} value={draft.preferredUse} onChange={(e) => update({ preferredUse: e.target.value })} placeholder="例：居住用、地域活動、店舗など"/></Field>
-          <Field label="用途地域"><input id="f-zoning" value={draft.zoning} onChange={(e) => update({ zoning: e.target.value })} placeholder="例：無指定、第一種低層住宅専用"/></Field>
+          <Field label={isRentDraft(draft) ? "希望する使い方（任意）" : "希望する活用方法（任意）"}><input maxLength={1000} value={draft.preferredUse} onChange={(e) => update({ preferredUse: e.target.value })} placeholder="例：居住用、地域活動、店舗など"/></Field>
+          {!isRentDraft(draft) && <Field label="用途地域"><input id="f-zoning" value={draft.zoning} onChange={(e) => update({ zoning: e.target.value })} placeholder="例：無指定、第一種低層住宅専用"/></Field>}
           <ConditionFieldsGroup exclude={isRentDraft(draft) ? [] : VERIFIED_FIELDS} section="building" title="建物の状態" note="分からない項目は「わからない」を選べば大丈夫です。問い合わせのときに一緒に確認できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>
           {!isRentDraft(draft) && <VerificationFields values={draft.verifications} onChange={(verifications) => update({ verifications })} propertyType={draft.propertyType}/>}
           {!isRentDraft(draft) && <ConditionFieldsGroup exclude={VERIFIED_FIELDS} section="land" title="権利・土地" note="登記や境界など、分からなくて当然の項目です。「わからない」のままでも掲載できます。" values={draft} onChange={(key, value) => update({ [key]: value } as Partial<typeof draft>)} hasBuilding={building}/>}
@@ -110,7 +110,7 @@ export function StandardForm({ draft, update, onUploadImage, onNext, onSaveDraft
           <Field label="交通・前面道路"><input id="f-access" value={draft.access} onChange={(e) => update({ access: e.target.value })} placeholder="例：南側4m公道に接道、駅から車15分"/></Field>
           <Field label="駐車場"><input id="f-parking" value={draft.parking} onChange={(e) => update({ parking: e.target.value })}/></Field>
           <Field label="修繕の目安"><input id="f-repairs" value={draft.repairs} onChange={(e) => update({ repairs: e.target.value })}/></Field>
-          <Field label="登記・権利に関する情報"><input id="f-rights" value={draft.rights} onChange={(e) => update({ rights: e.target.value })} placeholder="例：単独名義、相続登記済み"/></Field>
+          <Field label={isRentDraft(draft) ? "名義に関する情報" : "登記・権利に関する情報"} hint={isRentDraft(draft) ? "名義がほかの人・共有のときは、貸すことの了承を得ているかも書いてください。" : undefined}><input id="f-rights" value={draft.rights} onChange={(e) => update({ rights: e.target.value })} placeholder="例：単独名義、相続登記済み"/></Field>
           <div className="span-two"><SpecialNoteTagPicker value={normalizeSpecialNoteTags(draft.specialNoteTags)} onChange={(tags) => update({ specialNoteTags: tags })}/></div>
           <div className="span-two"><Field label="その他備考"><textarea rows={2} value={draft.notes} onChange={(e) => update({ notes: e.target.value })}/></Field></div>
           <div className="span-two"><Field label="告知事項"><textarea rows={2} value={draft.disclosure} onChange={(e) => update({ disclosure: e.target.value })}/></Field></div>

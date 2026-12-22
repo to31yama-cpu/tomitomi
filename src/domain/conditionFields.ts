@@ -2,6 +2,7 @@
 // どの項目も「わからない」を選べる。保存する値は 未入力（""）／わからない／回答 の3つを区別する。
 import type { Property } from "./types";
 import { isUnknownValue } from "./unknown";
+import { isRent } from "./rent";
 import { normalizeSpecialNoteTags } from "./specialNotes";
 import { verificationTags } from "./verification";
 
@@ -85,8 +86,10 @@ export function answeredTags(p: Partial<Property> & Record<string, unknown>): st
   add(/^未確定/.test(v("boundary")), "boundary-unconfirmed");
   add(/未了/.test(v("inheritanceRegistration")), "inheritance-unregistered");
   add(/^あり/.test(v("leftovers")), "leftover-items");
-  add(v("handover") === "即時", "immediate");
-  add(v("handover") === "相談", "handover-consult");
+  // 引渡し時期のタグは売買・譲渡だけ（賃貸は「入居できる時期」で見せる）
+  const sale = !isRent(v("category") || v("listingGroup"));
+  add(sale && v("handover") === "即時", "immediate");
+  add(sale && v("handover") === "相談", "handover-consult");
   tags.push(...verificationTags(p));
   return tags;
 }

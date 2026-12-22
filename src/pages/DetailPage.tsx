@@ -6,13 +6,15 @@ import { useEffect, useState } from "react";
 import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Inquiry, Property, Report } from "../domain/types";
-import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
+import { AvailabilityBadge, Breadcrumbs, Field, Info, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
 import { Cover, PropertyRow } from "../components/PropertyCard";
 import { TalkStart } from "../components/TalkStart";
 import { Badges } from "../components/LoginRequired";
 import { problemTagsOf } from "../domain/conditionFields";
 import { areaPath } from "../domain/areas";
 import { showsVerification } from "../domain/verification";
+import { KindTag, LeaseExplain } from "../components/Lease";
+import { leaseLabel, leaseSummary, needsLease } from "../domain/lease";
 import { VerificationSection, VerifyBadge } from "../components/Verification";
 import { ConditionSection } from "../components/ConditionSection";
 import { ProblemTagGroups } from "../components/SpecialNoteTags";
@@ -79,6 +81,7 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
   const verify = showsVerification(property);
   const hasBuilding = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(property.propertyType);
   const rent = isRent(property.category);
+  const lease = needsLease(property.category);
   const walk = walkMinutesOf(property);
   const detailMap: Record<string, string> = {
     category: CAT[property.category], occupancy: property.occupancy, handover: property.handover,
@@ -98,7 +101,7 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
   return <div className="wrap page-wrap">
     <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.municipality}の物件`, to: areaPath(property.prefecture, property.municipality) }, { label: property.title }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{placeOf(property)}{property.status !== "public" && <>　·　<StatusBadge status={property.status}/></>}</p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} sample={property.isSample} className="detail-stats"/><Badges badges={ownerBadges}/></div>
+      <div><KindTag property={property}/><h1>{property.title}</h1><p>{placeOf(property)}{property.status !== "public" && <>　·　<StatusBadge status={property.status}/></>}</p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} sample={property.isSample} className="detail-stats"/><Badges badges={ownerBadges}/></div>
     </div>
     {property.isSample && <SampleNote/>}
     <div className="detail-grid">
@@ -122,10 +125,13 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
             {property.category !== "space" && <><Info label="敷金" value={Number(property.deposit) > 0 ? money(Number(property.deposit)) : "なし"}/><Info label="礼金" value={Number(property.keyMoney) > 0 ? money(Number(property.keyMoney)) : "なし"}/></>}
             <Info label="その他の初期費用" value={Number(property.otherInitialCost) > 0 ? money(Number(property.otherInitialCost)) + (property.initialCostNote ? `（${property.initialCostNote}）` : "") : property.initialCostNote || "なし"}/>
             <Info label="入居・利用できる時期" value={property.availableFrom || ""}/>
+            {lease && <Info label="契約の種類（掲載者の予定）" value={leaseLabel(property.leaseType) || "記載なし"}/>}
             <Info label="契約期間" value={property.contractTerm || ""}/>
+            {lease && <><Info label="再契約の考え方" value={property.recontract || ""}/><Info label="修繕の分担" value={property.repairTerms || ""}/><Info label="DIYの範囲・退去時の扱い" value={property.diyNote || ""}/></>}
             <Info label="駅・バス停から" value={walk !== null ? `徒歩${walk}分` : ""}/>
           </div>
           {(property.features || []).length > 0 && <div className="rent-summary">{(property.features || []).map((id) => <span key={id} className="feature-chip">{featureLabel(id)}</span>)}</div>}
+          {lease && <LeaseExplain property={property}/>}
         </section>}
         {!rent && (property.features || []).length > 0 && <div className="rent-summary">{(property.features || []).map((id) => <span key={id} className="feature-chip">{featureLabel(id)}</span>)}</div>}
         {property.ownerContribution > 0 && <div className="detail-price detail-contribution"><span>所有者の費用負担目安</span><strong>{money(property.ownerContribution)}</strong></div>}
@@ -134,7 +140,7 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
           <div className="info-grid">{BASIC_KEYS.filter((key) => !rent || !["handover"].includes(key)).map((key) => <Info key={key} label={BASIC_LABELS[key]} value={detailMap[key] ?? ""}/>)}</div>
         </section>
         {checklist.length > 0 && <section className="detail-card checklist-section" id="checklist" aria-labelledby="checklist-title">
-          <h2 id="checklist-title">取引の前に確かめたいこと<small>{unconfirmed > 0 ? `未確認 ${unconfirmed}項目` : "すべて記載あり"}</small></h2>
+          <h2 id="checklist-title">{rent ? "契約の前に確かめたいこと" : "取引の前に確かめたいこと"}<small>{unconfirmed > 0 ? `未確認 ${unconfirmed}項目` : "すべて記載あり"}</small></h2>
           <ul className="checklist">{checklist.map((item) => { const plain = ["未確認", "わからない", "調査中"].includes(item.text); return <li key={item.key} className={"is-" + item.state}>
             <b>{item.label}</b>
             {item.status ? <VerifyBadge itemKey={item.key} label="" status={item.status} source={item.source}/>
@@ -186,6 +192,7 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
           <h2 id="notes-title">ご注意</h2>
           <ul>
             <li>掲載内容（金額・状態・確認状況など）はすべて掲載者の申告です。</li>
+            {lease && <li>契約の種類・期間・再契約・DIYの扱いは、契約書などの書面で必ず確かめてください。どちらの契約に当たるかを、運営者は判断しません。</li>}
             <li>{rent ? "家賃・初期費用のほかに、保証会社の費用・火災保険・更新料などがかかることがあります。" : "価格・譲渡代金のほかに、登記・税金・仲介手数料・残置物の撤去・修繕などの費用がかかることがあります。"}</li>
             {property.ownerContribution > 0 && <li>所有者の費用負担の可否・金額・条件は、掲載者に直接確認してください。運営者は金銭を預かりません。</li>}
             <li>地図はイメージで、正確な位置を示すものではありません。詳しい住所は公開していません。</li>
@@ -201,21 +208,21 @@ export function DetailPage({ property, go, properties, favorite, favorites = [],
             <span className="owner-card-body"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b><Badges badges={ownerBadges}/></span>
             <span className="owner-card-go">プロフィールを見る ›</span>
           </a>
-          {property.ownershipVerified && <p className="ownership-ok"><LuBadgeCheck className="icon" aria-hidden="true"/> 所有者・売却権限の資料を運営者が確認済み</p>}
-          <p className="muted small ownership-note">「本人確認済み」は掲載者本人であることの確認です。物件の所有者であることや、売る権限があることの確認ではありません。{property.ownershipVerified ? "" : "所有権・売却権限は、取引の前に登記事項証明書などで必ず確認してください。"}</p>
+          {property.ownershipVerified && <p className="ownership-ok"><LuBadgeCheck className="icon" aria-hidden="true"/> 所有者・{rent ? "貸す権限" : "売却権限"}の資料を運営者が確認済み</p>}
+          <p className="muted small ownership-note">「本人確認済み」は掲載者本人であることの確認です。物件の所有者であることや、{rent ? "貸す" : "売る"}権限があることの確認ではありません。{property.ownershipVerified ? "" : rent ? "名義や貸す権限は、契約の前に登記事項証明書などで確認してください。" : "所有権・売却権限は、取引の前に登記事項証明書などで必ず確認してください。"}</p>
           {ownerOthers.length > 0 && <>
             <div className="owner-others-head"><h3>この掲載者のほかの物件</h3><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
             <ul className="board-list is-compact detail-more-list">{ownerOthers.slice(0, 4).map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={() => toggleFavorite(p.id)}/>)}</ul>
           </>}
         </section>}
-        {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><ul className="board-list is-compact detail-more-list">{similar.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={() => toggleFavorite(p.id)}/>)}</ul></section>}
+        {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">{rent ? "ほかの貸家と、同じ市町村の物件です。" : "同じ掲載区分または同じ市町村の物件です。"}</p><ul className="board-list is-compact detail-more-list">{similar.map((p) => <PropertyRow key={p.id} property={p} go={go} favorite={favorites.includes(p.id)} toggleFavorite={() => toggleFavorite(p.id)}/>)}</ul></section>}
       </div>
       <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
           <section className="keyfacts" aria-label="この物件の要点">
             <p className="keyfacts-price"><small>{rent ? kindOf(property.category)?.priceLabel ?? "家賃" : "価格・譲渡代金"}</small><strong>{listPrice(property)}</strong></p>
             <dl>
-              {rent ? <><dt>初期費用</dt><dd>{initialCost(property) === 0 ? "0円" : money(initialCost(property))}</dd><dt>入居できる時期</dt><dd>{property.availableFrom || "問い合わせで確認"}</dd></>
+              {rent ? <>{lease && <><dt>契約の種類</dt><dd>{leaseSummary(property) || "問い合わせで確認"}</dd></>}<dt>初期費用</dt><dd>{initialCost(property) === 0 ? "0円" : money(initialCost(property))}</dd><dt>入居できる時期</dt><dd>{property.availableFrom || "問い合わせで確認"}</dd></>
                 : <>{property.ownerContribution > 0 && <><dt>所有者の費用負担</dt><dd>{money(property.ownerContribution)}</dd></>}<dt>引渡し時期</dt><dd>{property.handover || "問い合わせで確認"}</dd></>}
               {/* TODO: 内見の可否を入力する項目がまだない（データ項目の追加は要相談）。今は「記載なし」と出す */}
               <dt>内見</dt><dd>問い合わせで確認</dd>

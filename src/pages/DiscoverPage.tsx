@@ -1,18 +1,20 @@
 import { LuCheck, LuHeart, LuHouse, LuMinus, LuUndo2, LuX } from "react-icons/lu";
-import { listPrice } from "../domain/rent";
+import { listPrice, shortYen } from "../domain/rent";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent, type TransitionEvent } from "react";
 import { LuArrowLeft, LuArrowRight, LuCornerDownLeft, LuListFilter, LuRotateCcw } from "react-icons/lu";
 import { CAT } from "../domain/constants";
 import { money } from "../domain/format";
 import type { Category, Property } from "../domain/types";
-import { Breadcrumbs, CategoryTag, PropertyStats } from "../components/ui";
+import { Breadcrumbs, PropertyStats } from "../components/ui";
 import { Cover, UnconfirmedChip } from "../components/PropertyCard";
 import { QuickChecks } from "../components/Verification";
 import { showsVerification } from "../domain/verification";
 import { initialCost, placeOf } from "../domain/rent";
 import { normalizeSpecialNoteTags } from "../domain/specialNotes";
 import { builtAgeLabel } from "../domain/builtAge";
-import { inScope } from "../domain/scope";
+import { inScope, RENT_ONLY_MODE } from "../domain/scope";
+import { KindTag } from "../components/Lease";
+import { LEASE_TYPES } from "../domain/lease";
 
 /*
  * 「家と出会う」：カードを指で動かして、右で「気になる」に保存、左で「今回はパス」。
@@ -52,6 +54,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const [pressed, setPressed] = useState<Decision | null>(null);
   const [history, setHistory] = useState<{ id: string; dir: Decision; index: number; wasSaved: boolean }[]>([]);
   const [filterCategory, setFilterCategory] = useState<Category | "all">("all");
+  const [filterLease, setFilterLease] = useState("all");
   const [filterMunicipality, setFilterMunicipality] = useState("all");
   const [filterType, setFilterType] = useState("all");
   const [filterMaxPrice, setFilterMaxPrice] = useState("all");
@@ -66,12 +69,13 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
   const propertyTypes = [...new Set(properties.map((property) => property.propertyType).filter(Boolean))];
   const filtered = properties.filter((property) =>
     (filterCategory === "all" || property.category === filterCategory || (filterCategory === "paid-transfer" && property.category === "bargain")) &&
+    (filterLease === "all" || property.leaseType === filterLease) &&
     (filterMunicipality === "all" || property.municipality === filterMunicipality) &&
     (filterType === "all" || property.propertyType === filterType) &&
     (filterMaxPrice === "all" || property.price <= Number(filterMaxPrice)));
-  const filterActive = filterCategory !== "all" || filterMunicipality !== "all" || filterType !== "all" || filterMaxPrice !== "all";
+  const filterActive = filterCategory !== "all" || filterLease !== "all" || filterMunicipality !== "all" || filterType !== "all" || filterMaxPrice !== "all";
   const changeFilter = (apply: () => void) => { apply(); setIndex(0); setReplay(true); setFeedback(""); setHistory([]); };
-  const clearFilters = () => changeFilter(() => { setFilterCategory("all"); setFilterMunicipality("all"); setFilterType("all"); setFilterMaxPrice("all"); });
+  const clearFilters = () => changeFilter(() => { setFilterCategory("all"); setFilterLease("all"); setFilterMunicipality("all"); setFilterType("all"); setFilterMaxPrice("all"); });
   const deck = filtered.filter((property) => replay
     ? true
     : !skipped.includes(property.id) && !savedAtOpen.current.includes(property.id));
@@ -275,7 +279,7 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       </>}
       <div className="deck-cover" aria-label={`${item.title}の詳細を見る`} onClick={behind ? undefined : openCard}><Cover property={item} large/></div>
       <div className="deck-body">
-        <div className="deck-tags"><CategoryTag category={item.category}/>{item.isSample && <span className="tag tag-sample">掲載例</span>}<UnconfirmedChip property={item}/></div>
+        <div className="deck-tags"><KindTag property={item}/>{item.isSample && <span className="tag tag-sample">掲載例</span>}<UnconfirmedChip property={item}/></div>
         <p className="deck-location">{placeOf(item, " · ")}</p>
         <h2>{item.title}</h2>
         <strong className="deck-price">{listPrice(item)}</strong><PropertyStats views={item.views} likes={item.likes} sample={item.isSample} className="deck-stats"/>{item.ownerContribution > 0 && <small className="deck-contribution">所有者の費用負担目安 {money(item.ownerContribution)}</small>}
@@ -308,8 +312,9 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
       </div>
       <div className="discover-filters" aria-label="表示する家の条件">
         <div className="discover-filter-chips">
-          <button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
-          {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain" && inScope({ category: value })).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}
+          {RENT_ONLY_MODE ? [{ id: "all", label: "すべて" }, ...LEASE_TYPES].map((type) => <button type="button" key={type.id} className={"discover-chip" + (filterLease === type.id ? " is-active" : "")} aria-pressed={filterLease === type.id} onClick={() => changeFilter(() => setFilterLease(type.id))}>{type.label}</button>)
+          : <><button type="button" className={"discover-chip" + (filterCategory === "all" ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory("all"))}>すべて</button>
+          {(Object.entries(CAT) as [Category, string][]).filter(([value]) => value !== "bargain" && inScope({ category: value })).map(([value, label]) => <button type="button" key={value} className={"discover-chip" + (filterCategory === value ? " is-active" : "")} onClick={() => changeFilter(() => setFilterCategory(value))}>{label}</button>)}</>}
         </div>
         <div className="discover-filter-selects">
         <select aria-label="市町村" value={filterMunicipality} onChange={(event) => changeFilter(() => setFilterMunicipality(event.target.value))}>
@@ -320,12 +325,9 @@ export function DiscoverPage({ go, properties, favorites, toggleFavorite, skippe
           <option value="all">種別：すべて</option>
           {propertyTypes.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
-        <select aria-label="価格の上限" value={filterMaxPrice} onChange={(event) => changeFilter(() => setFilterMaxPrice(event.target.value))}>
-          <option value="all">価格：すべて</option>
-          <option value="0">0円のみ</option>
-          <option value="1000000">100万円まで</option>
-          <option value="3000000">300万円まで</option>
-          <option value="5000000">500万円まで</option>
+        <select aria-label={RENT_ONLY_MODE ? "家賃の上限" : "価格の上限"} value={filterMaxPrice} onChange={(event) => changeFilter(() => setFilterMaxPrice(event.target.value))}>
+          <option value="all">{RENT_ONLY_MODE ? "家賃" : "価格"}：すべて</option>
+          {(RENT_ONLY_MODE ? [20000, 30000, 50000, 80000] : [0, 1000000, 3000000, 5000000]).map((yen) => <option key={yen} value={yen}>{yen === 0 ? "0円のみ" : `${shortYen(yen)}まで`}</option>)}
         </select>
         <span className="discover-filter-count">条件に合う家 {filtered.length}件</span>
         {filterActive && <button type="button" className="text-link" onClick={clearFilters}>クリア</button>}
@@ -369,6 +371,7 @@ function RentChecks({ property }: { property: Property }) {
     checks.push({ label: paid ? "敷金・礼金あり" : "敷金・礼金なし", tone: paid ? "plain" : "ok" });
     checks.push({ label: initialCost(property) === 0 ? "初期費用0円" : `初期費用 ${Math.round(initialCost(property) / 1000) / 10}万円`, tone: initialCost(property) === 0 ? "ok" : "plain" });
   }
+  if (features.includes("diy-ok")) checks.push({ label: "DIY可", tone: "ok" });
   if (features.includes("pet-ok")) checks.push({ label: "ペット相談可", tone: "ok" });
   if (features.includes("no-guarantor")) checks.push({ label: "保証人不要", tone: "ok" });
   if (property.parking) checks.push({ label: hasParkingText(property.parking) ? "駐車場あり" : "駐車場なし", tone: hasParkingText(property.parking) ? "ok" : "ng" });

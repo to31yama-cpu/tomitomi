@@ -1,6 +1,10 @@
 {
+  "leaseTypes": [
+    { "id": "fixed", "label": "定期借家" },
+    { "id": "ordinary", "label": "普通借家" }
+  ],
   "categories": [
-    { "id": "rent", "label": "賃貸", "hint": "戸建て・アパート・マンションを貸す", "group": "rent", "priceLabel": "家賃", "unit": "月", "types": ["アパート", "マンション", "戸建て", "その他"] },
+    { "id": "rent", "label": "賃貸", "hint": "空き家の一戸建てを貸す", "group": "rent", "priceLabel": "家賃", "unit": "月", "types": ["戸建て", "古民家", "店舗付き住宅", "アパート", "マンション", "その他"] },
     { "id": "share", "label": "シェアハウス", "hint": "個室・相部屋を貸す", "group": "rent", "priceLabel": "家賃", "unit": "月", "types": ["シェアハウス", "ゲストハウス", "その他"] },
     { "id": "short-term", "label": "短期賃貸", "hint": "マンスリー・ウィークリー", "group": "rent", "priceLabel": "賃料", "unit": "月", "types": ["マンスリー", "ウィークリー", "その他"] },
     { "id": "space", "label": "土地・駐車場・倉庫", "hint": "貸地・月極駐車場・倉庫・畑など", "group": "rent", "priceLabel": "賃料", "unit": "月", "types": ["駐車場", "土地", "倉庫", "畑・農地", "資材置き場", "その他"] },

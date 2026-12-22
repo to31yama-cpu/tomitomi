@@ -15,6 +15,8 @@ export const demoAdminEnabled = !production && !process.env.ADMIN_PASSWORD;
 // 売買の4区分に、賃貸・シェアハウス・短期賃貸・貸地/駐車場/倉庫を加えたもの（src/domain/listingKinds.json と共通）
 export const allowedCategories = new Set(listingKinds.categories.map((kind) => kind.id));
 export const rentCategories = new Set(listingKinds.categories.filter((kind) => kind.group === "rent").map((kind) => kind.id));
+/** 賃貸の契約の種類（fixed=定期借家／ordinary=普通借家）。 */
+export const allowedLeaseTypes = new Set(listingKinds.leaseTypes.map((type) => type.id));
 export const featureIds = listingKinds.features.map((feature) => feature.id);
 /** 売買価格が必ず0円になる区分。 */
 export const zeroPriceCategories = new Set(["free", "owner-pays"]);

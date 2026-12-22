@@ -4,6 +4,9 @@ import { CAT, CATEGORY_HINTS, SALE_ONLY, PREFECTURES, SELECTION_PRIORITY_LABELS,
 import { missingForPublic, normalizeDraft, publicAreaProblem, rentMoneyOf } from "../domain/listingDraft";
 import { CompletenessEditor } from "./Completeness";
 import { featuresFor, isRent, KINDS, RENT_CATEGORIES } from "../domain/rent";
+import { RENT_HOME_TYPES, RENT_ONLY_MODE, shownFeatures } from "../domain/scope";
+import { leaseProblem, needsLease } from "../domain/lease";
+import { LeaseFields } from "./Lease";
 import { formatYen, parsePriceText, suggestDealCategory } from "../domain/price";
 import type { Availability, Category, Property } from "../domain/types";
 import { Field } from "./ui";
@@ -34,7 +37,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     contactName: initial.contactName, contactEmail: initial.contactEmail, contactPhone: initial.contactPhone,
     description: initial.description || "", buildingState: initial.buildingState || "", gas: initial.gas || "", boundary: initial.boundary || "", leftovers: initial.leftovers || "", registry: initial.registry || "",
     rentUnit: initial.rentUnit || "月", managementFeeText: moneyText(initial.managementFee), depositText: moneyText(initial.deposit), keyMoneyText: moneyText(initial.keyMoney), otherInitialCostText: moneyText(initial.otherInitialCost),
-    initialCostNote: initial.initialCostNote || "", availableFrom: initial.availableFrom || "", contractTerm: initial.contractTerm || "", walkMinutesText: initial.walkMinutes ? String(initial.walkMinutes) : "", features: initial.features || [],
+    initialCostNote: initial.initialCostNote || "", availableFrom: initial.availableFrom || "", contractTerm: initial.contractTerm || "", leaseType: initial.leaseType || "", recontract: initial.recontract || "", repairTerms: initial.repairTerms || "", diyNote: initial.diyNote || "", walkMinutesText: initial.walkMinutes ? String(initial.walkMinutes) : "", features: initial.features || [],
     roofLeak: initial.roofLeak || "", termite: initial.termite || "", rebuild: initial.rebuild || "", inheritanceRegistration: initial.inheritanceRegistration || "", detailAddress: initial.detailAddress || "",
     floors: initial.floors || "", floorTilt: initial.floorTilt || "", exteriorWall: initial.exteriorWall || "", roofCondition: initial.roofCondition || "", plumbing: initial.plumbing || "", repairNeed: initial.repairNeed || "", roadAccess: initial.roadAccess || "",
     removalCostNote: initial.removalCostNote || "", otherCostNote: initial.otherCostNote || "",
@@ -53,6 +56,8 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
     if (publicAreaProblem(form.publicArea)) { setError(publicAreaProblem(form.publicArea)); return; }
     const price = parsePriceText(form.priceText);
     if (price === null) { setError(rent ? "家賃・賃料を「3万円」のように入力してください。" : "希望価格を「100万円」「0円」のように入力してください。"); return; }
+    const lease = leaseProblem(form.category, form.leaseType, form.contractTerm);
+    if (lease) { setError(lease); return; }
     const money: Record<string, number> = {};
     if (rent) {
       for (const [key, label] of [["managementFee", "共益費"], ["deposit", "敷金"], ["keyMoney", "礼金"], ["otherInitialCost", "その他の初期費用"]] as const) {
@@ -85,7 +90,8 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="都道府県"><select value={form.prefecture} onChange={(e) => setForm({ ...form, prefecture: e.target.value })}>{PREFECTURES.map((p) => <option key={p}>{p}</option>)}</select></Field>
       <Field label="市町村" required><input value={form.municipality} onChange={(e) => setForm({ ...form, municipality: e.target.value })}/></Field>
       {rent ? <>
-        <Field label="載せるもの"><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{RENT_CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>
+        {!(RENT_ONLY_MODE && form.category === "rent") && <Field label="載せるもの"><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{RENT_CATEGORIES.map((value) => <option key={value} value={value}>{CAT[value]}</option>)}</select></Field>}
+        {needsLease(form.category) && <LeaseFields values={form} onChange={(patch) => setForm((old) => ({ ...old, ...patch }))}/>}
         <Field label={`${KINDS.find((k) => k.id === form.category)?.priceLabel ?? "家賃"}（1${form.rentUnit === "月" ? "か月" : form.rentUnit}あたり）`} required><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value })}/></Field>
         {form.category === "short-term" && <Field label="賃料の単位"><select value={form.rentUnit} onChange={(e) => setForm({ ...form, rentUnit: e.target.value })}><option>月</option><option>週</option><option>日</option></select></Field>}
         <Field label="共益費・管理費"><input value={form.managementFeeText} placeholder="なし / 3千円" onChange={(e) => setForm({ ...form, managementFeeText: e.target.value })}/></Field>
@@ -94,7 +100,7 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
         <Field label="その他の初期費用"><input value={form.otherInitialCostText} placeholder="なし / 2万円" onChange={(e) => setForm({ ...form, otherInitialCostText: e.target.value })}/></Field>
         <Field label="その他の初期費用の内訳"><input maxLength={300} value={form.initialCostNote} onChange={(e) => setForm({ ...form, initialCostNote: e.target.value })}/></Field>
         <Field label="入居・利用できる時期"><input maxLength={60} value={form.availableFrom} onChange={(e) => setForm({ ...form, availableFrom: e.target.value })}/></Field>
-        <Field label="契約期間"><input maxLength={100} value={form.contractTerm} onChange={(e) => setForm({ ...form, contractTerm: e.target.value })}/></Field>
+        {!needsLease(form.category) && <Field label="契約期間"><input maxLength={100} value={form.contractTerm} onChange={(e) => setForm({ ...form, contractTerm: e.target.value })}/></Field>}
       </> : <>
       <Field label="希望価格（売買価格）" required hint="例：0円、100万円、1,500万円"><input value={form.priceText} onChange={(e) => setForm({ ...form, priceText: e.target.value, ...(parsePriceText(e.target.value) === 0 ? {} : { ownerContributionText: "" }) })}/></Field>
       <Field label="引取り費用・撤去費用など（所有者が負担・任意）" hint={contributionEnabled ? undefined : "売却価格が0円のときだけ入力できます。"}><input value={contributionEnabled ? form.ownerContributionText : ""} disabled={!contributionEnabled} placeholder={contributionEnabled ? "例：50万円" : "売却価格が0円のときに入力"} onChange={(e) => setForm({ ...form, ownerContributionText: e.target.value })}/></Field>
@@ -103,8 +109,8 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       </Field>
       </>}
       <Field label="駅・バス停から徒歩（分）"><input inputMode="numeric" value={form.walkMinutesText} onChange={(e) => setForm({ ...form, walkMinutesText: e.target.value })}/></Field>
-      {featuresFor(rent ? form.category : "free").length > 0 && <fieldset className="feature-picker span-two"><legend>こだわり条件</legend><div className="choice-chips">{featuresFor(rent ? form.category : "free").map((feature) => <button type="button" key={feature.id} aria-pressed={form.features.includes(feature.id)} className={form.features.includes(feature.id) ? "is-selected" : ""} onClick={() => setForm({ ...form, features: form.features.includes(feature.id) ? form.features.filter((x) => x !== feature.id) : [...form.features, feature.id] })}>{feature.label}</button>)}</div></fieldset>}
-      <Field label="物件種別"><select value={form.propertyType} onChange={(e) => setForm({ ...form, propertyType: e.target.value })}><option>戸建て</option><option>古民家</option><option>土地</option><option>空き地</option><option>マンション</option><option>店舗</option><option>倉庫</option><option>その他</option></select></Field>
+      {shownFeatures(rent ? form.category : "free").length > 0 && <fieldset className="feature-picker span-two"><legend>こだわり条件</legend><div className="choice-chips">{shownFeatures(rent ? form.category : "free").map((feature) => <button type="button" key={feature.id} aria-pressed={form.features.includes(feature.id)} className={form.features.includes(feature.id) ? "is-selected" : ""} onClick={() => setForm({ ...form, features: form.features.includes(feature.id) ? form.features.filter((x) => x !== feature.id) : [...form.features, feature.id] })}>{feature.label}</button>)}</div></fieldset>}
+      <Field label="物件種別"><select value={form.propertyType} onChange={(e) => setForm({ ...form, propertyType: e.target.value })}>{[...new Set([...(rent ? RENT_ONLY_MODE ? RENT_HOME_TYPES : KINDS.find((k) => k.id === form.category)?.types ?? [] : ["戸建て", "古民家", "土地", "空き地", "マンション", "店舗", "倉庫", "その他"]), form.propertyType])].filter(Boolean).map((type) => <option key={type}>{type}</option>)}</select></Field>
       <Field label="間取り"><input id="f-floorPlan" value={form.floorPlan} onChange={(e) => setForm({ ...form, floorPlan: e.target.value })}/></Field>
       <Field label="構造"><input id="f-structure" value={form.structure} onChange={(e) => setForm({ ...form, structure: e.target.value })}/></Field>
       <Field label="築年"><input id="f-builtYear" value={form.builtYear} onChange={(e) => setForm({ ...form, builtYear: e.target.value })}/></Field>
@@ -112,10 +118,10 @@ export function ListingFieldsEdit({ initial, onSave, onUploadImage, saving }: { 
       <Field label="土地面積（㎡）"><input id="f-landArea" type="number" min="0" value={form.landArea} onChange={(e) => setForm({ ...form, landArea: e.target.value })}/></Field>
       <Field label="現況"><select value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })}><option>空き家</option><option>居住中</option><option>賃貸中</option><option>その他</option><option>わからない</option></select></Field>
       <Field label="問い合わせ受付状況"><select value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}><option value="open">受付中</option><option value="paused">一時停止</option><option value="closed">受付終了</option></select></Field>
-      <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option><option>わからない</option></select></Field>
+      {!rent && <Field label="引渡し"><select value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })}><option>相談</option><option>即時</option><option>相続整理後</option><option>解体後</option><option>わからない</option></select></Field>}
       <Field label="条件で重視すること"><select value={form.selectionPriority} onChange={(e) => setForm({ ...form, selectionPriority: e.target.value as keyof typeof SELECTION_PRIORITY_LABELS })}>{Object.entries(SELECTION_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
       <Field label="希望する活用方法"><input maxLength={1000} value={form.preferredUse} onChange={(e) => setForm({ ...form, preferredUse: e.target.value })}/></Field>
-      <Field label="用途地域"><input id="f-zoning" value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>
+      {!rent && <Field label="用途地域"><input id="f-zoning" value={form.zoning} onChange={(e) => setForm({ ...form, zoning: e.target.value })}/></Field>}
       <Field label="駐車場"><input id="f-parking" value={form.parking} onChange={(e) => setForm({ ...form, parking: e.target.value })}/></Field>
       <Field label="交通・アクセス"><input id="f-access" value={form.access} onChange={(e) => setForm({ ...form, access: e.target.value })}/></Field>
       <Field label="修繕の目安"><input value={form.repairs} onChange={(e) => setForm({ ...form, repairs: e.target.value })}/></Field>

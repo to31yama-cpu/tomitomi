@@ -1,11 +1,10 @@
 // 物件を掲載する（/submit）。
 //   掲載者を選択 → 入力方法を選択 → 入力（通常入力／会話形式／簡単掲載）→ 内容確認 → 掲載審査 → 公開
 // 3つの入力方法は同じ下書き（ListingDraft）を読み書きし、自動保存されます。
-import {  } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import type { AddPropertyResult } from "../../app/useMarketplace";
 import { Breadcrumbs, PageIntro } from "../../components/ui";
-import { EMPTY_DRAFT, missingForPublic, normalizeDraft, toSubmission, type EntryMethod, type ListingDraft, type PosterType } from "../../domain/listingDraft";
+import { draftForScope, EMPTY_DRAFT, isRentDraft, missingForPublic, normalizeDraft, toSubmission, type EntryMethod, type ListingDraft, type PosterType } from "../../domain/listingDraft";
 import { clearDraft, loadDraft, saveDraft } from "../../lib/storage";
 import { MethodChooser, MethodTabs, PosterChooser } from "./Choosers";
 import { ConfirmStep } from "./ConfirmStep";
@@ -34,7 +33,7 @@ function resolveStage(search: string, draft: ListingDraft): Stage {
 }
 
 export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go: (to: string) => void; search: string; onSubmit: (value: Record<string, unknown>) => Promise<AddPropertyResult>; onUploadImage: (file: File) => Promise<string>; toast: (value: string) => void }) {
-  const [draft, setDraft] = useState<ListingDraft>(() => normalizeDraft(loadDraft()));
+  const [draft, setDraft] = useState<ListingDraft>(() => draftForScope(normalizeDraft(loadDraft())));
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ result: AddPropertyResult; provisional: boolean } | null>(null);
 
@@ -89,7 +88,7 @@ export function SubmitPage({ go, search, onSubmit, onUploadImage, toast }: { go:
           <MethodTabs posterType={draft.posterType || "general"} current={draft.entryMethod || "form"} onPick={(entryMethod) => update({ entryMethod })}/>
           <button type="button" className="button button-outline button-small" onClick={() => moveTo("method")}>入力方法の選択に戻る</button>
         </div>
-        {(draft.entryMethod === "quick" || draft.entryMethod === "form" || !draft.entryMethod) && <details className="buyer-preview-toggle"><summary>買い手からの見え方を見る</summary><BuyerPreview draft={draft} compact/></details>}
+        {(draft.entryMethod === "quick" || draft.entryMethod === "form" || !draft.entryMethod) && <details className="buyer-preview-toggle"><summary>{isRentDraft(draft) ? "借りる人" : "買い手"}からの見え方を見る</summary><BuyerPreview draft={draft} compact/></details>}
         {draft.entryMethod === "quick" ? <QuickForm {...formProps}/>
           : draft.entryMethod === "chat" ? <ConversationForm {...formProps}/>
           : draft.entryMethod === "url" ? <ImportForm {...formProps}/>

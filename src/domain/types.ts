@@ -60,6 +60,10 @@ export type Property = {
   /** 賃貸の条件（category が rent / share / short-term / space のとき。price は家賃・賃料） */
   rentUnit?: string; managementFee?: number; deposit?: number; keyMoney?: number; otherInitialCost?: number; initialCostNote?: string;
   availableFrom?: string; contractTerm?: string; walkMinutes?: number;
+  /** 契約の種類（fixed=定期借家／ordinary=普通借家）。家を貸す掲載では必須。掲載者の予定で、運営者は判断しない */
+  leaseType?: string;
+  /** 再契約の考え方（定期借家のとき）・修繕の分担・DIYの範囲と退去時の扱い（いずれも任意の自由記入） */
+  recontract?: string; repairTerms?: string; diyNote?: string;
   /** こだわり条件（listingKinds.json の features の id） */
   features?: string[];
   /** マイページ用：運営者からの修正依頼などのメモ */
@@ -88,6 +92,8 @@ export type Filters = {
   /** 初期費用（敷金・礼金・その他）の上限（円）、駅徒歩の上限（分）、こだわり条件（カンマ区切り）、敷金・礼金なし */
   maxInitial: string; maxWalk: string; features: string; noDepositKey: string;
   /** 仕様書 v0.4 空き家特化検索：修繕必要・雨漏りなし・シロアリなし・水回り使える（いずれも "1"） */
+  /** 契約の種類（fixed / ordinary） */
+  leaseType: string;
   repair: string; noLeak: string; noTermite: string; plumbingOk: string;
 };
 

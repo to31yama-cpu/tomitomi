@@ -30,6 +30,13 @@ export function reviewChecks(property, others = []) {
     if (price === 0) add("info", "家賃・賃料が0円です（無料で貸す物件か確認してください）。");
     if (price > 0 && deposit + keyMoney > price * 12) add("warn", "敷金・礼金が家賃の12か月分を超えています。");
     if (/初期費用(0|０|ゼロ)円|敷金礼金(0|０|なし)|敷礼(0|０|なし)/.test(text) && deposit + keyMoney + other > 0) add("warn", "本文では初期費用・敷金礼金が0円とありますが、金額の項目に入力があります（おとり広告の可能性）。");
+    // 契約の種類と本文の食い違い（どちらの契約に当たるかは判断しない。掲載者に確かめるための印）
+    if (property.category === "rent") {
+      if (!property.leaseType) add("warn", "契約の種類（定期借家・普通借家）が選ばれていません。掲載者に選んでもらってください。");
+      if (property.leaseType === "fixed" && /普通(建物)?(借家|賃貸借)|自動更新/.test(text + (property.contractTerm || ""))) add("warn", "契約の種類は「定期借家」ですが、本文か契約期間に普通借家・自動更新の言葉があります。掲載者に確認してください。");
+      if (property.leaseType === "ordinary" && /定期(建物)?(借家|賃貸借)|更新(は)?(なし|ありません|しません)/.test(text + (property.contractTerm || ""))) add("warn", "契約の種類は「普通借家」ですが、本文か契約期間に定期借家・更新なしの言葉があります。掲載者に確認してください。");
+      if (!["戸建て", "古民家", "店舗付き住宅"].includes(property.propertyType)) add("info", `一戸建て以外の種別です（${property.propertyType || "未入力"}）。この掲示板の対象か確認してください。`);
+    }
     if (property.listingRole === "business") add("info", "業者の賃貸広告です。不動産の表示に関する公正競争規約（おとり広告の禁止・初期費用の表示）に沿っているか確認してください。");
   }
 

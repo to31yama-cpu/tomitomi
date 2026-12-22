@@ -3,9 +3,10 @@ import { useState } from "react";
 import { ImageUploadField, MAX_PHOTOS } from "../../components/ImageUploadField";
 import { ApiRequestError, importImages, importPage, type ImportedPage } from "../../lib/api";
 import { categoryOf, missingForProvisional, type ListingDraft } from "../../domain/listingDraft";
-import { parseListingText, type Finding } from "../../domain/listingParser";
+import { parseForScope, type Finding } from "../../domain/listingParser";
 import { suggestDescription, suggestTitle } from "../../domain/listingWriter";
 import { ErrorBox, type DraftProps } from "./shared";
+import { RENT_ONLY_MODE } from "../../domain/scope";
 
 /*
  * URL・資料から取り込み（仕様書 v0.2 の 4・5 章）。
@@ -15,6 +16,7 @@ import { ErrorBox, type DraftProps } from "./shared";
  * - 販売図面や手元の資料：文章を貼り付ける。
  * どの経路でも、取り込む情報と写真の権利の確認を必須にし、取り込み元は運営者だけが見られる形で残す。
  */
+const PRICE_WORD = RENT_ONLY_MODE ? "家賃" : "価格";
 type Tab = "url" | "paste";
 type Preview = { source: string; title: string; description: string; findings: Finding[]; patch: Partial<ListingDraft>; images: string[] };
 
@@ -34,8 +36,8 @@ export function ImportForm({ draft, update, onUploadImage, onNext }: DraftProps 
 
   const read = (text: string, page?: ImportedPage) => {
     const combined = [page?.text || text, page?.description ? `物件紹介：${page.description}` : ""].filter(Boolean).join("\n");
-    const { patch, findings } = parseListingText(combined, draft);
-    if (!findings.length) { setError("物件情報を読み取れませんでした。価格・所在地・面積などが書かれた部分を貼り付けてください。"); return; }
+    const { patch, findings } = parseForScope(combined, draft);
+    if (!findings.length) { setError(`物件情報を読み取れませんでした。${PRICE_WORD}・所在地・面積などが書かれた部分を貼り付けてください。`); return; }
     const images = page?.images || [];
     setPreview({ source: page?.source || "", title: page?.title || "", description: page?.description || "", findings, patch, images });
     setPicked(new Set(images.slice(0, MAX_PHOTOS)));
@@ -92,7 +94,7 @@ export function ImportForm({ draft, update, onUploadImage, onNext }: DraftProps 
   const toggle = (src: string) => setPicked((all) => { const next = new Set(all); if (next.has(src)) next.delete(src); else if (next.size < MAX_PHOTOS) next.add(src); return next; });
 
   return <div className="form-card import-form">
-    <div className="form-section-head"><h2>URL・資料から取り込む</h2><p>物件ページのURLや、ポータル・販売図面の文章から条件を読み取り、下書きを作ります。読み取った内容は送信前に必ず確認してください。</p></div>
+    <div className="form-section-head"><h2>URL・資料から取り込む</h2><p>物件ページのURLや、ポータル・図面の文章から条件を読み取り、下書きを作ります。読み取った内容は送信前に必ず確認してください。</p></div>
 
     <label className="consent import-rights"><input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)}/>
       <span>取り込む物件情報と写真は、自分（自社）が作成・撮影したもの、または権利者から転載の許諾を得たものです。他人の掲載や写真は取り込みません。</span></label>
@@ -107,11 +109,11 @@ export function ImportForm({ draft, update, onUploadImage, onNext }: DraftProps 
         <input type="url" inputMode="url" value={url} placeholder="https://（自社サイトの物件ページ）" onChange={(e) => setUrl(e.target.value)} aria-label="物件ページのURL"/>
         <button className="button button-dark" disabled={busy}>{busy ? "読み込み中…" : "読み取る"}</button>
       </form>
-      <small className="muted">自社サイトなどの物件ページから、価格・所在地・面積などの表と写真を読み取ります。ポータルサイトのURLの場合は、文章の貼り付けをご案内します。</small>
+      <small className="muted">自社サイトなどの物件ページから、{PRICE_WORD}・所在地・面積などの表と写真を読み取ります。ポータルサイトのURLの場合は、文章の貼り付けをご案内します。</small>
     </div> : <div className="import-step">
       {portalHit && <div className="notice-box" role="status"><b>このページは自動では読み込めません</b><p>{PORTAL_NOTE}</p></div>}
-      {!portalHit && <small className="muted">ポータルの掲載ページや販売図面の、物件情報（価格・所在地・間取り・面積・築年月など）の部分をまとめてコピーして貼り付けてください。</small>}
-      <textarea rows={8} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label="物件情報の文章" placeholder={"例）\n価格　980万円\n所在地　茨城県笠間市平町1234-5\n間取り　4DK\n建物面積　86.5m²\n土地面積　320.12m²\n築年月　1985年3月"}/>
+      {!portalHit && <small className="muted">ポータルの掲載ページや図面の、物件情報（{PRICE_WORD}・所在地・間取り・面積・築年月など）の部分をまとめてコピーして貼り付けてください。</small>}
+      <textarea rows={8} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label="物件情報の文章" placeholder={(RENT_ONLY_MODE ? "例）\n賃料　3.5万円\n敷金　1か月\n契約の種類　定期借家\n契約期間　3年\n" : "例）\n価格　980万円\n") + "所在地　茨城県笠間市平町1234-5\n間取り　4DK\n建物面積　86.5m²\n土地面積　320.12m²\n築年月　1985年3月"}/>
       <div className="convo-actions"><button type="button" className="button button-dark" onClick={readPasted}>読み取る</button></div>
     </div>}
     <ErrorBox message={error}/>
