@@ -1,4 +1,4 @@
-// 購入希望者と掲載者のトーク（仕様書 v0.2 の 12・13 章）。連絡先は開示せず、やり取りはサイト内で行う。
+// 検討者と掲載者のトーク（仕様書 v0.2 の 12・13 章）。連絡先は開示せず、やり取りはサイト内で行う。
 //   - 会員のトーク：ログイン＋本人確認済みで最初のメッセージを送れる。返信も本人確認済みの会員だけ
 //   - 以前の方式（トークコード／編集コード）で始まったトークも、そのコードで引き続き開ける
 //   - 未読・既読、新着メール通知（未読のあいだは1通だけ・読んだら次の新着でまた送る）、メッセージの通報、ファイル添付
@@ -107,7 +107,7 @@ async function notifyCounterpart(talk, senderRole) {
     target.notifiedAt = { ...(target.notifiedAt || {}), [key]: new Date().toISOString() };
   });
   const property = currentStore().properties.find((entry) => entry.id === talk.propertyId);
-  const from = senderRole === "requester" ? `${talk.name || "購入希望者"}さん` : "掲載者";
+  const from = senderRole === "requester" ? `${talk.name || "検討者"}さん` : "掲載者";
   await sendMail({
     to: recipient.email,
     subject: "【おうち掲示板】新着メッセージがあります",
@@ -147,7 +147,7 @@ export const talkRoutes = [
     const first = cleanMessage(body.message);
     if (first.error) return sendJson(response, 400, { error: first.error });
     const now = new Date().toISOString();
-    const talk = { id: randomUUID(), propertyId, name: user.name || "購入希望者", requesterUserId: user.id, ownerUserId: property.ownerUserId || "", status: "open", createdAt: now, closedAt: "", lastRead: { requester: now } };
+    const talk = { id: randomUUID(), propertyId, name: user.name || "検討者", requesterUserId: user.id, ownerUserId: property.ownerUserId || "", status: "open", createdAt: now, closedAt: "", lastRead: { requester: now } };
     await changeStore((next) => {
       next.talks.unshift(talk);
       next.chatMessages.push({ id: randomUUID(), talkId: talk.id, sender: "requester", text: first.text, createdAt: now, attachments: [] });
@@ -156,7 +156,7 @@ export const talkRoutes = [
     return sendJson(response, 201, { talk: talkSummary(talk, currentStore().chatMessages, "requester") });
   } },
 
-  // 自分のトーク一覧（購入希望者として・掲載者として）
+  // 自分のトーク一覧（検討者として・掲載者として）
   { method: "GET", path: "/api/me/talks", handler: ({ request, response }) => {
     const user = requireUser(request, response);
     if (!user) return;
@@ -183,7 +183,7 @@ export const talkRoutes = [
     return sendJson(response, 200, { talks });
   } },
 
-  // 以前の方式の入室（掲載者は編集コード、購入希望者はトークコード）
+  // 以前の方式の入室（掲載者は編集コード、検討者はトークコード）
   { method: "POST", path: /^\/api\/talks\/([^/]+)\/session$/, handler: async ({ request, response, params }) => {
     const talkId = decodeURIComponent(params[1]);
     const body = await readJson(request);

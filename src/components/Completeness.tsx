@@ -24,7 +24,7 @@ export function CompletenessEditor({ property, onJump }: { property: Partial<Pro
   return <section className="cmp-card is-owner" aria-label="物件情報の充実度">
     <div className="cmp-head"><b>物件情報の充実度</b><strong>{result.percent}<small>%</small></strong></div>
     <Bar percent={result.percent}/>
-    <p className="cmp-note">入力情報が充実すると、購入希望者が物件を検討しやすくなります。（この%は掲載者だけに表示されます）</p>
+    <p className="cmp-note">入力情報が充実すると、検討者が物件を検討しやすくなります。（この%は掲載者だけに表示されます）</p>
     <div className="cmp-actions">
       <button type="button" className="cmp-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "閉じる" : `不足している項目（${missing.length}件）`}</button>
       {onJump && missing.length > 0 && <button type="button" className="button button-outline button-small" onClick={() => { setOpen(true); onJump(missing[0].field); }}>不足情報を入力する</button>}

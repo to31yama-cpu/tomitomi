@@ -98,7 +98,7 @@ function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: 
     </div>
 
     <div className="form-card" id="identity">
-      <div className="form-section-head"><h2>本人確認</h2><p>トークで最初のメッセージを送る・返信する・ファイルを送るには本人確認が必要です（購入希望者・掲載者の双方）。物件の閲覧・掲載には不要です。</p></div>
+      <div className="form-section-head"><h2>本人確認</h2><p>トークで最初のメッセージを送る・返信する・ファイルを送るには本人確認が必要です（検討者・掲載者の双方）。物件の閲覧・掲載には不要です。</p></div>
       <p>現在の状態：<b>{identityLabel}</b></p>
       {(user.identityStatus === "none" || user.identityStatus === "rejected") && <>
         <p className="tiny muted">本人確認書類の画像はここでは受け取りません。外部の本人確認サービス（eKYC）を導入するまでは、申請内容をもとに運営者が確認します。</p>
@@ -109,7 +109,7 @@ function AccountSettings({ go, auth, toast }: { go: (to: string) => void; auth: 
         <div className="wizard-nav"><button className="button button-dark" disabled={!user.emailVerified} onClick={() => void run(() => submitIdentity(identity.legalName, identity.documentType), "本人確認を申請しました。")}>本人確認を申請する</button>{!user.emailVerified && <small className="muted">先にメールアドレスの確認が必要です。</small>}</div>
       </>}
       {auth.devTools && user.identityStatus !== "verified" && <button className="text-link" onClick={() => void run(() => devVerifyIdentity(), "（開発用）本人確認を完了にしました。")}>（開発用）本人確認をすぐ完了にする</button>}
-      <p className="tiny muted">本人確認済みであっても、物件の所有者であることや売却権限があることを証明するものではありません。</p>
+      <p className="tiny muted">本人確認済みであっても、物件の所有者であることや貸す権限があることを証明するものではありません。</p>
     </div>
 
     {user.accountType === "company" && <div className="form-card">

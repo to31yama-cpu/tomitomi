@@ -190,7 +190,7 @@ export function ChatPanel({ talkId, role: legacyRole, code, initialSession, onId
   };
 
   if (!ready) return <section className={"chat-panel" + (variant === "full" ? " chat-panel--full" : "")}>{error ? <><div className="error-box" role="alert">{error}</div><button className="button button-outline" onClick={() => void open()}>再接続</button></> : <p className="chat-empty">トークを開いています…</p>}</section>;
-  return <ChatView role={meta.role} counterpart={meta.counterpartName || (meta.role === "owner" ? "購入希望者" : "掲載者")} counterpartBadges={meta.counterpartBadges} propertyTitle={meta.propertyTitle}
+  return <ChatView role={meta.role} counterpart={meta.counterpartName || (meta.role === "owner" ? "検討者" : "掲載者")} counterpartBadges={meta.counterpartBadges} propertyTitle={meta.propertyTitle}
     messages={messages} status={meta.status} sending={sending} error={error} onSend={send} counterpartReadAt={meta.counterpartReadAt}
     talkId={talkId} onUpload={legacy ? undefined : (file) => uploadTalkAttachment(talkId, file)} onReport={(message) => void report(message)}
     variant={variant} onBack={onBack} onOpenProperty={onOpenProperty}

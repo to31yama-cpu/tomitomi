@@ -23,7 +23,7 @@ export function MyPropertyEdit({ id, go, auth, onUploadImage, toast }: { id: str
   };
   return <div className="wrap page-wrap narrow">
     <Breadcrumbs go={go} items={[{ label: "マイページ", to: "/mypage" }, { label: "物件の編集" }]} />
-    <PageIntro kicker="EDIT" title={property.title} text={property.status === "public" ? "説明・写真・面積などの変更は、掲載を続けたまま反映され、あとで運営者が確認します。所在地・物件種別・譲渡のかたち・価格の大きな変更（3割を超える）は、もう一度審査を受けてから公開されます。" : "保存すると、運営者の確認（審査）を受けてから公開されます。"}><span className="status-line">現在の状態：<StatusBadge status={property.status}/></span></PageIntro>
+    <PageIntro kicker="EDIT" title={property.title} text={property.status === "public" ? "説明・写真・面積などの変更は、掲載を続けたまま反映され、あとで運営者が確認します。所在地・物件種別・契約の種類の変更、初期費用の値上げ、家賃の大きな変更（3割を超える）は、もう一度審査を受けてから公開されます。" : "保存すると、運営者の確認（審査）を受けてから公開されます。"}><span className="status-line">現在の状態：<StatusBadge status={property.status}/></span></PageIntro>
     {property.reviewNote && property.status === "revision" && <div className="review-note"><b>運営者からの修正のお願い</b><p>{property.reviewNote}</p></div>}
     {error && <div className="error-box" role="alert">{error}</div>}
     <ListingFieldsEdit initial={property} onSave={(data) => void save(data)} onUploadImage={onUploadImage} saving={saving}/>

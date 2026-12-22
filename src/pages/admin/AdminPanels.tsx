@@ -15,7 +15,7 @@ import { adminDeleteLink, adminLinkVisibility, adminVerify, decideUser, reviewPr
 
 const dateText = (iso?: string) => iso ? new Date(iso).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const errorText = (reason: unknown, fallback: string) => reason instanceof Error ? reason.message : fallback;
-const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", "expert-verified": "専門家の確認を登録", "ownership-verified": "所有権・売却権限を確認", "ownership-cleared": "所有権確認を取り消し", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
+const ACTION_LABELS: Record<string, string> = { submitted: "申請", edited: "掲載者が編集", "edited-live": "掲載中に編集（事後確認）", acknowledged: "変更を確認済み", "expert-verified": "専門家の確認を登録", "ownership-verified": "所有権・貸す（売る）権限を確認", "ownership-cleared": "所有権確認を取り消し", approved: "公開承認", revision: "修正依頼", rejected: "却下", hidden: "掲載停止", sold: "成約済み", restore: "掲載再開", renewed: "掲載更新", closed: "掲載終了", negotiating: "交渉中", "not-negotiating": "交渉中を解除", claimed: "アカウントに引き継ぎ" };
 
 /** 審査：自動チェックの結果を見て、公開承認・修正依頼・却下・掲載停止などを行う。 */
 export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: { token: string; properties: AdminProperty[]; onUpdated: (property: Property) => void; onDelete: (property: Property) => void; toast: (message: string) => void }) {
@@ -38,7 +38,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
         <option value="expired">掲載休止中（{counts("expired")}）</option><option value="sold">成約済み（{counts("sold")}）</option><option value="hidden">掲載停止（{counts("hidden")}）</option>
         <option value="rejected">掲載見送り（{counts("rejected")}）</option><option value="closed">掲載終了（{counts("closed")}）</option><option value="all">すべて（{properties.length}）</option>
       </select></div>
-    <p className="tiny muted">自動チェックは審査の補助です。所有権や売却権限を証明するものではありません。相続・代理・共有名義などは、必要に応じて追加資料（登記事項証明書・委任状・相続関係資料・共有者の同意資料）の提出を掲載者に依頼してください。</p>
+    <p className="tiny muted">自動チェックは審査の補助です。所有権や貸す（売る）権限を証明するものではありません。相続・代理・共有名義などは、必要に応じて追加資料（登記事項証明書・委任状・相続関係資料・共有者の同意資料）の提出を掲載者に依頼してください。</p>
     {rows.length === 0 ? <div className="empty-state compact-empty">該当する物件はありません。</div> : <div className="admin-list">{rows.map((property) => <article key={property.id} className="admin-row review-row"><Cover property={property}/><div className="admin-row-main"><span className="cmp-chip">充実度 {completenessOf(property as unknown as Record<string, unknown>).percent}%</span>
       <div className="admin-row-title"><b>{property.title}</b><StatusBadge status={property.status}/>{property.listingStage === "provisional" && <span className="status status-provisional">仮掲載・情報不足</span>}{property.liveEdit && <span className="status status-provisional">公開中に変更あり（事後確認）</span>}{property.importSource && <span className="status status-provisional" title={property.importSource}>取り込み：{/^https?:/.test(property.importSource) ? new URL(property.importSource).hostname : property.importSource}</span>}<AvailabilityBadge availability={property.availability}/>{property.negotiating && <span className="status">交渉中</span>}</div>
       <span>{placeOf(property)}{[property.detailTown, property.detailChome, property.detailBanchi, property.detailBuilding].some(Boolean) || property.detailAddress ? `（詳しい住所：${[property.detailTown, property.detailChome, property.detailBanchi, property.detailBuilding].filter(Boolean).join(" ") || property.detailAddress}）` : ""} · {CAT[property.category]} · {listPrice(property)}{property.ownerContribution > 0 ? ` · 引取り費用 ${money(property.ownerContribution)}` : ""}</span>
@@ -56,7 +56,7 @@ export function ReviewPanel({ token, properties, onUpdated, onDelete, toast }: {
           {["hidden", "expired", "sold"].includes(property.status) && <button onClick={() => void act(property, "restore")}>掲載再開</button>}
           {property.ownershipVerified
             ? <button onClick={() => void act(property, "ownership-clear")}>所有権確認を取り消す</button>
-            : <button title="登記事項証明書・委任状・相続関係資料・共有者の同意などを確認したとき" onClick={() => void act(property, "ownership")}>所有権・売却権限を確認済みにする</button>}
+            : <button title="登記事項証明書・委任状・相続関係資料・共有者の同意などを確認したとき" onClick={() => void act(property, "ownership")}>所有権・貸す（売る）権限を確認済みにする</button>}
           <button onClick={() => setOpenHistory((current) => current === property.id ? "" : property.id)}>審査履歴</button>
           <button onClick={() => onDelete(property)}>削除</button>
         </div>
@@ -101,7 +101,7 @@ export function MessageReport({ token, report }: { token: string; report: AdminR
   const [error, setError] = useState("");
   if (report.kind !== "message") return null;
   return <div className="reported-message">
-    {message ? <blockquote><small>{message.sender === "owner" ? "掲載者" : "購入希望者"}・{dateText(message.createdAt)}</small><p>{message.text || "（ファイルのみ）"}</p></blockquote>
+    {message ? <blockquote><small>{message.sender === "owner" ? "掲載者" : "検討者"}・{dateText(message.createdAt)}</small><p>{message.text || "（ファイルのみ）"}</p></blockquote>
       : <button className="text-link" onClick={() => viewReportedMessage(token, report.id).then(setMessage).catch((reason) => setError(errorText(reason, "表示できませんでした。")))}>通報されたメッセージを表示（記録が残ります）</button>}
     {error && <div className="error-box">{error}</div>}
   </div>;

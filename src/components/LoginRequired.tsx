@@ -19,7 +19,7 @@ export function LoginRequired({ auth, go, next, need = "login", purpose }: { aut
   </div>;
   return <div className="login-required">
     <b>{purpose}には本人確認が必要です。</b>
-    <p>トラブルを防ぐため、最初のメッセージを送る前に、購入希望者・掲載者の双方に本人確認をお願いしています。物件の閲覧・掲載には本人確認は不要です。</p>
+    <p>トラブルを防ぐため、最初のメッセージを送る前に、検討者・掲載者の双方に本人確認をお願いしています。物件の閲覧・掲載には本人確認は不要です。</p>
     <div className="button-row"><button className="button button-dark" onClick={() => go("/mypage?tab=account#identity")}>{auth.user.identityStatus === "pending" ? "本人確認の状況を見る" : "本人確認へ進む"}</button></div>
     {auth.user.identityStatus === "pending" && <small className="muted">本人確認を申請済みです。運営者の確認をお待ちください。</small>}
   </div>;

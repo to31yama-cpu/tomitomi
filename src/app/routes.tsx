@@ -13,7 +13,7 @@ import { ListingsPage } from "../pages/ListingsPage";
 import { DetailPage } from "../pages/DetailPage";
 import { SubmitPage } from "../pages/submit/SubmitPage";
 import { SubmitPreview } from "../pages/submit/SubmitPreview";
-import { inScope, SITE_TAGLINE } from "../domain/scope";
+import { inScope, RENT_ONLY_MODE, SITE_TAGLINE } from "../domain/scope";
 import { ContactPage } from "../pages/ContactPage";
 import { FavoritesPage } from "../pages/FavoritesPage";
 import { DiscoverPage } from "../pages/DiscoverPage";
@@ -31,9 +31,9 @@ export type RouteContext = { path: string; search: string; go: (to: string) => v
 
 /** タブに出すページ名（ホームは空＝サービス名と説明だけ）。 */
 const ROUTE_TITLES: Record<string, string> = {
-  "/discover": "家と出会う", "/listings": "家・土地を探す", "/favorites": "気になる", "/talks": "トーク", "/mypage": "マイページ",
+  "/discover": "家と出会う", "/listings": RENT_ONLY_MODE ? "貸家を探す" : "家・土地を探す", "/favorites": "気になる", "/talks": "トーク", "/mypage": "マイページ",
   "/submit": "物件を掲載する", "/login": "ログイン", "/signup": "会員登録", "/reset-password": "パスワードの再設定", "/verify-email": "メールアドレスの確認",
-  "/buyers": "家・土地を探している方へ", "/owners": "売りたい・譲りたい方へ", "/faq": "よくある質問", "/contact": "お問い合わせ", "/articles": "読みもの",
+  "/buyers": RENT_ONLY_MODE ? "家を借りたい方へ" : "家・土地を探している方へ", "/owners": RENT_ONLY_MODE ? "家を貸したい方へ" : "売りたい・譲りたい方へ", "/faq": "よくある質問", "/contact": "お問い合わせ", "/articles": "読みもの",
   "/terms": "利用規約", "/privacy": "個人情報の取扱い", "/disclaimer": "免責事項", "/admin": "運営者エリア",
 };
 export function routeTitleOf(path: string): string {
@@ -56,7 +56,7 @@ export function renderRoute({ path, search, go, toast, m, detail, auth }: RouteC
   if (path === "/listings") return <ListingsPage go={go} search={search} properties={listed} favorites={favorites} toggleFavorite={toggleFavorite} savedSearches={m.savedSearches} setSavedSearches={m.setSavedSearches} toast={toast}/>;
   // 掲載休止中・成約済みは詳細を見られない（仕様書 v0.2 の 8-3・8-6）
   if (path.startsWith("/properties/") && detail && !inScope(detail))
-    return <SimplePage go={go} title="この物件はいまは掲載していません" text={`現在は${SITE_TAGLINE}として、売買・譲渡の物件だけを掲載しています。`}/>;
+    return <SimplePage go={go} title="この物件はいまは掲載していません" text={`現在は${SITE_TAGLINE}として、${RENT_ONLY_MODE ? "空き家の一戸建てを貸す掲載" : "売買・譲渡の物件"}だけを掲載しています。`}/>;
   if (path.startsWith("/properties/") && detail && (detail.summaryOnly || detail.status !== "public"))
     return <SimplePage go={go} title={`${detail.title}（${STATUS_LABELS[detail.status] ?? "公開終了"}）`} text={detail.status === "sold" ? "この物件は成約済みのため、詳細はご覧いただけません。" : "この物件は掲載休止中のため、詳細はご覧いただけません。掲載者が更新すると再び公開されます。"}/>;
   if (path.startsWith("/properties/")) return detail
