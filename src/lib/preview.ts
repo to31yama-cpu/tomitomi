@@ -10,6 +10,11 @@
  */
 import type { ChatMessage, Member, MemberTalk, Property } from "../domain/types";
 import { SAMPLE_PROPERTIES } from "../domain/samples";
+import { RENT_ONLY_MODE } from "../domain/scope";
+
+/** 見学用のやり取りに出す架空の物件（自分の掲載・問い合わせ先） */
+const MINE = RENT_ONLY_MODE ? "sample-21" : "sample-19";
+const THEIRS = RENT_ONLY_MODE ? "sample-22" : "sample-1";
 
 /** ★ 見学モードを使うか。本公開の前に false にする ★ */
 export const OPEN_PREVIEW = true;
@@ -38,7 +43,7 @@ const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).t
 
 /** 見学用の「自分の物件」：架空の掲載者（水戸の古家オーナー）のサンプルを、いろいろな状態にして見せる */
 function myProperties(): Property[] {
-  const ids = ["sample-19", "sample-2", "sample-3", "sample-6", "sample-7", "sample-8"];
+  const ids = RENT_ONLY_MODE ? ["sample-21", "sample-23", "sample-26", "sample-27"] : ["sample-19", "sample-2", "sample-3", "sample-6", "sample-7", "sample-8"];
   const states: Partial<Property>[] = [
     { status: "public" }, { status: "public", negotiating: true }, { status: "pending" },
     { status: "public", availability: "paused" }, { status: "revision" }, { status: "sold" },
@@ -64,21 +69,22 @@ function talks(): DemoTalk[] {
     };
   };
   return [
-    mk("preview-talk-1", "sample-19", "owner", "つくばの検討者", 1, [
+    mk("preview-talk-1", MINE, "owner", "つくばの検討者", 1, [
       ["requester", "はじめまして。掲載を見て連絡しました。内見はできますか？（架空のやり取りです）", 180],
       ["owner", "お問い合わせありがとうございます。土日でしたらご案内できます。", 150],
       ["requester", "では今週の土曜の午前はいかがでしょうか。", 20],
     ]),
-    mk("preview-talk-2", "sample-1", "requester", "掲載者", 0, [
-      ["requester", "境界の確定状況について教えてください。（架空のやり取りです）", 2000],
-      ["owner", "境界標は一部ありますが、確定測量はしていません。", 1900],
+    mk("preview-talk-2", THEIRS, "requester", "掲載者", 0, [
+      ["requester", RENT_ONLY_MODE ? "5年のあと、再契約の相談はできますか？（架空のやり取りです）" : "境界の確定状況について教えてください。（架空のやり取りです）", 2000],
+      ["owner", RENT_ONLY_MODE ? "まだ決めていません。親族と話して、決まりしだいお返事します。" : "境界標は一部ありますが、確定測量はしていません。", 1900],
     ]),
   ];
 }
 
+const title = (id: string) => SAMPLE_PROPERTIES.find((p) => p.id === id)?.title ?? "物件";
 const NOTIFICATIONS = () => [
-  { id: "pn-1", kind: "talk", at: iso(20), title: "新しいメッセージ", text: "「情報がそろった庭付きの平屋」につくばの検討者さんからメッセージが届きました（架空）", link: "/mypage?tab=talks", unread: true },
-  { id: "pn-2", kind: "review", at: iso(600), title: "掲載の確認中", text: "「古家付き土地」の内容を運営者が確認しています（架空）", link: "/mypage", unread: true },
+  { id: "pn-1", kind: "talk", at: iso(20), title: "新しいメッセージ", text: `「${title(MINE)}」につくばの検討者さんからメッセージが届きました（架空）`, link: "/mypage?tab=talks", unread: true },
+  { id: "pn-2", kind: "review", at: iso(600), title: "掲載の確認中", text: `「${title(RENT_ONLY_MODE ? "sample-26" : "sample-3")}」の内容を運営者が確認しています（架空）`, link: "/mypage", unread: true },
   { id: "pn-3", kind: "expiry", at: iso(3000), title: "掲載期限が近づいています", text: "掲載期限の7日前です。更新すると期限がのびます（架空）", link: "/mypage", unread: false },
 ];
 

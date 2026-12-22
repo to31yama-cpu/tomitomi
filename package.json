@@ -9,7 +9,7 @@
     "start": "node --env-file-if-exists=.env server.mjs --production",
     "preview": "node --env-file-if-exists=.env server.mjs --production",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node tests/listing-parser.test.mjs && node tests/listing-writer.test.mjs && node tests/cost-estimate.test.mjs && node tests/csv-import.test.mjs",
+    "test": "node tests/listing-parser.test.mjs && node tests/listing-writer.test.mjs && node tests/cost-estimate.test.mjs && node tests/csv-import.test.mjs && node tests/lease.test.mjs",
     "design:palette": "node scripts/design/palette.mjs"
   },
   "dependencies": {

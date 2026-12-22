@@ -42,6 +42,15 @@ export const SAMPLE_PHOTO_SETS: Record<string, string[]> = {
   "sample-7": ["house-5", "living-3"],
   "sample-8": ["kominka-2", "living-4"],
   "sample-10": ["kominka-4", "living-2"],
+  // 貸家の掲載例（賃貸版。売買のサンプルとは同時に出ない）
+  "sample-12": ["house-5", "living-3"],
+  "sample-21": ["house-1", "living-2", "land-1"],
+  "sample-22": ["kominka-1", "living-3", "land-2"],
+  "sample-23": ["house-4", "living-1"],
+  "sample-24": ["house-3", "living-4"],
+  "sample-26": ["kominka-3"],
+  "sample-27": ["house-2", "living-1"],
+  "sample-28": ["kominka-2", "living-4", "land-3"],
 };
 
 /** イメージ画像のラベル（写真の撮影場所の欄に出す） */

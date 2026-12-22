@@ -1,4 +1,5 @@
 // サンプル物件の架空の掲載者。サーバー（API）がない環境でも、物件→掲載者プロフィールの流れを試せるようにする。
+import { RENT_ONLY_MODE } from "./scope";
 import type { OwnerLink, Property, PublicProfile } from "./types";
 
 type SamplePoster = OwnerLink & { badges: string[]; area: string; since: string; bio: string; companyName: string; properties: string[]; replyRate: number | null; links?: { id: string; platform: string; url: string; displayName: string }[] };
@@ -6,7 +7,7 @@ type SamplePoster = OwnerLink & { badges: string[]; area: string; since: string;
 const POSTERS: SamplePoster[] = [
   { id: "sample-a", name: "さとやまの家守り", business: false, badges: ["メール確認済み", "本人確認済み"], area: "茨城県", since: "2025-04", companyName: "", replyRate: 92,
     bio: "笠間・北茨城あたりで、親族から引き継いだ空き家を中心に掲載しています（架空のサンプルです）。\n古い家ばかりですが、畑や庭つきの物件が多いです。内見は土日なら案内できます。片付けが済んでいない家もあるので、気になる点はトークで遠慮なく聞いてください。",
-    properties: ["sample-1", "sample-4", "sample-5", "sample-9", "sample-10"] },
+    properties: ["sample-1", "sample-4", "sample-5", "sample-9", "sample-10", "sample-22", "sample-24", "sample-28"] },
   { id: "sample-b", name: "ひだまり住まい相談室", business: true, badges: ["メール確認済み", "宅建業者確認済み"], area: "東京都", since: "2025-09", companyName: "ひだまり住まい相談室（架空）", replyRate: 100,
     bio: "初期費用をおさえた賃貸を全国から集めて掲載しています（架空の事業者です）。敷金・礼金0や家具付きのお部屋が中心です。",
     properties: ["sample-11", "sample-13", "sample-15", "sample-18"],
@@ -15,11 +16,11 @@ const POSTERS: SamplePoster[] = [
       { id: "00000000-0000-4000-8000-000000000002", platform: "instagram", url: "https://www.instagram.com/example", displayName: "お部屋の写真（架空）" },
     ] },
   { id: "sample-c", name: "水戸の古家オーナー", business: false, badges: ["メール確認済み"], area: "茨城県", since: "2026-02", companyName: "", replyRate: null,
-    bio: "相続した家と土地を手放したくて登録しました（架空のサンプルです）。",
-    properties: ["sample-19", "sample-2", "sample-3", "sample-6", "sample-7", "sample-8"] },
+    bio: RENT_ONLY_MODE ? "親から引き継いだ空き家を貸しています（架空のサンプルです）。直しながら住んでくれる方を歓迎します。" : "相続した家と土地を手放したくて登録しました（架空のサンプルです）。",
+    properties: ["sample-19", "sample-2", "sample-3", "sample-6", "sample-7", "sample-8", "sample-21", "sample-23", "sample-26", "sample-27"] },
   { id: "sample-d", name: "空きスペース貸します", business: false, badges: ["メール確認済み", "本人確認済み"], area: "", since: "2026-06", companyName: "", replyRate: 75,
-    bio: "使っていない部屋・駐車場・倉庫を貸しています（架空のサンプルです）。",
-    properties: ["sample-12", "sample-14", "sample-16", "sample-17"] },
+    bio: RENT_ONLY_MODE ? "使っていない家を貸しています（架空のサンプルです）。" : "使っていない部屋・駐車場・倉庫を貸しています（架空のサンプルです）。",
+    properties: ["sample-12", "sample-14", "sample-16", "sample-17", "sample-25"] },
 ];
 
 const byProperty = new Map(POSTERS.flatMap((poster) => poster.properties.map((id) => [id, poster] as const)));

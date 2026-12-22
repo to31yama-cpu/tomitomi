@@ -2,6 +2,7 @@
 import { photo, photoLabel, SAMPLE_PHOTO_SETS } from "./sampleImages";
 import { normalizeSpecialNoteTags } from "./specialNotes";
 import type { Category, Property } from "./types";
+import { RENT_HOME_TYPES, RENT_ONLY_MODE } from "./scope";
 
 /** サンプルのいいね数（架空・物件ごとに固定）。 */
 const sampleLikes = (id: string) => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 14 + 2;
@@ -39,7 +40,7 @@ export const SAMPLE_PROPERTIES: Property[] = [
 
 /** 賃貸・シェアハウス・短期・駐車場など（架空）。 */
 function rentSample(id: string, title: string, prefecture: string, city: string, category: Category, rent: number, propType: string, floorPlan: string, area: string, createdAt: string,
-  terms: { managementFee?: number; deposit?: number; keyMoney?: number; otherInitialCost?: number; walkMinutes?: number; features?: string[]; availableFrom?: string; contractTerm?: string; rentUnit?: string; access?: string; description?: string; business?: boolean; images?: boolean }): Property {
+  terms: { managementFee?: number; deposit?: number; keyMoney?: number; otherInitialCost?: number; walkMinutes?: number; features?: string[]; availableFrom?: string; contractTerm?: string; rentUnit?: string; access?: string; description?: string; business?: boolean; images?: boolean; home?: Partial<Property> }): Property {
   const base = sample(id, title, city, category, rent, floorPlan, category === "space" ? area : "", createdAt, "", "", "空室", propType);
   return {
     ...base, prefecture, buildingArea: category === "space" ? "" : area, structure: category === "space" ? "" : base.structure, builtYear: category === "space" ? "" : base.builtYear,
@@ -48,13 +49,14 @@ function rentSample(id: string, title: string, prefecture: string, city: string,
     images: terms.images === false ? [1, 2].map((n) => `/samples/${id}-${n}.svg`) : base.images, rentUnit: terms.rentUnit ?? "月",
     managementFee: terms.managementFee ?? 0, deposit: terms.deposit ?? 0, keyMoney: terms.keyMoney ?? 0, otherInitialCost: terms.otherInitialCost ?? 0,
     walkMinutes: terms.walkMinutes, features: terms.features ?? [], availableFrom: terms.availableFrom ?? "即入居可", contractTerm: terms.contractTerm ?? "2年（更新料なし）",
-    description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "", rebuild: "", boundary: "", roofLeak: "",
+    description: terms.description ?? "架空のサンプル投稿です。実在の物件ではありません。", preferredUse: "", rebuild: "", boundary: "", roofLeak: "", ...(terms.home || {}),
   };
 }
 
 SAMPLE_PROPERTIES.push(
   rentSample("sample-11", "駅徒歩7分・敷金礼金0の1Kアパート", "東京都", "八王子市", "rent", 28000, "アパート", "1K", "18", "2026-12-12T09:00:00.000Z", { managementFee: 2000, otherInitialCost: 15000, walkMinutes: 7, features: ["no-guarantor", "immediate", "foreigner-ok"], description: "コンビニまで2分。初期費用は鍵交換と清掃費のみ（架空）。", business: true }),
-  rentSample("sample-12", "ペット相談可・DIY可の平屋貸家", "福岡県", "北九州市", "rent", 45000, "戸建て", "3DK", "62", "2026-12-11T09:00:00.000Z", { deposit: 45000, walkMinutes: 18, features: ["pet-ok", "diy-ok", "senior-ok"], description: "庭付きの古い平屋。壁紙や床は自由に変えて構いません（架空）。" }),
+  rentSample("sample-12", "ペット相談可・DIY可の貸家", "福岡県", "北九州市", "rent", 45000, "戸建て", "3DK", "62", "2026-12-11T09:00:00.000Z", { deposit: 45000, walkMinutes: 18, features: ["pet-ok", "diy-ok", "senior-ok"], contractTerm: "2年", description: "庭付きの古い家。壁紙や床は自由に変えて構いません（架空）。",
+    home: { leaseType: "ordinary", repairTerms: "屋根・外壁・設備は貸主、室内は相談", diyNote: "壁紙・床・棚は自由。工事の前に写真で相談", buildingState: "一部修繕が必要", roofLeak: "なし", plumbing: "使える", leftovers: "なし", utilities: "上下水道", parking: "敷地内に1台（架空）", landArea: "140" } }),
   rentSample("sample-13", "家具家電付きシェアハウスの個室", "京都府", "京都市左京区", "share", 30000, "シェアハウス", "個室", "9", "2026-12-10T09:00:00.000Z", { managementFee: 8000, otherInitialCost: 20000, walkMinutes: 9, features: ["furnished", "wifi", "foreigner-ok", "women-only"], contractTerm: "3か月から", description: "共益費に水道光熱費・ネット代込み（架空）。", business: true }),
   rentSample("sample-14", "家賃1.5万円・2DKのアパート", "北海道", "旭川市", "rent", 15000, "アパート", "2DK", "40", "2026-12-08T09:00:00.000Z", { managementFee: 3000, deposit: 15000, keyMoney: 15000, walkMinutes: 22, features: ["welfare-ok", "senior-ok"], description: "冬は灯油ストーブ。除雪は入居者で分担（架空）。" }),
   rentSample("sample-15", "マンスリー・家具付きワンルーム", "宮城県", "仙台市青葉区", "short-term", 60000, "マンスリー", "1R", "20", "2026-12-07T09:00:00.000Z", { otherInitialCost: 11000, walkMinutes: 5, features: ["furnished", "wifi", "no-guarantor"], contractTerm: "1か月から", description: "光熱費込み。出張や仮住まいに（架空）。", business: true }),
@@ -62,6 +64,38 @@ SAMPLE_PROPERTIES.push(
   rentSample("sample-17", "物置に使える小さな倉庫", "長野県", "松本市", "space", 10000, "倉庫", "", "20", "2026-12-04T09:00:00.000Z", { deposit: 10000, features: ["anytime-access"], contractTerm: "半年から", images: false, description: "電気なし。農機具や季節用品の保管に（架空）。" }),
   rentSample("sample-18", "初期費用ほぼゼロの2LDKマンション", "大阪府", "堺市堺区", "rent", 52000, "マンション", "2LDK", "48", "2026-12-03T09:00:00.000Z", { managementFee: 5000, walkMinutes: 12, features: ["free-rent", "pet-ok", "instrument-ok"], description: "フリーレント1か月。保証会社の加入が必要（架空）。", business: true }),
 );
+
+// 空き家の一戸建てを貸す掲載例（架空）。定期借家・普通借家、DIY可、田舎の家、情報の少ない掲載などの見え方を確かめるため。
+SAMPLE_PROPERTIES.push(
+  rentSample("sample-21", "畑付きの2階建て・DIY可（笠間市）", "茨城県", "笠間市", "rent", 30000, "戸建て", "4DK", "86", "2026-12-20T09:00:00.000Z", {
+    deposit: 30000, features: ["diy-ok", "pet-ok", "farming-ok"], contractTerm: "3年", access: "笠間駅から車で約10分（サンプル）",
+    description: "親から引き継いだ家を、直しながら住んでくれる方に貸したいと考えています（架空）。南向きで、裏に30坪ほどの畑があります。北側の部屋の床が少しやわらかいので、見学のときに確かめてください。",
+    home: { leaseType: "fixed", recontract: "再契約の相談ができる", repairTerms: "屋根・外壁・給湯器は貸主、室内と建具は借主", diyNote: "内装と床は自由。水回りの工事は事前に相談。退去時に元に戻さなくてよい", buildingState: "一部修繕が必要", roofLeak: "過去にあり（修繕済み）", plumbing: "使える", floorTilt: "一部あり", termite: "わからない", leftovers: "あり（処分予定）", electricity: "使える", gas: "プロパンガス", utilities: "公営水道・浄化槽", parking: "敷地内に3台（架空）", landArea: "420", floors: "2階建て", publicArea: "福原", repairHistory: "2019年に屋根の一部を修理", initialCostNote: "敷金のみ（架空）", condition: "北側の和室の床がやわらかい所があります。畳は表替えが必要です。" } }),
+  rentSample("sample-22", "里山の古民家を5年の定期借家で", "茨城県", "常陸太田市", "rent", 40000, "古民家", "6DK", "148", "2026-12-18T09:00:00.000Z", {
+    keyMoney: 40000, features: ["diy-ok", "farming-ok", "office-ok"], contractTerm: "5年", availableFrom: "2027年3月から", access: "常陸太田駅から車で約20分（サンプル）",
+    description: "太い梁と土間のある古い家です（架空）。住まいのほか、工房や小さなお店としての使い方も相談できます。5年後に親族が戻るかもしれないため、期間を決めて貸します。",
+    home: { leaseType: "fixed", recontract: "まだ決めていない", repairTerms: "内容ごとに相談", diyNote: "土間と和室は自由。柱と梁は残してください。退去時の扱いは工事ごとに書面で決めます", buildingState: "大規模な修繕が必要", roofLeak: "あり", plumbing: "一部修理が必要", leftovers: "あり（そのまま引き渡し）", utilities: "井戸・汲み取り式トイレ", parking: "敷地内に5台（架空）", landArea: "960", specialNoteTags: ["for-diy"] } }),
+  rentSample("sample-23", "すぐ住める2階建て・長く住める方へ", "栃木県", "那須烏山市", "rent", 48000, "戸建て", "4LDK", "104", "2026-12-16T09:00:00.000Z", {
+    deposit: 48000, keyMoney: 48000, features: ["pet-ok", "immediate"], contractTerm: "2年", walkMinutes: 14, description: "水回りを2022年に新しくした2階建てです（架空）。子育て世帯や、長く住んでくれる方を歓迎します。",
+    home: { leaseType: "ordinary", repairTerms: "貸主が直す（使い方による傷みは借主）", diyNote: "棚の取り付けなどは相談", buildingState: "すぐ住める", roofLeak: "なし", plumbing: "使える", termite: "なし", leftovers: "なし", utilities: "上下水道", gas: "都市ガス", parking: "敷地内に2台（架空）", landArea: "210", floors: "2階建て" } }),
+  rentSample("sample-24", "海まで歩ける小さな家", "茨城県", "北茨城市", "rent", 25000, "戸建て", "3DK", "58", "2026-12-14T09:00:00.000Z", {
+    features: ["diy-ok", "no-guarantor"], contractTerm: "2年", access: "磯原駅から車で約8分（サンプル）", description: "週末だけの利用や二拠点暮らしの相談もできます（架空）。海が近く、金属部分のさびがあります。",
+    home: { leaseType: "fixed", recontract: "再契約の相談ができる", repairTerms: "借主が直す", diyNote: "内装は自由。退去時に元に戻さなくてよい", buildingState: "一部修繕が必要", roofLeak: "わからない", plumbing: "使える", leftovers: "なし", utilities: "上下水道", parking: "敷地内に1台（架空）", landArea: "150", floors: "2階建て" } }),
+  rentSample("sample-25", "店舗付き住宅・1階で小さなお店を", "長野県", "上田市", "rent", 60000, "店舗付き住宅", "3DK", "120", "2026-12-12T09:00:00.000Z", {
+    deposit: 120000, otherInitialCost: 15000, features: ["office-ok", "diy-ok"], contractTerm: "3年", walkMinutes: 9, description: "1階が元の雑貨店、2階が住まいです（架空）。営業に必要な届け出や工事は、借りる方で確かめてください。",
+    home: { images: [], leaseType: "fixed", recontract: "再契約の相談ができる", repairTerms: "建物は貸主、店の設備は借主", diyNote: "1階の内装は自由。看板は相談", buildingState: "一部修繕が必要", roofLeak: "なし", plumbing: "使える", leftovers: "あり（処分予定）", utilities: "上下水道", parking: "なし", landArea: "130", floors: "2階建て", initialCostNote: "鍵交換（架空）" } }),
+  rentSample("sample-26", "庭の広い古民家（情報はこれから）", "茨城県", "石岡市", "rent", 35000, "古民家", "5DK", "", "2026-12-10T09:00:00.000Z", {
+    contractTerm: "", availableFrom: "", access: "", description: "まず募集を始めたところです。詳しい状態はこれから書き足します（架空）。",
+    home: { leaseType: "ordinary", builtYear: "", buildingArea: "", parking: "", utilities: "", repairs: "", rights: "", disclosure: "" } }),
+  rentSample("sample-27", "転勤の間だけ貸す家具付きの家", "群馬県", "みどり市", "rent", 75000, "戸建て", "3LDK", "98", "2026-12-08T09:00:00.000Z", {
+    deposit: 75000, features: ["furnished", "immediate"], contractTerm: "2029年3月末まで", walkMinutes: 16, description: "転勤から戻るまでの間だけお貸しします（架空）。家具・家電の一部はそのまま使えます。",
+    home: { leaseType: "fixed", recontract: "再契約の予定はない", repairTerms: "貸主が直す", diyNote: "DIYは不可", builtYear: "2012年", buildingState: "すぐ住める", roofLeak: "なし", plumbing: "使える", termite: "なし", leftovers: "あり（そのまま引き渡し）", utilities: "上下水道", parking: "敷地内に2台（架空）", landArea: "180", floors: "2階建て" } }),
+  rentSample("sample-28", "山あいの農家住宅・納屋付き", "茨城県", "桜川市", "rent", 20000, "古民家", "5K", "110", "2026-12-05T09:00:00.000Z", {
+    features: ["diy-ok", "farming-ok", "pet-ok"], contractTerm: "5年", access: "岩瀬駅から車で約15分（サンプル）", description: "納屋と小さな畑があります（架空）。冬は道が凍ることがあるので、車の備えが必要です。",
+    home: { leaseType: "fixed", recontract: "再契約の相談ができる", repairTerms: "屋根は貸主、そのほかは借主", diyNote: "納屋も含めて自由。大きな工事は事前に相談", buildingState: "大規模な修繕が必要", roofLeak: "過去にあり（修繕済み）", plumbing: "一部修理が必要", leftovers: "あり（そのまま引き渡し）", utilities: "井戸・浄化槽", parking: "敷地内に4台（架空）", landArea: "780", floors: "平屋", specialNoteTags: ["for-diy", "slope"] } }),
+);
+// 賃貸だけの版では、アパート・マンションの掲載例は出さない（一戸建ての空き家だけを見せる）
+if (RENT_ONLY_MODE) for (let i = SAMPLE_PROPERTIES.length - 1; i >= 0; i -= 1) if (SAMPLE_PROPERTIES[i].category === "rent" && !RENT_HOME_TYPES.includes(SAMPLE_PROPERTIES[i].propertyType)) SAMPLE_PROPERTIES.splice(i, 1);
 
 // サンプルの確認状況（架空）。いろいろな状態の見え方を確かめられるように。
 const SAMPLE_VERIFICATIONS: Record<string, Property["verifications"]> = {
