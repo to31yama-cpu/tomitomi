@@ -2,7 +2,7 @@
 const MapView = (() => {
   const $ = i => document.getElementById(i);
   const LOOK = { '見つけた': ['見', '#0f4396'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
-  let map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
+  let live, map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
   const cut = (a, b) => { const d = dist(a, b); return d > 300 || (b[2] - a[2] > 60000 && d > 100); };
@@ -21,7 +21,7 @@ const MapView = (() => {
     label();
     $('baseB').onclick = () => { base[kind].remove(); kind = kind === '地図' ? '写真' : '地図'; base[kind].addTo(map); mem('base', kind); label(); };
     map.attributionControl.setPrefix(false);
-    lines = L.layerGroup().addTo(map);
+    lines = L.layerGroup().addTo(map); live = L.layerGroup().addTo(map);
     map.on('moveend', () => { const c = map.getCenter(); mem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); });
     map.on('dragstart', () => { follow = false; $('meB').setAttribute('aria-pressed', false); });
     $('meB').onclick = () => { follow = true; $('meB').setAttribute('aria-pressed', true); if (pos) map.setView(pos, Math.max(map.getZoom(), 17)); locate(); };
@@ -79,7 +79,7 @@ const MapView = (() => {
     if (l && dist(l, p) < Math.max(6, acc / 3)) return state();
     rec.pts.push(p);
     if (++unsaved >= 5 || rec.pts.length < 3) flush();
-    drawRoads(); state();
+    drawLive(); state();
   }
   function flush() { if (rec && unsaved) { unsaved = 0; Store.put('tracks', rec.id, { ...rec, pts: [...rec.pts] }).catch(() => { unsaved = 1; hooks.toast('通った道を保存できませんでした。端末の空き容量を確かめてください'); }); } }
   function start() {
@@ -103,17 +103,22 @@ const MapView = (() => {
     if (rec) $('recT').textContent = msg || (!rec.pts.length ? '現在地を待っています…' : '') || `記録中 ${km(rec.pts).toFixed(2)}km`;
   }
   const same = t => new Date(t).toDateString() === new Date().toDateString();
+  function line(t, to) {
+    const td = same(t.start);
+    for (const s of segs(t.pts)) if (s.length > 1) {
+      const ll = s.map(p => [p[0], p[1]]);
+      L.polyline(ll, { color: '#fff', weight: 9, opacity: .8, interactive: false }).addTo(to);
+      L.polyline(ll, { color: td ? '#d4331a' : '#1a5fd0', weight: 5, opacity: td ? .95 : .65, interactive: false }).addTo(to);
+    }
+  }
+  // 記録中は今の道だけ引き直す（過去の道まで毎回引くと電池を使うため）
+  function drawLive() { live.clearLayers(); if (rec && $('roads').value !== 'none') line(rec, live); }
   function drawRoads() {
-    const m = $('roads').value; lines.clearLayers();
+    const m = $('roads').value; lines.clearLayers(); drawLive();
     if (m === 'none') return;
     for (const t of Object.values(tracks).sort((a, b) => a.start - b.start)) {
-      const td = same(t.start);
-      if (!td && (m === 'today' || (m === 'month' && Date.now() - t.start > 30 * 864e5))) continue;
-      for (const s of segs(t.pts)) if (s.length > 1) {
-        const ll = s.map(p => [p[0], p[1]]);
-        L.polyline(ll, { color: '#fff', weight: 9, opacity: .8, interactive: false }).addTo(lines);
-        L.polyline(ll, { color: td ? '#d4331a' : '#1a5fd0', weight: 5, opacity: td ? .95 : .65, interactive: false }).addTo(lines);
-      }
+      if (t === rec || (!same(t.start) && (m === 'today' || (m === 'month' && Date.now() - t.start > 30 * 864e5)))) continue;
+      line(t, lines);
     }
   }
   // 家のピン
