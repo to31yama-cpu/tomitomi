@@ -44,14 +44,15 @@ const MapView = (() => {
   function relocate() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; locate(); }
   function bad(e) {
     if (e.code === 1) {
+      $('geoNo').hidden = false;
       navigator.geolocation.clearWatch(watch); watch = null;
-      if (rec) stop();
-      hooks.toast('位置情報が許可されていません。スマホの設定で、このアプリやブラウザの位置情報を許可してください');
+      follow = false; $('meB').setAttribute('aria-pressed', false);
+      if (rec) stop(true);
     } else if (!pos) hooks.toast('現在地がまだ取れません。空の見える場所で少し待ってください');
   }
   function fix(g) {
     const { latitude: a, longitude: b, accuracy: c } = g.coords;
-    mem('geo', '1'); pos = [a, b];
+    mem('geo', '1'); $('geoNo').hidden = true; pos = [a, b];
     if (!me) {
       ring = L.circle(pos, { radius: c, weight: 1, color: '#1a73e8', fillOpacity: .12, interactive: false }).addTo(map);
       me = L.marker(pos, { icon: L.divIcon({ className: 'me', iconSize: [20, 20] }), interactive: false, zIndexOffset: 900 }).addTo(map);
@@ -63,6 +64,7 @@ const MapView = (() => {
   }
   // 通った道
   function add(p, acc) {
+    if (!rec.pts.length && acc <= 50) hooks.toast('記録を始めました。画面をつけたままにしてください');
     if (acc > 50) return state('位置の精度が低いため待っています');
     const l = rec.pts.at(-1);
     if (l && dist(l, p) < Math.max(6, acc / 3)) return state();
@@ -76,11 +78,11 @@ const MapView = (() => {
     rec = { id: 't' + Date.now().toString(36), start: Date.now(), pts: [] }; tracks[rec.id] = rec; unsaved = 0;
     follow = true; $('meB').setAttribute('aria-pressed', true); relocate(); keepOn(); state();
     if ($('roads').value === 'none') { $('roads').value = 'today'; mem('roads', 'today'); }
-    hooks.toast('記録を始めました。画面をつけたままにしてください');
+    state();
   }
-  function stop() {
+  function stop(quiet) {
     const r = rec; r.end = Date.now(); unsaved = 1; flush(); rec = null;
-    if (r.pts.length < 2) { delete tracks[r.id]; Store.del('tracks', r.id).catch(() => {}); hooks.toast('動いた記録がなかったため、保存しませんでした'); }
+    if (r.pts.length < 2) { delete tracks[r.id]; Store.del('tracks', r.id).catch(() => {}); if (!quiet) hooks.toast('動いた記録がなかったため、保存しませんでした'); }
     else hooks.toast(`${km(r.pts).toFixed(1)}kmの道を保存しました`);
     lock?.release().catch(() => {}); lock = null; drawRoads(); state(); hooks.changed();
   }
@@ -89,7 +91,7 @@ const MapView = (() => {
     $('recB').textContent = rec ? '記録を止める' : '道の記録を始める';
     $('recB').classList.toggle('on', !!rec);
     $('recT').hidden = !rec;
-    if (rec) $('recT').textContent = msg || `記録中 ${km(rec.pts).toFixed(2)}km`;
+    if (rec) $('recT').textContent = msg || (!rec.pts.length ? '現在地を待っています…' : '') || `記録中 ${km(rec.pts).toFixed(2)}km`;
   }
   const same = t => new Date(t).toDateString() === new Date().toDateString();
   function drawRoads() {
