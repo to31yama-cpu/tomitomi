@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { start, addHouse, rows, png } from './helpers.mjs';
+import { start, addHouse, rows, png, mockArea, HOME } from './helpers.mjs';
 const openHouse = async page => { await page.locator('[data-tab=list]').click(); await page.locator('.house').first().click(); };
 
 test('物件の情報を入れると残り、評価の目安が出る', async ({ page, context }) => {
@@ -67,4 +67,38 @@ test('近所の話を残し、直し、探せる', async ({ page, context }) => 
   await expect(page.locator('.house')).toHaveCount(1);
   await page.locator('#q').fill('いない言葉');
   await expect(page.locator('.house')).toHaveCount(0);
+});
+
+const at = (page, id, extra = {}) => page.evaluate(([i, h]) => Store.put('houses', i, h), [id, { addr: '調べる家', status: '見つけた', made: 1, visits: [], photos: [], checks: [], damage: {}, lat: HOME.latitude, lng: HOME.longitude, ...extra }]);
+test('道の幅・標高・災害の区域を自動で調べて残す', async ({ page, context }) => {
+  const errors = await start(page, context);
+  await mockArea(context, { slide: [165, 0, 33] });
+  await at(page, 'h-a');
+  await page.reload();
+  await openHouse(page);
+  const s = page.locator('#s-area');
+  await expect(s).toContainText('幅 3m未満');
+  await expect(s).toContainText('ピンから約5m');
+  await expect(s).toContainText('都道府県道');
+  await expect(s).toContainText('25.3m');
+  await expect(s).toContainText('0.5〜3mの想定');
+  await expect(s).toContainText('土石流（特別警戒区域）');
+  await expect.poll(async () => (await rows(page, 'houses'))['h-a'].area?.err).toEqual([]);
+  await context.unroute('https://disaportaldata.gsi.go.jp/**');
+  await page.reload();
+  await expect(s).toContainText('0.5〜3mの想定');
+  expect(errors).toEqual([]);
+});
+
+test('周辺データが取れないときは「色なし」と言わず、取れなかったと出す', async ({ page, context }) => {
+  await start(page, context);
+  await context.route('https://cyberjapandata2.gsi.go.jp/**', r => r.fulfill({ json: { elevation: 8 }, headers: { 'access-control-allow-origin': '*' } }));
+  await at(page, 'h-a');
+  await page.reload();
+  await openHouse(page);
+  const s = page.locator('#s-area');
+  await expect(s).toContainText('標高');
+  await expect(s).toContainText('洪水');
+  await expect(s).toContainText('取れませんでした');
+  await expect(s.locator('dl')).not.toContainText('色なし');
 });

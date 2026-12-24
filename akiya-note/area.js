@@ -6,7 +6,7 @@ const Area = (() => {
   const ROAD = ['国道', '都道府県道', '市区町村道など', '高速道路'];
   const GSI = 'https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap', HZ = 'https://disaportaldata.gsi.go.jp/raster';
   // 浸水の深さの色（国土交通省の標準の配色）
-  const DEEP = [[[255, 255, 179], '0.3m未満'], [[247, 245, 169], '0.5m未満'], [[248, 225, 166], '0.5〜1m'], [[255, 216, 192], '0.5〜3m'], [[255, 183, 183], '3〜5m'], [[255, 145, 145], '5〜10m'], [[242, 133, 201], '10〜20m'], [[220, 122, 220], '20m以上']];
+  const DEEP = [[[255, 255, 179], '0.3m未満'], [[247, 245, 169], '0.5m未満'], [[248, 225, 166], '0.5〜1m'], [[255, 216, 192], '0.5〜3m'] /* 津波など細かい凡例では1〜3m */, [[255, 183, 183], '3〜5m'], [[255, 145, 145], '5〜10m'], [[242, 133, 201], '10〜20m'], [[220, 122, 220], '20m以上']];
   const get = (u, ms = 12000) => fetch(u, { signal: AbortSignal.timeout(ms) });
   const pos = (lat, lng, z) => { const n = 2 ** z, r = lat * Math.PI / 180; return [(lng + 180) / 360 * n, (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n]; };
   function toLine(px, py, a, b) {

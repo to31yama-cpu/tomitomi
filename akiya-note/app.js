@@ -38,6 +38,7 @@ function render(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',!h&&b.dataset.tab===view));
   MapView.houses(H,isDue,card);
   h?detail(h):list();
+  if(h)survey(location.hash.slice(1));
 }
 function card(id){const h=H[id],d=document.createElement('div');
   d.innerHTML=`<b>${E(h.addr)}</b><br>${E(h.status)}${active(h)&&h.nextDate?`<br><span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</span>`:''}<div class="two"><button data-id="${E(id)}">詳しく</button><button class="main" data-vis="${E(id)}">訪問を記録</button></div>`;return d}
@@ -77,6 +78,35 @@ function infoSec(h){const r=infoRows(h.info),n=Calc.notes(h.info);
 const FROM=['向かい','右隣','左隣','裏の家','自治会','お店','通りがかりの人','その他'],SURE=['本人が見聞きした','人から聞いた話','はっきりしない'];
 const talks=h=>[...(h.talks||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 const talkSec=h=>sec('talks','近所の話',btn('talk','話を足す'),talks(h).map(t=>`<button class="talk" data-talk="${E(t.id)}"><b>${E(t.from)}${t.who?` ${E(t.who)}`:''}</b><span class="sub">${fmt(t.date)}・${E(t.sure)}</span><p>${E(t.memo)}</p>${t.key?'<span class="key">持ち主につながる話</span>':''}</button>`).join('')||'<p class="sub">いつから空いているか、持ち主はどこにいるかなど、聞いた話をそのまま残せます。</p>');
+// 周辺データ（h.area に足す）。ピンの場所が変わったら調べ直す
+const looking=new Set(),tried=new Set();
+const fresh=h=>h.area&&h.area.lat===h.lat&&h.area.lng===h.lng;
+async function survey(id,force){
+  const h=H[id];
+  if(!h||h.lat==null||looking.has(id)||(!force&&(tried.has(id)||(fresh(h)&&!h.area.err?.length))))return;
+  if(!navigator.onLine){if(force)toast('電波のある所で押してください');return}
+  looking.add(id);tried.add(id);if(now()===h)detail(h);
+  const a=await Area.look(h.lat,h.lng).catch(()=>null);
+  looking.delete(id);
+  const c=H[id];if(!c)return;
+  if(!a||c.lat!==a.lat||c.lng!==a.lng){if(now()===c)detail(c);return}
+  // 取れなかった項目は、同じ場所の前の結果を残す
+  if(fresh(c))for(const k of [...a.err])if(c.area[k]!==undefined){a[k]=c.area[k];a.err=a.err.filter(x=>x!==k)}
+  if(a.err.length===6&&!fresh(c)){if(now()===c)detail(c);if(force)toast('調べられませんでした。電波のある所でもう一度押してください');return}
+  await save(id,{area:a});
+}
+const wet=(x,t)=>!x?null:x.in?[t,x.t+'の想定','区域の中'] : x.near?[t,'すぐ近くに区域','約20m以内']:[t,'色なし',''];
+function areaRows(h){const a=h.area,o=[];if(!fresh(h))return o;
+  (a.roads||[]).forEach((r,i)=>o.push([i?'近くの道':'いちばん近い道','幅 '+r.width,`${r.kind}・ピンから約${r.d}m${!i&&r.w<2?'。幅4m未満なら建て替えの条件を役所で確認':''}`]));
+  if(a.roads&&!a.roads.length)o.push(['近い道','60m以内に見つかりません','']);
+  if(a.elev!=null)o.push(['標高',a.elev+'m','']);
+  o.push(wet(a.flood,'洪水（想定最大）'),a.slide&&(a.slide.in?['土砂災害',a.slide.t,'区域の中']:a.slide.near?['土砂災害','すぐ近くに区域','約20m以内']:['土砂災害','色なし','']),wet(a.tsunami,'津波'),wet(a.tide,'高潮'));
+  return o.filter(Boolean)}
+const NAME={roads:'道路',elev:'標高',flood:'洪水',slide:'土砂災害',tsunami:'津波',tide:'高潮'};
+function areaSec(h,id){const r=areaRows(h),busy=looking.has(id);
+  return sec('area','周辺データ',h.lat!=null?`<button data-go="survey"${busy?' disabled':''}>${busy?'調べています…':r.length?'調べ直す':'調べる'}</button>`:'',(h.lat==null?'<p class="sub">ピンを刺すと、道の幅や災害の区域を自動で調べます。</p>':r.length?dl(r)+`<p class="sub">${fmt(today(new Date(h.area.at)))}に取得。${h.area.err?.length?`${h.area.err.map(k=>NAME[k]).join('・')}は取れませんでした。`:''}道の幅は歩道を含むおおよその区分です。「色なし」は公表された区域の外という意味で、安全とは限りません。取引の前に役所で確かめてください。</p>`:busy?'<p class="sub">公的なデータを見に行っています。</p>':'<p class="sub">まだ調べていません。</p>')
+  +`<h3>路線価・地価を見る</h3><p class="sub">路線価は自動で取れる無料の公的データがないため、下の地図で見て「物件の情報」に入れてください。評価の目安は自動で計算します。</p><p class="chips links"><button data-go="copyaddr">住所をコピー</button><a href="https://www.chikamap.jp/chikamap/" target="_blank" rel="noopener">全国地価マップ</a><a href="https://www.rosenka.nta.go.jp/" target="_blank" rel="noopener">国税庁の路線価図</a><a href="https://www.reinfolib.mlit.go.jp/" target="_blank" rel="noopener">不動産情報ライブラリ</a>${h.lat!=null?`<a href="https://disaportal.gsi.go.jp/hazardmap/maps/index.html?ll=${+h.lat}%2C${+h.lng}&z=16&base=pale" target="_blank" rel="noopener">重ねるハザードマップ</a>`:''}</p>
+  <p class="sub credit">出典：<a href="https://github.com/gsi-cyberjapan/gsimaps-vector-experiment" target="_blank" rel="noopener">国土地理院ベクトルタイル提供実験</a>、国土地理院の標高データ、<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">ハザードマップポータルサイト</a>（加工して表示）</p>`)}
 function detail(h){
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=scrollY;
@@ -90,6 +120,7 @@ ${h.note?`<p class="pre" style="margin-top:8px">${E(h.note)}</p>`:''}
 +talkSec(h)
 +sec('photos','写真','<label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label>',`<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="写真を大きく見る"><img data-pid="${E(p)}" alt="現地の写真"></button>`).join('')||'<p class="sub none">外観、前の道、傷んだ所を撮っておくと後で比べられます</p>'}</div>`)
 +infoSec(h)
++areaSec(h,location.hash.slice(1))
 +sec('look','外観の調査','',`<p class="sub">道路から見える範囲で確認します。押すと記録されます。</p>
 <h3>空き家のサイン</h3>${chips(SIGNS,ck,'ck')}
 <h3>傷みぐあい</h3>${PARTS.map(p=>`<div class="dam"><span>${p}</span><div role="group" aria-label="${p}">${LEVEL.map(l=>`<button data-part="${p}" data-l="${l}" aria-pressed="${dm[p]===l}">${l}</button>`).join('')}</div></div>`).join('')}
@@ -146,7 +177,7 @@ $('dlg').addEventListener('submit',async e=>{
   if(!ok)return;
   navigator.storage?.persist?.().catch(()=>{});
   mem('draft','');$('dlg').close();toast(kind==='del'?'削除しました':'保存しました');
-  if(nw){spot=null;render();MapView.focus(H[nw],nw)}else if(kind==='del')location.hash=view;
+  if(nw){spot=null;survey(nw);render();MapView.focus(H[nw],nw)}else if(kind==='del')location.hash=view;
 });
 
 document.addEventListener('click',async e=>{
@@ -166,6 +197,8 @@ document.addEventListener('click',async e=>{
   else if(s.go==='delphoto'){const p=s.p;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}
     if(await save(id,{photos:h.photos.filter(x=>x!==p)})){dropPic(p);$('dlg').close()}}
   else if(!h)return;
+  else if(s.go==='survey')survey(id,true);
+  else if(s.go==='copyaddr')navigator.clipboard.writeText(h.addr).then(()=>toast('住所をコピーしました'),()=>toast('コピーできませんでした'));
   else if(s.go==='repin')pin(id);
   else if(s.go==='focus'){view='map';location.hash='map';setTimeout(()=>MapView.focus(h,id),60)}
   else if(s.form)open(s.form,id);
@@ -176,7 +209,7 @@ document.addEventListener('click',async e=>{
   else if(s.part){const d={...h.damage};d[s.part]===s.l?delete d[s.part]:d[s.part]=s.l;save(id,{damage:d})}
   else if(s.photo){$('dlg').innerHTML=`<form><h2 id="dlgT">写真</h2><img data-pid="${E(s.photo)}" alt="現地の写真"><div class="acts"><button type="button" class="del" data-go="delphoto" data-p="${E(s.photo)}">削除</button><button type="button" class="main" data-go="close">閉じる</button></div></form>`;$('dlg').showModal();pics()}
   else if(s.go==='copy'){
-    const t=[h.addr,h.lat!=null&&map(h),'状況：'+h.status,h.nextDate&&`次の予定：${fmt(h.nextDate)} ${h.nextWhat||'訪問'}`,h.note&&'メモ：'+h.note,infoRows(h.info).length&&'物件：'+[...infoRows(h.info),...Calc.notes(h.info)].map(([k,v])=>k+' '+v).join('、'),(h.checks||[]).length&&'外観・場所：'+h.checks.join('、'),Object.keys(h.damage||{}).length&&'傷み：'+PARTS.filter(p=>h.damage[p]).map(p=>p+' '+h.damage[p]).join('、'),(h.owner||h.phone||h.ownerNote)&&'持ち主：'+[h.owner,h.phone,h.ownerNote].filter(Boolean).join(' / '),...sorted(h).map(v=>`${fmt(v.date)} ${v.result} ${v.memo}`),...talks(h).map(t=>`近所の話 ${fmt(t.date)} ${t.from}（${t.sure}） ${t.memo}`)].filter(Boolean).join('\n');
+    const t=[h.addr,h.lat!=null&&map(h),'状況：'+h.status,h.nextDate&&`次の予定：${fmt(h.nextDate)} ${h.nextWhat||'訪問'}`,h.note&&'メモ：'+h.note,infoRows(h.info).length&&'物件：'+[...infoRows(h.info),...Calc.notes(h.info)].map(([k,v])=>k+' '+v).join('、'),areaRows(h).length&&'周辺：'+areaRows(h).map(([k,v])=>k+' '+v).join('、'),(h.checks||[]).length&&'外観・場所：'+h.checks.join('、'),Object.keys(h.damage||{}).length&&'傷み：'+PARTS.filter(p=>h.damage[p]).map(p=>p+' '+h.damage[p]).join('、'),(h.owner||h.phone||h.ownerNote)&&'持ち主：'+[h.owner,h.phone,h.ownerNote].filter(Boolean).join(' / '),...sorted(h).map(v=>`${fmt(v.date)} ${v.result} ${v.memo}`),...talks(h).map(t=>`近所の話 ${fmt(t.date)} ${t.from}（${t.sure}） ${t.memo}`)].filter(Boolean).join('\n');
     navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('この表示ではコピーできません'))}
 });
 async function shrink(f){
@@ -197,7 +230,7 @@ addEventListener('hashchange',()=>{render();MapView.show(!$('mapv').hidden);scro
 
 function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id])},60)}
 async function placed(id,lat,lng){
-  if(id){if(await save(id,{lat,lng}))toast('ピンの位置を保存しました');return}
+  if(id){if(await save(id,{lat,lng})){toast('ピンの位置を保存しました');tried.delete(id);survey(id)}return}
   spot={lat,lng};open('house');
   const t=await MapView.town(lat,lng),f=$('f-addr');
   if(t&&f&&!f.value&&cur?.kind==='house'&&!cur.id)f.value=t;
