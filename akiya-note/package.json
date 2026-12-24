@@ -1,0 +1,12 @@
+{
+  "name": "akiya-note",
+  "private": true,
+  "scripts": {
+    "start": "node tests/server.mjs",
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
