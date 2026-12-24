@@ -1,0 +1,137 @@
+// 地図、現在地、通った道
+const MapView = (() => {
+  const $ = i => document.getElementById(i);
+  const LOOK = { '見つけた': ['見', '#12489b'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
+  let map, pins = {}, me, ring, pos = null, watch = null, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
+  const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+  const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
+  const cut = (a, b) => { const d = dist(a, b); return d > 300 || (b[2] - a[2] > 60000 && d > 100); };
+  function segs(p) { const s = []; p.forEach((x, i) => i && !cut(p[i - 1], x) ? s.at(-1).push(x) : s.push([x])); return s; }
+  const km = p => segs(p).reduce((n, s) => n + s.reduce((m, x, i) => i ? m + dist(s[i - 1], x) : 0, 0), 0) / 1000;
+
+  function init(h) {
+    hooks = h;
+    let v; try { v = JSON.parse(mem('view')); } catch {}
+    map = L.map('map', { zoomControl: false, maxZoom: 19 }).setView(v ? [v[0], v[1]] : [36.2, 138.2], v ? v[2] : 5);
+    const by = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>';
+    const T = (n, x) => L.tileLayer(`https://cyberjapandata.gsi.go.jp/xyz/${n}/{z}/{x}/{y}.${x}`, { maxNativeZoom: 18, maxZoom: 19, minZoom: 5, attribution: by, crossOrigin: true });
+    const base = { '地図': T('std', 'png'), '写真': T('seamlessphoto', 'jpg') };
+    let kind = mem('base') === '写真' ? '写真' : '地図'; base[kind].addTo(map);
+    const label = () => $('baseB').textContent = kind === '地図' ? '写真' : '地図';
+    label();
+    $('baseB').onclick = () => { base[kind].remove(); kind = kind === '地図' ? '写真' : '地図'; base[kind].addTo(map); mem('base', kind); label(); };
+    map.attributionControl.setPrefix(false);
+    lines = L.layerGroup().addTo(map);
+    map.on('moveend', () => { const c = map.getCenter(); mem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); });
+    map.on('dragstart', () => { follow = false; $('meB').setAttribute('aria-pressed', false); });
+    $('meB').onclick = () => { follow = true; $('meB').setAttribute('aria-pressed', true); if (pos) map.setView(pos, Math.max(map.getZoom(), 17)); locate(); };
+    $('recB').onclick = () => rec ? stop() : start();
+    $('roads').value = mem('roads') || 'today';
+    $('roads').onchange = () => { mem('roads', $('roads').value); drawRoads(); };
+    $('placeOk').onclick = () => { const c = map.getCenter(), id = placing.id; endPlace(); hooks.placed(id, +c.lat.toFixed(6), +c.lng.toFixed(6)); };
+    $('placeNo').onclick = endPlace;
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (rec) { keepOn(); relocate(); } });
+    addEventListener('pagehide', flush);
+    if (mem('geo')) { follow = !v; locate(); }
+    state();
+  }
+  // 現在地
+  function locate() {
+    if (watch !== null) return;
+    if (!navigator.geolocation) return hooks.toast('この端末では現在地を使えません');
+    watch = navigator.geolocation.watchPosition(fix, bad, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+  }
+  function relocate() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; locate(); }
+  function bad(e) {
+    if (e.code === 1) {
+      navigator.geolocation.clearWatch(watch); watch = null;
+      if (rec) stop();
+      hooks.toast('位置情報が許可されていません。スマホの設定で、このアプリやブラウザの位置情報を許可してください');
+    } else if (!pos) hooks.toast('現在地がまだ取れません。空の見える場所で少し待ってください');
+  }
+  function fix(g) {
+    const { latitude: a, longitude: b, accuracy: c } = g.coords;
+    mem('geo', '1'); pos = [a, b];
+    if (!me) {
+      ring = L.circle(pos, { radius: c, weight: 1, color: '#1a73e8', fillOpacity: .12, interactive: false }).addTo(map);
+      me = L.marker(pos, { icon: L.divIcon({ className: 'me', iconSize: [20, 20] }), interactive: false, zIndexOffset: 900 }).addTo(map);
+    }
+    me.setLatLng(pos); ring.setLatLng(pos).setRadius(c);
+    if (follow && !placing) firstFix ? map.setView(pos, Math.max(map.getZoom(), 17)) : map.panTo(pos);
+    if (follow) firstFix = false;
+    if (rec) add([+a.toFixed(6), +b.toFixed(6), Date.now()], c);
+  }
+  // 通った道
+  function add(p, acc) {
+    if (acc > 50) return state('位置の精度が低いため待っています');
+    const l = rec.pts.at(-1);
+    if (l && dist(l, p) < Math.max(6, acc / 3)) return state();
+    rec.pts.push(p);
+    if (++unsaved >= 5 || rec.pts.length < 3) flush();
+    drawRoads(); state();
+  }
+  function flush() { if (rec && unsaved) { unsaved = 0; Store.put('tracks', rec.id, { ...rec, pts: [...rec.pts] }).catch(() => { unsaved = 1; hooks.toast('通った道を保存できませんでした。端末の空き容量を確かめてください'); }); } }
+  function start() {
+    if (!navigator.geolocation) return hooks.toast('この端末では現在地を使えません');
+    rec = { id: 't' + Date.now().toString(36), start: Date.now(), pts: [] }; tracks[rec.id] = rec; unsaved = 0;
+    follow = true; $('meB').setAttribute('aria-pressed', true); relocate(); keepOn(); state();
+    if ($('roads').value === 'none') { $('roads').value = 'today'; mem('roads', 'today'); }
+    hooks.toast('記録を始めました。画面をつけたままにしてください');
+  }
+  function stop() {
+    const r = rec; r.end = Date.now(); unsaved = 1; flush(); rec = null;
+    if (r.pts.length < 2) { delete tracks[r.id]; Store.del('tracks', r.id).catch(() => {}); hooks.toast('動いた記録がなかったため、保存しませんでした'); }
+    else hooks.toast(`${km(r.pts).toFixed(1)}kmの道を保存しました`);
+    lock?.release().catch(() => {}); lock = null; drawRoads(); state(); hooks.changed();
+  }
+  async function keepOn() { try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; } }
+  function state(msg) {
+    $('recB').textContent = rec ? '記録を止める' : '道の記録を始める';
+    $('recB').classList.toggle('on', !!rec);
+    $('recT').hidden = !rec;
+    if (rec) $('recT').textContent = msg || `記録中 ${km(rec.pts).toFixed(2)}km`;
+  }
+  const same = t => new Date(t).toDateString() === new Date().toDateString();
+  function drawRoads() {
+    const m = $('roads').value; lines.clearLayers();
+    if (m === 'none') return;
+    for (const t of Object.values(tracks).sort((a, b) => a.start - b.start)) {
+      const td = same(t.start);
+      if (!td && (m === 'today' || (m === 'month' && Date.now() - t.start > 30 * 864e5))) continue;
+      for (const s of segs(t.pts)) if (s.length > 1) {
+        const ll = s.map(p => [p[0], p[1]]);
+        L.polyline(ll, { color: '#fff', weight: 9, opacity: .8, interactive: false }).addTo(lines);
+        L.polyline(ll, { color: td ? '#e0401f' : '#1a5fd0', weight: 5, opacity: td ? .95 : .65, interactive: false }).addTo(lines);
+      }
+    }
+  }
+  // 家のピン
+  function houses(H, due, card) {
+    for (const id in pins) if (!H[id] || H[id].lat == null) { pins[id].remove(); delete pins[id]; }
+    for (const id in H) {
+      const h = H[id]; if (h.lat == null) continue;
+      const [g, c] = LOOK[h.status] || LOOK['見つけた'];
+      const icon = L.divIcon({ className: 'pin' + (due(h) ? ' duep' : ''), html: `<i style="background:${c}"><b>${g}</b></i>`, iconSize: [36, 44], iconAnchor: [18, 41], popupAnchor: [0, -40] });
+      if (!pins[id]) pins[id] = L.marker([h.lat, h.lng], { icon, title: h.addr }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270 }).addTo(map);
+      else pins[id].setLatLng([h.lat, h.lng]).setIcon(icon);
+    }
+  }
+  function place(id, h) {
+    placing = { id }; follow = false; $('meB').setAttribute('aria-pressed', false); map.closePopup();
+    $('placing').hidden = $('placeActs').hidden = false; $('mapActs').hidden = true; map.invalidateSize({ pan: false });
+    if (h?.lat != null) map.setView([h.lat, h.lng], 18); else if (pos) map.setView(pos, 18);
+  }
+  function endPlace() { placing = null; $('placing').hidden = $('placeActs').hidden = true; $('mapActs').hidden = false; map.invalidateSize({ pan: false }); }
+  return {
+    init, houses, place, km,
+    show: () => map.invalidateSize(),
+    focus(h, id) { follow = false; $('meB').setAttribute('aria-pressed', false); map.setView([h.lat, h.lng], 18); pins[id]?.openPopup(); },
+    setTracks(t) { tracks = rec ? { ...t, [rec.id]: rec } : t; drawRoads(); },
+    tracks: () => Object.values(tracks).filter(t => t !== rec).sort((a, b) => b.start - a.start),
+    async drop(id) { await Store.del('tracks', id); delete tracks[id]; drawRoads(); },
+    // ピンの位置から町名を調べる（国土地理院）
+    async town(a, b) {
+      try { const r = await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${a}&lon=${b}`, { signal: AbortSignal.timeout(5000) }); const n = (await r.json()).results?.lv01Nm; return n && n !== '－' ? n : ''; } catch { return ''; }
+    }
+  };
+})();
