@@ -267,6 +267,7 @@ async function shrink(f){
     return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),'image/jpeg',.8))}finally{URL.revokeObjectURL(u)}
 }
 document.addEventListener('change',async e=>{
+  if(e.target.id==='gpx'){const fs=[...e.target.files];e.target.value='';return fs.length&&addGpx(fs)}
   if(e.target.id==='restore'){const f=e.target.files[0];e.target.value='';return f&&restore(f)}
   const fs=[...(e.target.files||[])];if(!fs.length)return;
   if(e.target.id==='photo'){const id=location.hash.slice(1);e.target.value='';addPhotos(id,fs)}
@@ -320,6 +321,34 @@ async function restore(f){
     for(const [k,h] of Object.entries(d.houses||{}))if(/^h-[\w-]+$/.test(k)&&typeof h?.addr==='string'&&!H[k]){for(const a of ['visits','photos','checks'])if(!Array.isArray(h[a]))h[a]=[];await Store.put('houses',k,h);n++}
     await load();toast(`${n}軒を戻しました。すでにある家はそのままです`);
   }catch{toast('このファイルは読み込めませんでした')}
+}
+// ほかの記録アプリのGPXを、通った道に足す。同じ道は2回入れない
+function readGpx(text,when){
+  const d=new DOMParser().parseFromString(text,'application/xml');if(d.getElementsByTagName('parsererror').length)throw 0;
+  const all=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+  return all(d,'trk').map(k=>{
+    const pts=[];let last=0;
+    for(const p of all(k,'trkpt')){
+      const a=parseFloat(p.getAttribute('lat')),b=parseFloat(p.getAttribute('lon'));
+      if(!(Math.abs(a)<=90&&Math.abs(b)<=180))continue;
+      const t=Date.parse(all(p,'time')[0]?.textContent||'')||(last?last+1000:when);
+      const l=pts.at(-1);last=t;
+      if(l&&far(l,[a,b])<5)continue;
+      pts.push([+a.toFixed(6),+b.toFixed(6),t]);
+    }
+    return {pts,end:last};
+  }).filter(t=>t.pts.length>1).map(({pts,end})=>{const s=pts[0][2];return {id:'tg'+Math.abs(s).toString(36)+'x'+pts.length.toString(36)+'x'+Math.round(Math.abs(pts[0][0]*1e6)+Math.abs(pts.at(-1)[1]*1e6)).toString(36),start:s,end:Math.max(end,s),pts}});
+}
+async function addGpx(fs){
+  let n=0,same=0,bad=0,sum=0;const have=new Set(await Store.keys('tracks'));
+  for(const f of fs){
+    let ts;try{ts=readGpx(await f.text(),f.lastModified||Date.now());if(!ts.length)throw 0}catch{bad++;continue}
+    for(const t of ts){if(have.has(t.id)){same++;continue}
+      try{await Store.put('tracks',t.id,t)}catch{bad++;continue}
+      have.add(t.id);n++;sum+=MapView.km(t.pts)}
+  }
+  if(n)await load();
+  toast([n&&`${n}本、${sum.toFixed(1)}kmの道を足しました`,same&&`${same}本はもう入っています`,bad&&`${bad}件は読めませんでした。GPXファイルか確かめてください`].filter(Boolean).join('。'));
 }
 async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
 MapView.init({toast,placed,unplaced:()=>{shots=[]},changed:trackList});
