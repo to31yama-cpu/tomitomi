@@ -18,6 +18,7 @@ const Store = (() => {
     get: (n, id) => run(n, 'readonly', s => s.get(id)),
     put: (n, id, v) => run(n, 'readwrite', s => s.put(v, id)),
     del: (n, id) => run(n, 'readwrite', s => s.delete(id)),
+    keys: n => run(n, 'readonly', s => s.getAllKeys()),
     async all(n) {
       const db = await ready;
       return new Promise((ok, ng) => {

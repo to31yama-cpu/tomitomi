@@ -186,10 +186,10 @@ async function backup(b){
 async function restore(f){
   try{
     const d=JSON.parse(await f.text());if(d.app!=='akiya-note')throw 0;
-    let n=0;
-    for(const [k,u] of Object.entries(d.photos||{})){const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}))}
-    for(const [k,t] of Object.entries(d.tracks||{}))if(Array.isArray(t.pts))await Store.put('tracks',k,t);
-    for(const [k,h] of Object.entries(d.houses||{}))if(/^h-[\w-]+$/.test(k)&&typeof h.addr==='string'&&!H[k]){await Store.put('houses',k,h);n++}
+    let n=0;const has={p:await Store.keys('photos'),t:await Store.keys('tracks')};
+    for(const [k,u] of Object.entries(d.photos||{})){if(has.p.includes(k)||!/^p\w+$/.test(k)||!/^data:image\//.test(u))continue;const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}))}
+    for(const [k,t] of Object.entries(d.tracks||{}))if(!has.t.includes(k)&&/^t\w+$/.test(k)&&Array.isArray(t?.pts))await Store.put('tracks',k,t);
+    for(const [k,h] of Object.entries(d.houses||{}))if(/^h-[\w-]+$/.test(k)&&typeof h?.addr==='string'&&!H[k]){for(const a of ['visits','photos','checks'])if(!Array.isArray(h[a]))h[a]=[];await Store.put('houses',k,h);n++}
     await load();toast(`${n}軒を戻しました。すでにある家はそのままです`);
   }catch{toast('このファイルは読み込めませんでした')}
 }
