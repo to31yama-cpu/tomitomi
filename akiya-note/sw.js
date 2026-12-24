@@ -1,6 +1,6 @@
 // アプリ本体と、一度見た地図を端末に残す
 const APP = 'app-v1', TILES = 'tiles-v1', MAX = 1500;
-const FILES = ['./', 'index.html', 'store.js', 'map.js', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'store.js', 'map.js', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(x => /^(app|tiles)-/.test(x) && x !== APP && x !== TILES).map(x => caches.delete(x)))).then(() => self.clients.claim())));
