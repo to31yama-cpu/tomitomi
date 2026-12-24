@@ -28,6 +28,7 @@ test('写真を付けて、開き直しても残る', async ({ page, context }) 
 test('道の記録を始めて止めると、一覧に距離が出て線が残る', async ({ page, context }) => {
   await start(page, context);
   await page.locator('#recB').click();
+  await expect(page.locator('#recT')).toContainText('0.00km');
   await walk(page, context, 10);
   await expect(page.locator('#recT')).toContainText('0.20km');
   await page.locator('#recB').click();

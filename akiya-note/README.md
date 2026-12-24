@@ -22,3 +22,13 @@
 ## 出典
 
 地図・写真・町名：国土地理院（地理院タイル） / 地図の表示：Leaflet（leaflet-LICENSE.txt）
+
+## テスト
+
+    npm install
+    npx playwright install   # 初回だけ
+    npm test                 # Chromium と WebKit
+    npm run test:chromium    # Chromium だけ
+
+入っている Chrome で動かすなら `PW_CHROME=/usr/bin/google-chrome npm run test:chromium`。
+外のサービスにはつながず、すべて見本の応答に差し替えます。
