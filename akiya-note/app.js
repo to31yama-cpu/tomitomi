@@ -15,7 +15,7 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const at=h=>h.lat!=null?h.lat+','+h.lng:h.addr;
 const map=h=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(at(h));
 
-let H={},P={},spot=null,view='map',assets=true,chain=Promise.resolve(),filter='すべて',cur=null,loaded=false,tt;
+let H={},P={},spot=null,view='map',chain=Promise.resolve(),filter='すべて',cur=null,loaded=false,tt;
 const now=()=>H[location.hash.slice(1)];
 const active=h=>h.status!=='見送り';
 const isDue=h=>active(h)&&h.nextDate&&h.nextDate<=today();
@@ -71,8 +71,8 @@ ${h.note?`<p class="pre" style="margin-top:8px">${E(h.note)}</p>`:''}
 ${!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>'}</section>
 <section><div class="head"><h2>訪問の記録</h2><span class="sub">${(h.visits||[]).length}回</span></div>
 ${sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>'}</section>
-<section><div class="head"><h2>写真</h2>${assets?'<label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label>':''}</div>
-<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="写真を大きく見る"><img data-pid="${E(p)}" alt="現地の写真"></button>`).join('')||`<p class="sub none">${assets?'外観、前の道、傷んだ所を撮っておくと後で比べられます':'この表示では写真を追加できません'}</p>`}</div></section>
+<section><div class="head"><h2>写真</h2><label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label></div>
+<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="写真を大きく見る"><img data-pid="${E(p)}" alt="現地の写真"></button>`).join('')||`<p class="sub none">外観、前の道、傷んだ所を撮っておくと後で比べられます</p>`}</div></section>
 <section><h2>外観の調査</h2><p class="sub">道路から見える範囲で確認します。押すと記録されます。</p>
 <h3>空き家のサイン</h3>${chips(SIGNS,ck,'ck')}
 <h3>傷みぐあい</h3>${PARTS.map(p=>`<div class="dam"><span>${p}</span><div role="group" aria-label="${p}">${LEVEL.map(l=>`<button data-part="${p}" data-l="${l}" aria-pressed="${dm[p]===l}">${l}</button>`).join('')}</div></div>`).join('')}
@@ -124,6 +124,7 @@ $('dlg').addEventListener('submit',async e=>{
   else ok=await save(id,d);
   if($('ok'))$('ok').disabled=false;
   if(!ok)return;
+  navigator.storage?.persist?.().catch(()=>{});
   $('dlg').close();toast(kind==='del'?'削除しました':'保存しました');
   if(nw){spot=null;render();MapView.focus(H[nw],nw)}else if(kind==='del')location.hash=view;
 });
@@ -165,7 +166,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='restore'){const f=e.target.files[0];e.target.value='';return f&&restore(f)}
   if(e.target.id!=='photo')return;const id=location.hash.slice(1),fs=[...e.target.files];let n=0;
   for(const f of fs){toast(`写真を保存中 ${n+1}/${fs.length}`);
-    try{const p=nid('p');await Store.put('photos',p,await shrink(f));if(!H[id]||!await save(id,{photos:[...(H[id].photos||[]),p]}))throw 0;n++}catch{break}}
+    try{const p=nid('p');await Store.put('photos',p,await shrink(f));if(!H[id]||!await save(id,{photos:[...(H[id].photos||[]),p]})){await dropPic(p);throw 0}n++}catch{break}}
   toast(n===fs.length?`写真を${n}枚保存しました`:`${fs.length}枚のうち${n}枚を保存しました。残りはもう一度選んでください`);
 });
 $('q').addEventListener('input',list);
@@ -219,7 +220,6 @@ async function restore(f){
 async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
 MapView.init({toast,placed,changed:trackList});
 load().then(resume).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
-navigator.storage?.persist?.().catch(()=>{});
 const sw=navigator.serviceWorker;
 if(sw){const had=!!sw.controller;
   sw.addEventListener('controllerchange',()=>{if(had)$('newV').hidden=false});
