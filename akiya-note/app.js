@@ -87,7 +87,7 @@ const dropPic=async p=>{await Store.del('photos',p).catch(()=>{});if(P[p])URL.re
 const opt=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
 const F={
  house:h=>[h?'住所・メモを編集':'家を追加',`<label>住所<input name="addr" id="f-addr" required maxlength="120" value="${E(h?.addr)}" placeholder="番地がわからなければ目印でも"></label><label>メモ<textarea name="note" id="f-note" rows="3" maxlength="1000" placeholder="見つけたきっかけ、目印など">${E(h?.note)}</textarea></label>${h?'':`<label>次に行く日（任意）<input type="date" name="nextDate" id="f-nextDate"></label>`}`],
- visit:(h,v)=>[v?'訪問の記録を直す':'訪問を記録',`<label>結果<select name="result" id="f-result">${opt(RESULT,v?.result)}</select></label><label>日付<input type="date" name="date" id="f-date" required value="${v?.date||today()}"></label><label>メモ<textarea name="memo" id="f-memo" rows="4" maxlength="2000" placeholder="話した内容、様子の変化など">${E(v?.memo)}</textarea></label>${v?`<button type="button" class="del" data-go="delvisit">この記録を削除</button>`:`<label id="nx">次に行く日<select name="after" id="f-after"><option value="">決めない</option><option value="7">1週間後</option><option value="14">2週間後</option><option value="30">1か月後</option></select></label><p class="sub" id="ng" hidden>保存すると状況が「見送り」になり、次の予定も消えます。</p>`}`],
+ visit:(h,v)=>[v?'訪問の記録を直す':'訪問を記録',`<label>結果<select name="result" id="f-result">${opt(RESULT,v?.result)}</select></label><label>日付<input type="date" name="date" id="f-date" required value="${v?.date||today()}"></label><label>メモ<textarea name="memo" id="f-memo" rows="4" maxlength="2000" placeholder="話した内容、様子の変化など">${E(v?.memo)}</textarea></label>${v?`<button type="button" class="del" data-go="delvisit">この記録を削除</button>`:`<label id="nx">次に行く日<select name="after" id="f-after">${h.nextDate>today()?`<option value="keep">今の予定のまま ${fmt(h.nextDate)}</option>`:''}<option value="">決めない</option><option value="7">1週間後</option><option value="14">2週間後</option><option value="30">1か月後</option></select></label><p class="sub" id="ng" hidden>保存すると状況が「見送り」になり、次の予定も消えます。</p>`}`],
  next:h=>['次の予定',`<label>日付<input type="date" name="nextDate" id="f-nextDate" value="${E(h.nextDate)}"></label><label>すること<input name="nextWhat" id="f-nextWhat" maxlength="60" value="${E(h.nextWhat||'訪問')}"></label><p class="sub">日付を空にすると予定が消えます。</p>`],
  owner:h=>['持ち主',`<label>名前<input name="owner" id="f-owner" maxlength="60" value="${E(h.owner)}"></label><label>電話<input name="phone" id="f-phone" type="tel" maxlength="30" value="${E(h.phone)}"></label><label>メモ<textarea name="ownerNote" id="f-ownerNote" rows="3" maxlength="1000" placeholder="住んでいる所、売る・貸す気持ち、連絡しやすい時間">${E(h.ownerNote)}</textarea></label>`],
  del:h=>['この家を削除しますか？',`<p>${E(h.addr)} の訪問記録と写真も消えます。元に戻せません。</p>`,'削除する']};
@@ -112,7 +112,7 @@ $('dlg').addEventListener('submit',async e=>{
     if(id)ok=await save(id,d);else{nw=nid('h-');ok=await save(nw,{...d,...spot,status:STATUS[0],made:Date.now(),visits:[],photos:[],checks:[],damage:{}})}}
   else if(kind==='visit'){const {after,...x}=d,vs=h.visits||[];
     const p={visits:vid?vs.map(v=>v.id===vid?{...v,...x}:v):[...vs,{id:nid('v'),...x}]};
-    if(!vid){if(x.result==='断られた'){p.status='見送り';p.nextDate=''}else{p.nextDate=after?plus(+after):'';if(after)p.nextWhat='訪問'}}
+    if(!vid){if(x.result==='断られた'){p.status='見送り';p.nextDate=''}else if(after!=='keep'){p.nextDate=after?plus(+after):'';if(after)p.nextWhat='訪問'}}
     ok=await save(id,p)}
   else if(kind==='del')ok=await wipe(id);
   else ok=await save(id,d);

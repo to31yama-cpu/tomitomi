@@ -95,3 +95,35 @@ test('控えを書き出し、消したあとに戻せる', async ({ page, conte
   await expect(page.locator('.house')).toContainText('控えの家');
   expect(Object.keys(await rows(page, 'photos'))).toHaveLength(1);
 });
+
+test('先に決めた予定は、訪問を記録しても黙って消えない', async ({ page, context }) => {
+  await start(page, context);
+  await addHouse(page, '予定のある家');
+  await page.locator('[data-tab=list]').click();
+  await page.locator('.house').click();
+  await page.locator('[data-form=next]').click();
+  await page.locator('#f-nextDate').fill('2099-01-15');
+  await page.locator('#ok').click();
+  await page.locator('#act').click();
+  await page.locator('#f-memo').fill('様子を見ただけ');
+  await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
+  await expect(page.locator('.next')).toContainText('1/15');
+});
+
+test('控えから戻しても、今ある記録は上書きしない', async ({ page, context }) => {
+  await start(page, context);
+  await page.evaluate(async () => {
+    await Store.put('houses', 'h-a', { addr: '今の住所', status: '見つけた', visits: [], photos: [] });
+    await Store.put('tracks', 't1', { id: 't1', start: 1, end: 2, pts: [[36, 140, 1], [36.001, 140, 2], [36.002, 140, 3]] });
+  });
+  await page.reload();
+  await page.locator('[data-tab=list]').click();
+  const old = { app: 'akiya-note', v: 1, houses: { 'h-a': { addr: '古い住所' }, 'h-b': { addr: '足りない家', visits: 'x' }, '<img>': { addr: 'x' } }, tracks: { t1: { id: 't1', start: 1, pts: [] } }, photos: {} };
+  await page.locator('#restore').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(page.locator('.house')).toHaveCount(2);
+  const h = await rows(page, 'houses');
+  expect(h['h-a'].addr).toBe('今の住所');
+  expect(h['h-b'].visits).toEqual([]);
+  expect((await rows(page, 'tracks')).t1.pts).toHaveLength(3);
+});
