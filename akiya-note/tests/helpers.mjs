@@ -36,6 +36,7 @@ export async function start(page, context, { geo = true } = {}) {
   page.on('pageerror', e => errors.push(String(e)));
   await mock(context);
   if (geo) { await context.grantPermissions(['geolocation']); await context.setGeolocation(HOME); }
+  await page.addInitScript(v => { if (!localStorage.getItem('view')) localStorage.setItem('view', v); }, JSON.stringify([HOME.latitude, HOME.longitude, 17]));
   await page.goto('/');
   await expect(page.locator('#map')).toBeVisible();
   return errors;

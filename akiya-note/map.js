@@ -28,7 +28,11 @@ const MapView = (() => {
     $('recB').onclick = () => rec ? stop() : start();
     $('roads').value = mem('roads') || 'today';
     $('roads').onchange = () => { mem('roads', $('roads').value); drawRoads(); };
-    $('placeOk').onclick = () => { const c = map.getCenter(), id = placing.id; endPlace(); hooks.placed(id, +c.lat.toFixed(6), +c.lng.toFixed(6)); };
+    $('placeOk').onclick = () => {
+      // 広い地図のまま決めて、家から遠い所に刺さるのを防ぐ
+      if (map.getZoom() < 15 && !placing.sure) { placing.sure = true; return hooks.toast('地図を大きくして、家に合わせてください。もう一度押すと、このまま決めます'); }
+      const c = map.getCenter(), id = placing.id; endPlace(); hooks.placed(id, +c.lat.toFixed(6), +c.lng.toFixed(6));
+    };
     $('placeNo').onclick = () => { endPlace(); hooks.unplaced(); };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { flush(); if (!rec) rest(); }

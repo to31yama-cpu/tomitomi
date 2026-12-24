@@ -145,3 +145,16 @@ test('入力の途中で閉じても、続きから書ける', async ({ page, co
   await expect(page.locator('.pin')).toHaveCount(1);
   await expect(page.locator('#dlg')).toBeHidden();
 });
+
+test('広い地図のままピンを決めようとしたら、1回止める', async ({ page, context }) => {
+  await start(page, context);
+  await page.evaluate(() => MapView.look([36.2, 138.2]));
+  await page.evaluate(() => localStorage.setItem('view', '[36.2,138.2,6]'));
+  await page.reload();
+  await page.locator('[data-go=pin]').click();
+  await page.locator('#placeOk').click();
+  await expect(page.locator('#toast')).toContainText('地図を大きくして');
+  await expect(page.locator('#dlg')).toBeHidden();
+  await page.locator('#placeOk').click();
+  await expect(page.locator('#dlg')).toBeVisible();
+});
