@@ -55,10 +55,10 @@ test('近所の話を残し、直し、探せる', async ({ page, context }) => 
   await page.reload();
   await page.locator('.talk').click();
   await expect(page.locator('#f-from')).toHaveValue('右隣');
-  await page.locator('#f-sure').selectOption('人から聞いた話');
+  await page.locator('#f-sure').selectOption('人づて');
   await page.locator('#ok').click();
   await expect(page.locator('#dlg')).toBeHidden();
-  await expect(page.locator('.talk')).toContainText('人から聞いた話');
+  await expect(page.locator('.talk')).toContainText('人づて');
   await expect(page.locator('[data-go=back]')).toHaveText('地図へ戻る');
   await page.locator('[data-go=back]').click();
   await expect(page.locator('#mapv')).toBeVisible();

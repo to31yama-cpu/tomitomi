@@ -56,3 +56,8 @@ export async function walk(page, context, n = 8, from = HOME) {
   }
 }
 export const rows = (page, store) => page.evaluate(s => Store.all(s), store);
+// 写真は見える所に来たら読むので、そこまで動かして確かめる
+export const seePhotos = (page, n) => expect(async () => {
+  await page.evaluate(() => document.querySelector('.photos').scrollIntoView());
+  await expect(page.locator('.photos img[src]')).toHaveCount(n, { timeout: 400 });
+}).toPass({ timeout: 6000 });

@@ -5,7 +5,7 @@
 <title>空き家調査ノート</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#12489b">
+<meta name="theme-color" content="#0f4396">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="空き家ノート">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,30 +14,39 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav id="tabs"><div><button data-tab="map">地図</button><button data-tab="list">一覧</button></div></nav>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6.5 6-2.5 6 2.5 6-2.5v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 11.500 12 5l8 6.500M6.500 10v9.500h11V10M10 19.500v-5h4v5"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3.500 8h4L9 5.500h6L16.500 8h4v11h-17zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/></symbol>
+<symbol id="i-here" viewBox="0 0 24 24"><path d="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5 8 12l6.500 7"/></symbol>
+<symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 5h16v11h-8.500L7 20v-4H4zM8 9.500h8M8 12.500h5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></symbol>
+</defs></svg>
+
 <section id="mapv">
 <div id="stage"><div id="map"></div>
 <div class="over tl"><select id="roads" aria-label="表示する道"><option value="today">今日の道</option><option value="month">30日分の道</option><option value="all">すべての道</option><option value="none">道を隠す</option></select></div>
 <div class="over tr"><button id="baseB">写真</button></div>
-<div class="over br"><label class="file cam">写真をとる<input type="file" id="shot" accept="image/*" capture="environment"></label><button id="meB" aria-pressed="false">現在地</button></div>
+<div class="over br"><button id="meB" aria-pressed="false"><svg><use href="#i-here"/></svg>現在地</button></div>
 <div id="recT" role="status" hidden></div>
 <div id="geoNo" role="alert" hidden><b>位置情報が許可されていません</b><p>スマホの設定で、Safari か Chrome の位置情報を「許可」にしてから「現在地」を押してください。ピンは手で合わせて刺せます。</p></div>
-<div id="placing" hidden><div id="cross"><i style="background:#e0401f"><b>家</b></i></div></div></div>
+<div id="placing" hidden><div id="cross"><i><b>家</b></i></div></div></div>
 <div class="foot" id="mapActs"><button id="recB">道の記録を始める</button><button class="main" data-go="pin">家にピンを刺す</button></div>
 <div class="foot" id="placeActs" hidden><p>地図を動かして、ピンの先を家に合わせる</p><button id="placeNo">やめる</button><button class="main" id="placeOk">ここに決める</button></div>
 </section>
+
 <section id="list" hidden>
-<div class="wrap sum"><p><b id="due">–</b>軒が、今日までに行く予定</p><a id="route" target="_blank" rel="noopener" hidden>経路を開く</a></div>
-<div class="wrap"><div class="tools"><input id="q" type="search" placeholder="住所・メモ・近所の話で探す" aria-label="記録を探す"><div class="chips" id="filters"></div><label class="sort">並び順 <select id="sort"><option value="plan">予定が早い順</option><option value="near">近い順</option><option value="new">新しい順</option></select></label></div><div id="houses"></div>
+<header><div class="wrap"><p><b id="due">–</b><span>軒が、今日までに<br>行く予定です</span></p><a id="route" target="_blank" rel="noopener" hidden>経路を開く</a></div></header>
+<div class="wrap"><div class="tools"><input id="q" type="search" placeholder="住所・メモ・近所の話で探す" aria-label="記録を探す"><div class="chips scroll" id="filters"></div><label class="sort">並び順 <select id="sort"><option value="plan">予定が早い順</option><option value="near">近い順</option><option value="new">新しい順</option></select></label></div><div id="houses"></div>
 <div class="block"><h2>通った道</h2><div id="tracks"></div></div>
 <div class="block"><h2>控え</h2><p class="sub">記録はこの端末の中だけにあります。機種変更や故障に備えて、ときどき控えを保存してください。写真も入ります。</p><p class="sub" id="backupT" role="status"></p><div class="chips" style="margin-top:10px"><button data-go="export">控えを保存</button><label class="file">控えから戻す<input type="file" id="restore" accept=".json,application/json"></label></div></div></div>
 </section>
 
-<section id="detail" hidden>
-<div class="wrap" id="body"></div>
-</section>
+<section id="detail" hidden><div id="body"></div></section>
 
-<div id="bar"><div class="wrap"><button class="main" id="act">家を追加</button></div></div>
+<nav id="tabs"><button data-tab="map"><svg><use href="#i-map"/></svg>地図</button><label class="shot"><i><svg><use href="#i-cam"/></svg></i>写真をとる<input type="file" id="shot" accept="image/*" capture="environment"></label><button data-tab="list"><svg><use href="#i-list"/></svg>一覧</button></nav>
+<div id="bar"><button class="main" id="act"><svg><use href="#i-pen"/></svg>訪問を記録</button><button data-form="talk"><svg><use href="#i-talk"/></svg>近所の話</button><label class="file"><svg><use href="#i-cam"/></svg>写真<input type="file" id="shot2" accept="image/*" capture="environment"></label></div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <button id="newV" hidden>新しい版があります。押すと切り替わります</button>
 <div id="toast" role="status" hidden></div>

@@ -1,7 +1,7 @@
 // 地図、現在地、通った道
 const MapView = (() => {
   const $ = i => document.getElementById(i);
-  const LOOK = { '見つけた': ['見', '#12489b'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
+  const LOOK = { '見つけた': ['見', '#0f4396'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
   let map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
@@ -108,7 +108,7 @@ const MapView = (() => {
       for (const s of segs(t.pts)) if (s.length > 1) {
         const ll = s.map(p => [p[0], p[1]]);
         L.polyline(ll, { color: '#fff', weight: 9, opacity: .8, interactive: false }).addTo(lines);
-        L.polyline(ll, { color: td ? '#e0401f' : '#1a5fd0', weight: 5, opacity: td ? .95 : .65, interactive: false }).addTo(lines);
+        L.polyline(ll, { color: td ? '#d4331a' : '#1a5fd0', weight: 5, opacity: td ? .95 : .65, interactive: false }).addTo(lines);
       }
     }
   }

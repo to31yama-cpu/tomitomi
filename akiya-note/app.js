@@ -34,7 +34,7 @@ function save(id,patch){
 }
 function render(){
   const h=now();if(!h&&/^#(map|list)$/.test(location.hash))view=location.hash.slice(1);
-  $('mapv').hidden=!!h||view!=='map';$('list').hidden=!!h||view!=='list';$('detail').hidden=!h;$('bar').hidden=!h;
+  $('mapv').hidden=!!h||view!=='map';$('list').hidden=!!h||view!=='list';$('detail').hidden=!h;$('bar').hidden=!h;$('tabs').hidden=!!h;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',!h&&b.dataset.tab===view));
   MapView.houses(H,isDue,card);
   h?detail(h):list();
@@ -54,8 +54,9 @@ function list(){
   const q=$('q').value.trim().toLowerCase();
   const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
     .sort(([,a],[,b])=>active(b)-active(a)||(sort==='near'?(dist(a)??1e9)-(dist(b)??1e9):sort==='new'?(b.made||0)-(a.made||0):0)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
-  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></button>`}).join('')
+  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="thumb">${h.photos?.length?`<img data-pid="${E(h.photos.find(p=>h.photoInfo?.[p]?.kind==='外観')||h.photos[0])}" alt="">`:'<svg><use href="#i-list"/></svg>'}</span><span><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></span></button>`}).join('')
     ||`<p class="empty sub">${!loaded?'読み込み中…':all.length?'あてはまる家がありません':'気になる空き家を見つけたら、地図の「家にピンを刺す」で登録できます。'}</p>`;
+  pics();
 }
 const sorted=h=>[...(h.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 const lastVisit=h=>sorted(h)[0];
@@ -75,7 +76,7 @@ const infoForm=i=>INFO.map(([g,f])=>`<fieldset><legend>${g}</legend>${f.map(([k,
 function infoSec(h){const r=infoRows(h.info),n=Calc.notes(h.info);
   return sec('info','物件の情報',btn('info',r.length?'編集':'入れる'),(r.length?dl(r):'<p class="sub">わかった所だけ入れます。広さと路線価を入れると、評価の目安も出ます。</p>')+(n.length?`<h3>計算した目安</h3>${dl(n)}`:''))}
 // 近所の人から聞いた話（h.talks に足す）
-const FROM=['向かい','右隣','左隣','裏の家','自治会','お店','通りがかりの人','その他'],SURE=['本人が見聞きした','人から聞いた話','はっきりしない'];
+const FROM=['向かい','右隣','左隣','裏の家','自治会','お店','通りがかりの人','その他'],SURE=['直接見聞き','人づて','はっきりしない'];
 const talks=h=>[...(h.talks||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 const talkSec=h=>sec('talks','近所の話',btn('talk','話を足す'),talks(h).map(t=>`<button class="talk" data-talk="${E(t.id)}"><b>${E(t.from)}${t.who?` ${E(t.who)}`:''}</b><span class="sub">${fmt(t.date)}・${E(t.sure)}</span><p>${E(t.memo)}</p>${t.key?'<span class="key">持ち主につながる話</span>':''}</button>`).join('')||'<p class="sub">いつから空いているか、持ち主はどこにいるかなど、聞いた話をそのまま残せます。</p>');
 // 周辺データ（h.area に足す）。ピンの場所が変わったら調べ直す
@@ -109,14 +110,21 @@ function areaSec(h,id){const r=areaRows(h),busy=looking.has(id);
   <p class="sub credit">出典：<a href="https://github.com/gsi-cyberjapan/gsimaps-vector-experiment" target="_blank" rel="noopener">国土地理院ベクトルタイル提供実験</a>、国土地理院の標高データ、<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">ハザードマップポータルサイト</a>（加工して表示）</p>`)}
 const TODO=['登記を調べる','役所で道路を確認する','水道・下水を確認する','路線価を見る','持ち主に手紙を出す','近所にもう一度聞く'];
 const todoSec=h=>{const t=h.todos||[],n=TODO.filter(x=>!t.some(y=>y.t===x));return sec('todo','やること',btn('todo','足す'),(t.map(x=>`<div class="todo"><button data-todo="${E(x.id)}" aria-pressed="${!!x.done}"><i></i><span>${E(x.t)}</span></button><button class="del" data-todel="${E(x.id)}" aria-label="${E(x.t)}を消す">消す</button></div>`).join('')||'<p class="sub">押すと、この家のやることに入ります。</p>')+(n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button data-toadd="${x}">＋ ${x}</button>`).join('')}</div>`:''))};
+let jumpX=0;
 function detail(h){
+  jumpX=$('body').querySelector('.jump .chips')?.scrollLeft||0;
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=scrollY;
-  $('body').innerHTML=`<button data-go="back">${view==='map'?'地図':'一覧'}へ戻る</button>
-<h1 class="plate addr">${E(h.addr)}</h1>
-<p class="chips links"><a href="${E(map(h))}" target="_blank" rel="noopener">Googleマップで見る</a>${h.lat!=null?'<button data-go="focus">地図で見る</button>':''}<button data-go="repin">${h.lat!=null?'ピンの位置を直す':'ピンを刺す'}</button></p>
-${h.note?`<p class="pre" style="margin-top:8px">${E(h.note)}</p>`:''}
-<h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}`
+  const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road?f.road+(Calc.num(f.road)?'m（実測）':''):fresh(h)&&h.area.roads?.[0]?.width]].filter(x=>x[1]);
+  const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['area','周辺'],['look','外観'],['owner','持ち主']];
+  const top=ph.find(p=>h.photoInfo?.[p]?.kind==='外観')||ph[0];
+  $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${view==='map'?'地図':'一覧'}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>
+<div class="wrap title"><h1 class="plate addr">${E(h.addr)}</h1>
+${one.length?`<p class="facts">${one.map(([k,v])=>`<b><span>${k}</span>${E(v)}</b>`).join('')}</p>`:''}
+${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
+<h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}
+<p class="chips links" style="margin-top:12px">${h.lat!=null?'<button data-go="focus">地図で見る</button>':''}<button data-go="repin">${h.lat!=null?'ピンの位置を直す':'ピンを刺す'}</button><a href="${E(map(h))}" target="_blank" rel="noopener">Googleマップ</a></p></div>
+<div class="jump"><div class="chips scroll">${JUMP.map(([k,t])=>`<button data-jump="${k}">${t}</button>`).join('')}</div></div><div class="wrap">`
 +sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>')
 +todoSec(h)
 +sec('visits','訪問の記録',`<span class="sub">${(h.visits||[]).length}回</span>`,sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>')
@@ -129,11 +137,14 @@ ${h.note?`<p class="pre" style="margin-top:8px">${E(h.note)}</p>`:''}
 <h3>傷みぐあい</h3>${PARTS.map(p=>`<div class="dam"><span>${p}</span><div role="group" aria-label="${p}">${LEVEL.map(l=>`<button data-part="${p}" data-l="${l}" aria-pressed="${dm[p]===l}">${l}</button>`).join('')}</div></div>`).join('')}
 <h3>場所の条件</h3>${chips(SITE,ck,'ck')}`)
 +sec('owner','持ち主',btn('owner','編集'),h.owner||h.phone||h.ownerNote?`<p><b>${E(h.owner||'名前は不明')}</b></p>${h.phone?`<p><a class="tel" href="tel:${E(h.phone.replace(/[^\d+]/g,''))}">${E(h.phone)}</a></p>`:''}<p class="pre">${E(h.ownerNote)}</p>`:'<p class="sub">まだわかっていません</p>')
-+`<section class="chips"><button data-go="copy">記録をコピー</button><button data-form="house">住所・メモを編集</button><button class="del" data-form="del">この家を削除</button></section>`;
-  scrollTo(0,y);pics();
++`<section class="chips"><button data-go="copy">記録をコピー</button><button data-form="house">住所・メモを編集</button><button class="del" data-form="del">この家を削除</button></section></div>`;
+  const jx=jumpX;$('body').querySelector('.jump .chips').scrollLeft=jx;scrollTo(0,y);pics();
 }
 
-async function pics(){for(const i of document.querySelectorAll('img[data-pid]:not([src])')){const p=i.dataset.pid;if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(b)P[p]=URL.createObjectURL(b)}if(P[p])i.src=P[p]}}
+// 写真は見える所に来た物だけ読む（枚数が増えても重くならないように）
+const eye=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;const i=e.target,p=i.dataset.pid;eye.unobserve(i);
+  if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(!b){i.alt='写真を読めませんでした';return}P[p]||=URL.createObjectURL(b)}i.src=P[p]}),{rootMargin:'300px'});
+function pics(){document.querySelectorAll('img[data-pid]:not([src])').forEach(i=>P[i.dataset.pid]?i.src=P[i.dataset.pid]:eye.observe(i))}
 const dropPic=async p=>{await Store.del('photos',p).catch(()=>{});if(P[p])URL.revokeObjectURL(P[p]);delete P[p]};
 const opt=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
 // 写真：先に撮ってから、どの家の物かを選ぶ
@@ -233,6 +244,7 @@ document.addEventListener('click',async e=>{
   else if(!h)return;
   else if(s.go==='survey')survey(id,true);
   else if(s.go==='copyaddr')navigator.clipboard.writeText(h.addr).then(()=>toast('住所をコピーしました'),()=>toast('コピーできませんでした'));
+  else if(s.jump)$('s-'+s.jump).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   else if(s.go==='repin')pin(id);
   else if(s.go==='focus'){view='map';location.hash='map';setTimeout(()=>MapView.focus(h,id),60)}
   else if(s.form)open(s.form,id);
@@ -258,7 +270,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='restore'){const f=e.target.files[0];e.target.value='';return f&&restore(f)}
   const fs=[...(e.target.files||[])];if(!fs.length)return;
   if(e.target.id==='photo'){const id=location.hash.slice(1);e.target.value='';addPhotos(id,fs)}
-  if(e.target.id==='shot'){e.target.value='';now()?addPhotos(location.hash.slice(1),fs):pickHouse(fs)}
+  if(e.target.id==='shot'||e.target.id==='shot2'){e.target.value='';now()?addPhotos(location.hash.slice(1),fs):pickHouse(fs)}
 });
 $('q').addEventListener('input',list);
 $('sort').addEventListener('change',()=>{sort=$('sort').value;if(sort==='near'&&!MapView.here())toast('地図で「現在地」を押すと、近い順に並びます');list()});
