@@ -98,7 +98,7 @@ async function survey(id,force){
 }
 const wet=(x,t)=>!x?null:x.in?[t,x.t+'の想定','区域の中'] : x.near?[t,'すぐ近くに区域','約20m以内']:[t,'色なし',''];
 function areaRows(h){const a=h.area,o=[];if(!fresh(h))return o;
-  (a.roads||[]).forEach((r,i)=>o.push([i?'近くの道':'いちばん近い道','幅 '+r.width,`${r.kind}・ピンから約${r.d}m${!i&&r.w<2?'。幅4m未満なら建て替えの条件を役所で確認':''}`]));
+  (a.roads||[]).forEach((r,i)=>o.push([i?'近くの道':'いちばん近い道','幅 '+r.width,`${r.kind}・ピンから約${r.d}m${!i&&r.w<2&&r.d<=20?'。幅4m未満なら建て替えの条件を役所で確認':''}`]));
   if(a.roads&&!a.roads.length)o.push(['近い道','60m以内に見つかりません','']);
   if(a.elev!=null)o.push(['標高',a.elev+'m','']);
   o.push(wet(a.flood,'洪水（想定最大）'),a.slide&&(a.slide.in?['土砂災害',a.slide.t,'区域の中']:a.slide.near?['土砂災害','すぐ近くに区域','約20m以内']:['土砂災害','色なし','']),wet(a.tsunami,'津波'),wet(a.tide,'高潮'));
@@ -115,7 +115,7 @@ function detail(h){
   jumpX=$('body').querySelector('.jump .chips')?.scrollLeft||0;
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=scrollY;
-  const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road?f.road+(Calc.num(f.road)?'m（実測）':''):fresh(h)&&h.area.roads?.[0]?.width]].filter(x=>x[1]);
+  const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road?f.road+(Calc.num(f.road)?'m（実測）':''):fresh(h)&&h.area.roads?.[0]?.d<=20&&h.area.roads[0].width]].filter(x=>x[1]);
   const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['area','周辺'],['look','外観'],['owner','持ち主']];
   const top=ph.find(p=>h.photoInfo?.[p]?.kind==='外観')||ph[0];
   $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${view==='map'?'地図':'一覧'}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>
