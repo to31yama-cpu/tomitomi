@@ -12,6 +12,7 @@ test('物件の情報を入れると残り、評価の目安が出る', async ({
   await page.locator('#f-land').fill('２００');
   await page.locator('#f-rosenka').fill('25');
   await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
   const s = page.locator('#s-info');
   await expect(s).toContainText('戸建て');
   await expect(s).toContainText('約60.5坪');
@@ -38,4 +39,32 @@ test('古い記録（新しい項目がない物）もそのまま開ける', as
   await expect(page.locator('.addr')).toContainText('前からの家');
   await expect(page.locator('.visit')).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test('近所の話を残し、直し、探せる', async ({ page, context }) => {
+  await start(page, context);
+  await addHouse(page, '話の家');
+  await openHouse(page);
+  await page.locator('#s-talks [data-form=talk]').click();
+  await page.locator('#f-memo').fill('3年前から誰もいない。息子さんは隣の市');
+  await page.locator('#f-from').selectOption('右隣');
+  await page.locator('#f-key').check();
+  await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
+  await expect(page.locator('.talk')).toContainText('持ち主につながる話');
+  await page.reload();
+  await page.locator('.talk').click();
+  await expect(page.locator('#f-from')).toHaveValue('右隣');
+  await page.locator('#f-sure').selectOption('人から聞いた話');
+  await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
+  await expect(page.locator('.talk')).toContainText('人から聞いた話');
+  await expect(page.locator('[data-go=back]')).toHaveText('地図へ戻る');
+  await page.locator('[data-go=back]').click();
+  await expect(page.locator('#mapv')).toBeVisible();
+  await page.locator('[data-tab=list]').click();
+  await page.locator('#q').fill('息子');
+  await expect(page.locator('.house')).toHaveCount(1);
+  await page.locator('#q').fill('いない言葉');
+  await expect(page.locator('.house')).toHaveCount(0);
 });

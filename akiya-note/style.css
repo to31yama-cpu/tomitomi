@@ -94,3 +94,7 @@ dt{color:var(--sub);font-size:14px}dd{margin:0;font-weight:700;overflow-wrap:any
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 legend{font-weight:900;font-size:17px;padding:0 8px 0 0}fieldset label{align-content:end}
 a.tel,.links a{display:inline-flex;align-items:center;min-height:44px}
+.talk{display:block;width:100%;text-align:left;font-weight:500;margin-bottom:10px;padding:12px 14px;background:var(--soft);border:0}
+.talk .sub{margin-left:8px}.talk p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
+.key{display:inline-block;margin-top:6px;color:var(--hot);font-weight:700;font-size:15px}
+dialog label.check{display:flex;align-items:center;gap:10px;min-height:44px}dialog .check input{width:24px;min-height:24px;height:24px;flex:none}

@@ -51,7 +51,7 @@ function list(){
   if(due.length)$('route').href='https://www.google.com/maps/dir//'+due.slice(0,9).map(([,h])=>encodeURIComponent(at(h))).join('/');
   $('filters').innerHTML=['すべて','今日まで',...STATUS].map(f=>{const n=all.filter(([,h])=>f==='すべて'||(f==='今日まで'?isDue(h):h.status===f)).length;return `<button data-f="${f}" aria-pressed="${f===filter}">${f} ${n}</button>`}).join('');
   const q=$('q').value.trim().toLowerCase();
-  const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo)].join(' ').toLowerCase().includes(q)))
+  const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
     .sort(([,a],[,b])=>active(b)-active(a)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
   $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':''}</span></button>`}).join('')
     ||`<p class="empty sub">${!loaded?'読み込み中…':all.length?'あてはまる家がありません':'気になる空き家を見つけたら、地図の「家にピンを刺す」で登録できます。'}</p>`;
@@ -73,16 +73,21 @@ const infoRows=i=>INFO.flatMap(([,f])=>f).filter(([k])=>i?.[k]).map(([k,t,u])=>[
 const infoForm=i=>INFO.map(([g,f])=>`<fieldset><legend>${g}</legend>${f.map(([k,t,u,ph])=>`<label>${t}${Array.isArray(u)?`<select name="${k}" id="f-${k}"><option value="">未入力</option>${opt(u,i?.[k])}</select>`:`${u?`（${u}）`:''}<input name="${k}" id="f-${k}" maxlength="60" ${u?'inputmode="decimal"':''} placeholder="${ph||''}" value="${E(i?.[k])}">`}</label>`).join('')}</fieldset>`).join('');
 function infoSec(h){const r=infoRows(h.info),n=Calc.notes(h.info);
   return sec('info','物件の情報',btn('info',r.length?'編集':'入れる'),(r.length?dl(r):'<p class="sub">わかった所だけ入れます。広さと路線価を入れると、評価の目安も出ます。</p>')+(n.length?`<h3>計算した目安</h3>${dl(n)}`:''))}
+// 近所の人から聞いた話（h.talks に足す）
+const FROM=['向かい','右隣','左隣','裏の家','自治会','お店','通りがかりの人','その他'],SURE=['本人が見聞きした','人から聞いた話','はっきりしない'];
+const talks=h=>[...(h.talks||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+const talkSec=h=>sec('talks','近所の話',btn('talk','話を足す'),talks(h).map(t=>`<button class="talk" data-talk="${E(t.id)}"><b>${E(t.from)}${t.who?` ${E(t.who)}`:''}</b><span class="sub">${fmt(t.date)}・${E(t.sure)}</span><p>${E(t.memo)}</p>${t.key?'<span class="key">持ち主につながる話</span>':''}</button>`).join('')||'<p class="sub">いつから空いているか、持ち主はどこにいるかなど、聞いた話をそのまま残せます。</p>');
 function detail(h){
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=scrollY;
-  $('body').innerHTML=`<button data-go="back">一覧へ戻る</button>
+  $('body').innerHTML=`<button data-go="back">${view==='map'?'地図':'一覧'}へ戻る</button>
 <h1 class="plate addr">${E(h.addr)}</h1>
 <p class="chips links"><a href="${E(map(h))}" target="_blank" rel="noopener">Googleマップで見る</a>${h.lat!=null?'<button data-go="focus">地図で見る</button>':''}<button data-go="repin">${h.lat!=null?'ピンの位置を直す':'ピンを刺す'}</button></p>
 ${h.note?`<p class="pre" style="margin-top:8px">${E(h.note)}</p>`:''}
 <h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}`
 +sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>')
 +sec('visits','訪問の記録',`<span class="sub">${(h.visits||[]).length}回</span>`,sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>')
++talkSec(h)
 +sec('photos','写真','<label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label>',`<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="写真を大きく見る"><img data-pid="${E(p)}" alt="現地の写真"></button>`).join('')||'<p class="sub none">外観、前の道、傷んだ所を撮っておくと後で比べられます</p>'}</div>`)
 +infoSec(h)
 +sec('look','外観の調査','',`<p class="sub">道路から見える範囲で確認します。押すと記録されます。</p>
@@ -98,6 +103,7 @@ async function pics(){for(const i of document.querySelectorAll('img[data-pid]:no
 const dropPic=async p=>{await Store.del('photos',p).catch(()=>{});if(P[p])URL.revokeObjectURL(P[p]);delete P[p]};
 const opt=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
 const F={
+ talk:(h,_,tid)=>{const t=h.talks?.find(x=>x.id===tid);return [t?'近所の話を直す':'近所の話',`<label>聞いた内容<textarea name="memo" id="f-memo" rows="5" maxlength="3000" required placeholder="聞いたとおりに。キーボードのマイクで話して入れることもできます">${E(t?.memo)}</textarea></label><fieldset><label>だれから<select name="from" id="f-from">${opt(FROM,t?.from)}</select></label><label>名前など（任意）<input name="who" id="f-who" maxlength="40" value="${E(t?.who)}"></label><label>確かさ<select name="sure" id="f-sure">${opt(SURE,t?.sure)}</select></label><label>聞いた日<input type="date" name="date" id="f-date" required value="${t?.date||today()}"></label></fieldset><label class="check"><input type="checkbox" name="key" id="f-key" value="1"${t?.key?' checked':''}>持ち主につながる話</label>${t?'<button type="button" class="del" data-go="deltalk">この話を削除</button>':''}`]},
  info:h=>['物件の情報',infoForm(h.info)],
  house:h=>[h?'住所・メモを編集':'家を追加',`<label>住所<input name="addr" id="f-addr" required maxlength="120" value="${E(h?.addr)}" placeholder="番地がわからなければ目印でも"></label><label>メモ<textarea name="note" id="f-note" rows="3" maxlength="1000" placeholder="見つけたきっかけ、目印など">${E(h?.note)}</textarea></label>${h?'':`<label>次に行く日（任意）<input type="date" name="nextDate" id="f-nextDate"></label>`}`],
  visit:(h,v)=>[v?'訪問の記録を直す':'訪問を記録',`<label>結果<select name="result" id="f-result">${opt(RESULT,v?.result)}</select></label><label>日付<input type="date" name="date" id="f-date" required value="${v?.date||today()}"></label><label>メモ<textarea name="memo" id="f-memo" rows="4" maxlength="2000" placeholder="話した内容、様子の変化など">${E(v?.memo)}</textarea></label>${v?`<button type="button" class="del" data-go="delvisit">この記録を削除</button>`:`<label id="nx">次に行く日<select name="after" id="f-after">${h.nextDate>today()?`<option value="keep">今の予定のまま ${fmt(h.nextDate)}</option>`:''}<option value="">決めない</option><option value="7">1週間後</option><option value="14">2週間後</option><option value="30">1か月後</option></select></label><p class="sub" id="ng" hidden>保存すると状況が「見送り」になり、次の予定も消えます。</p>`}`],
@@ -107,9 +113,9 @@ const F={
 function open(kind,id,vid,vals){
   const h=H[id],v=h?.visits?.find(x=>x.id===vid);
   if(!h&&(id||kind!=='house'))return;
-  const [t,b,ok]=F[kind](h,v);cur={kind,id,vid};
+  const [t,b,ok]=F[kind](h,v,vid);cur={kind,id,vid};
   $('dlg').innerHTML=`<form id="fm"><h2 id="dlgT">${t}</h2>${b}<div class="acts"><button type="button" data-go="close">やめる</button><button class="main" id="ok">${ok||'保存する'}</button></div></form>`;
-  if(vals)for(const k in vals)if($('fm').elements[k])$('fm').elements[k].value=vals[k];
+  if(vals)for(const k in vals){const f=$('fm').elements[k];if(f)f.type==='checkbox'?f.checked=true:f.value=vals[k]}
   if(!$('dlg').open)$('dlg').showModal();refuse();
 }
 const refuse=()=>{const n=$('f-result')?.value==='断られた';if($('ng')){$('ng').hidden=!n;$('nx').hidden=n}};
@@ -133,6 +139,7 @@ $('dlg').addEventListener('submit',async e=>{
     if(!vid){if(x.result==='断られた'){p.status='見送り';p.nextDate=''}else if(after!=='keep'){p.nextDate=after?plus(+after):'';if(after)p.nextWhat='訪問'}}
     ok=await save(id,p)}
   else if(kind==='del')ok=await wipe(id);
+  else if(kind==='talk'){const x={from:d.from,who:d.who,sure:d.sure,date:d.date,memo:d.memo,key:!!d.key},ts=h.talks||[];if(!x.memo){$('ok').disabled=false;return}ok=await save(id,{talks:vid?ts.map(t=>t.id===vid?{...t,...x}:t):[...ts,{id:nid('k'),...x}]})}
   else if(kind==='info')ok=await save(id,{info:{...h.info,...d}});
   else ok=await save(id,d);
   if($('ok'))$('ok').disabled=false;
@@ -155,6 +162,7 @@ document.addEventListener('click',async e=>{
   else if(s.go==='back')location.hash=view;
   else if(s.go==='close')$('dlg').close();
   else if(s.go==='delvisit'){const c=cur;if(b.dataset.sure){if(await save(c.id,{visits:H[c.id].visits.filter(v=>v.id!==c.vid)}))$('dlg').close()}else{b.dataset.sure=1;b.textContent='もう一度押すと削除します'}}
+  else if(s.go==='deltalk'){const c=cur;if(b.dataset.sure){if(await save(c.id,{talks:H[c.id].talks.filter(t=>t.id!==c.vid)}))$('dlg').close()}else{b.dataset.sure=1;b.textContent='もう一度押すと削除します'}}
   else if(s.go==='delphoto'){const p=s.p;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}
     if(await save(id,{photos:h.photos.filter(x=>x!==p)})){dropPic(p);$('dlg').close()}}
   else if(!h)return;
@@ -162,12 +170,13 @@ document.addEventListener('click',async e=>{
   else if(s.go==='focus'){view='map';location.hash='map';setTimeout(()=>MapView.focus(h,id),60)}
   else if(s.form)open(s.form,id);
   else if(s.visit)open('visit',id,s.visit);
+  else if(s.talk)open('talk',id,s.talk);
   else if(s.st)save(id,s.st==='見送り'?{status:s.st,nextDate:''}:{status:s.st});
   else if(s.ck){const c=h.checks||[];save(id,{checks:c.includes(s.ck)?c.filter(x=>x!==s.ck):[...c,s.ck]})}
   else if(s.part){const d={...h.damage};d[s.part]===s.l?delete d[s.part]:d[s.part]=s.l;save(id,{damage:d})}
   else if(s.photo){$('dlg').innerHTML=`<form><h2 id="dlgT">写真</h2><img data-pid="${E(s.photo)}" alt="現地の写真"><div class="acts"><button type="button" class="del" data-go="delphoto" data-p="${E(s.photo)}">削除</button><button type="button" class="main" data-go="close">閉じる</button></div></form>`;$('dlg').showModal();pics()}
   else if(s.go==='copy'){
-    const t=[h.addr,h.lat!=null&&map(h),'状況：'+h.status,h.nextDate&&`次の予定：${fmt(h.nextDate)} ${h.nextWhat||'訪問'}`,h.note&&'メモ：'+h.note,infoRows(h.info).length&&'物件：'+[...infoRows(h.info),...Calc.notes(h.info)].map(([k,v])=>k+' '+v).join('、'),(h.checks||[]).length&&'外観・場所：'+h.checks.join('、'),Object.keys(h.damage||{}).length&&'傷み：'+PARTS.filter(p=>h.damage[p]).map(p=>p+' '+h.damage[p]).join('、'),(h.owner||h.phone||h.ownerNote)&&'持ち主：'+[h.owner,h.phone,h.ownerNote].filter(Boolean).join(' / '),...sorted(h).map(v=>`${fmt(v.date)} ${v.result} ${v.memo}`)].filter(Boolean).join('\n');
+    const t=[h.addr,h.lat!=null&&map(h),'状況：'+h.status,h.nextDate&&`次の予定：${fmt(h.nextDate)} ${h.nextWhat||'訪問'}`,h.note&&'メモ：'+h.note,infoRows(h.info).length&&'物件：'+[...infoRows(h.info),...Calc.notes(h.info)].map(([k,v])=>k+' '+v).join('、'),(h.checks||[]).length&&'外観・場所：'+h.checks.join('、'),Object.keys(h.damage||{}).length&&'傷み：'+PARTS.filter(p=>h.damage[p]).map(p=>p+' '+h.damage[p]).join('、'),(h.owner||h.phone||h.ownerNote)&&'持ち主：'+[h.owner,h.phone,h.ownerNote].filter(Boolean).join(' / '),...sorted(h).map(v=>`${fmt(v.date)} ${v.result} ${v.memo}`),...talks(h).map(t=>`近所の話 ${fmt(t.date)} ${t.from}（${t.sure}） ${t.memo}`)].filter(Boolean).join('\n');
     navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('この表示ではコピーできません'))}
 });
 async function shrink(f){
