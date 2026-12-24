@@ -101,7 +101,12 @@ function open(kind,id,vid,vals){
   if(!$('dlg').open)$('dlg').showModal();refuse();
 }
 const refuse=()=>{const n=$('f-result')?.value==='断られた';if($('ng')){$('ng').hidden=!n;$('nx').hidden=n}};
-$('dlg').addEventListener('close',()=>cur=null);
+$('dlg').addEventListener('close',()=>{cur=null;mem('draft','')});
+// 入力の途中で電話が来たりアプリが閉じたりしても、続きから書けるようにする
+const vals=()=>Object.fromEntries(new FormData($('fm')));
+$('dlg').addEventListener('input',()=>{if(cur&&$('fm')&&!/del/.test(cur.kind))mem('draft',JSON.stringify({...cur,spot,vals:vals()}))});
+$('dlg').addEventListener('cancel',e=>{if(mem('draft')){e.preventDefault();toast('書きかけです。閉じるには「やめる」を押してください')}});
+function resume(){let d;try{d=JSON.parse(mem('draft')||'null')}catch{}if(!d)return;spot=d.spot;open(d.kind,d.id,d.vid,d.vals);if($('dlg').open)toast('書きかけの続きです');else mem('draft','')}
 $('dlg').addEventListener('change',refuse);
 const wipe=async(id)=>{const ph=H[id]?.photos||[];const ok=await save(id,null);if(ok)for(const p of ph)await dropPic(p);return ok};
 
@@ -212,7 +217,7 @@ async function restore(f){
 }
 async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
 MapView.init({toast,placed,changed:trackList});
-load().catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
+load().then(resume).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 navigator.storage?.persist?.().catch(()=>{});
 const sw=navigator.serviceWorker;
 if(sw){const had=!!sw.controller;

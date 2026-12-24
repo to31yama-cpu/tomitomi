@@ -128,3 +128,18 @@ test('控えから戻しても、今ある記録は上書きしない', async ({
   expect(h['h-b'].visits).toEqual([]);
   expect((await rows(page, 'tracks')).t1.pts).toHaveLength(3);
 });
+
+test('入力の途中で閉じても、続きから書ける', async ({ page, context }) => {
+  await start(page, context);
+  await page.locator('[data-go=pin]').click();
+  await page.locator('#placeOk').click();
+  await expect(page.locator('#f-addr')).toHaveValue('見本町一丁目');
+  await page.locator('#f-note').fill('柿の木が目印');
+  await page.reload();
+  await expect(page.locator('#f-note')).toHaveValue('柿の木が目印');
+  await page.locator('#ok').click();
+  await expect(page.locator('.pin')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('.pin')).toHaveCount(1);
+  await expect(page.locator('#dlg')).toBeHidden();
+});
