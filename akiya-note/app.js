@@ -125,7 +125,7 @@ $('dlg').addEventListener('submit',async e=>{
   if($('ok'))$('ok').disabled=false;
   if(!ok)return;
   navigator.storage?.persist?.().catch(()=>{});
-  $('dlg').close();toast(kind==='del'?'削除しました':'保存しました');
+  mem('draft','');$('dlg').close();toast(kind==='del'?'削除しました':'保存しました');
   if(nw){spot=null;render();MapView.focus(H[nw],nw)}else if(kind==='del')location.hash=view;
 });
 
