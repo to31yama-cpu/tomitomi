@@ -169,7 +169,8 @@ document.addEventListener('change',async e=>{
   toast(n===fs.length?`写真を${n}枚保存しました`:`${fs.length}枚のうち${n}枚を保存しました。残りはもう一度選んでください`);
 });
 $('q').addEventListener('input',list);
-addEventListener('hashchange',()=>{render();MapView.show();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)render()});
+addEventListener('hashchange',()=>{render();MapView.show(!$('mapv').hidden);scrollTo(0,0)});
 
 function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id])},60)}
 async function placed(id,lat,lng){

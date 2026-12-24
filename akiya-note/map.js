@@ -120,7 +120,7 @@ const MapView = (() => {
       const [g, c] = LOOK[h.status] || LOOK['見つけた'];
       const icon = L.divIcon({ className: 'pin' + (due(h) ? ' duep' : ''), html: `<i style="background:${c}"><b>${g}</b></i>`, iconSize: [36, 44], iconAnchor: [18, 41], popupAnchor: [0, -40] });
       if (!pins[id]) pins[id] = L.marker([h.lat, h.lng], { icon, title: h.addr }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270 }).addTo(map);
-      else pins[id].setLatLng([h.lat, h.lng]).setIcon(icon);
+      else { pins[id].setLatLng([h.lat, h.lng]).setIcon(icon); if (pins[id].isPopupOpen()) pins[id].getPopup().update(); }
     }
   }
   function place(id, h) {
@@ -135,7 +135,7 @@ const MapView = (() => {
     here: () => pos,
     focus(h, id) { follow = false; $('meB').setAttribute('aria-pressed', false); map.setView([h.lat, h.lng], 18); pins[id]?.openPopup(); },
     setTracks(t) { tracks = rec ? { ...t, [rec.id]: rec } : t; drawRoads(); },
-    tracks: () => Object.values(tracks).filter(t => t !== rec).sort((a, b) => b.start - a.start),
+    tracks: () => Object.values(tracks).filter(t => t !== rec && t.pts?.length > 1).sort((a, b) => b.start - a.start),
     async drop(id) { await Store.del('tracks', id); delete tracks[id]; drawRoads(); },
     // ピンの位置から町名を調べる（国土地理院）
     async town(a, b) {
