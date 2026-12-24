@@ -171,7 +171,7 @@ document.addEventListener('change',async e=>{
 $('q').addEventListener('input',list);
 addEventListener('hashchange',()=>{render();MapView.show();scrollTo(0,0)});
 
-function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show();MapView.place(id,H[id])},60)}
+function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id])},60)}
 async function placed(id,lat,lng){
   if(id){if(await save(id,{lat,lng}))toast('ピンの位置を保存しました');return}
   spot={lat,lng};open('house');

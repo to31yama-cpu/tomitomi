@@ -2,7 +2,7 @@
 const MapView = (() => {
   const $ = i => document.getElementById(i);
   const LOOK = { '見つけた': ['見', '#12489b'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
-  let map, pins = {}, me, ring, pos = null, watch = null, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
+  let map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
   const cut = (a, b) => { const d = dist(a, b); return d > 300 || (b[2] - a[2] > 60000 && d > 100); };
@@ -30,7 +30,10 @@ const MapView = (() => {
     $('roads').onchange = () => { mem('roads', $('roads').value); drawRoads(); };
     $('placeOk').onclick = () => { const c = map.getCenter(), id = placing.id; endPlace(); hooks.placed(id, +c.lat.toFixed(6), +c.lng.toFixed(6)); };
     $('placeNo').onclick = endPlace;
-    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (rec) { keepOn(); relocate(); } });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { flush(); if (!rec) rest(); }
+      else if (rec) { keepOn(); relocate(); } else if (mem('geo') && shown) locate();
+    });
     addEventListener('pagehide', flush);
     if (mem('geo')) { follow = !v; locate(); }
     state();
@@ -41,6 +44,8 @@ const MapView = (() => {
     if (!navigator.geolocation) return hooks.toast('この端末では現在地を使えません');
     watch = navigator.geolocation.watchPosition(fix, bad, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
   }
+  // 記録していない間は、地図を見ているときだけ現在地を取る（電池のため）
+  function rest() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; }
   function relocate() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; locate(); }
   function bad(e) {
     if (e.code === 1) {
@@ -126,7 +131,8 @@ const MapView = (() => {
   function endPlace() { placing = null; $('placing').hidden = $('placeActs').hidden = true; $('mapActs').hidden = false; map.invalidateSize({ pan: false }); }
   return {
     init, houses, place, km,
-    show: () => map.invalidateSize(),
+    show(on) { shown = on; if (on) { map.invalidateSize(); if (mem('geo')) locate(); } else if (!rec) rest(); },
+    here: () => pos,
     focus(h, id) { follow = false; $('meB').setAttribute('aria-pressed', false); map.setView([h.lat, h.lng], 18); pins[id]?.openPopup(); },
     setTracks(t) { tracks = rec ? { ...t, [rec.id]: rec } : t; drawRoads(); },
     tracks: () => Object.values(tracks).filter(t => t !== rec).sort((a, b) => b.start - a.start),
