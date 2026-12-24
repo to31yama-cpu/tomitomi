@@ -19,7 +19,7 @@
 <div id="stage"><div id="map"></div>
 <div class="over tl"><select id="roads" aria-label="表示する道"><option value="today">今日の道</option><option value="month">30日分の道</option><option value="all">すべての道</option><option value="none">道を隠す</option></select></div>
 <div class="over tr"><button id="baseB">写真</button></div>
-<div class="over br"><button id="meB" aria-pressed="false">現在地</button></div>
+<div class="over br"><label class="file cam">写真をとる<input type="file" id="shot" accept="image/*" capture="environment"></label><button id="meB" aria-pressed="false">現在地</button></div>
 <div id="recT" role="status" hidden></div>
 <div id="geoNo" role="alert" hidden><b>位置情報が許可されていません</b><p>スマホの設定で、Safari か Chrome の位置情報を「許可」にしてから「現在地」を押してください。ピンは手で合わせて刺せます。</p></div>
 <div id="placing" hidden><div id="cross"><i style="background:#e0401f"><b>家</b></i></div></div></div>

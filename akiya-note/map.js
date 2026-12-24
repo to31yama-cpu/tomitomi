@@ -29,7 +29,7 @@ const MapView = (() => {
     $('roads').value = mem('roads') || 'today';
     $('roads').onchange = () => { mem('roads', $('roads').value); drawRoads(); };
     $('placeOk').onclick = () => { const c = map.getCenter(), id = placing.id; endPlace(); hooks.placed(id, +c.lat.toFixed(6), +c.lng.toFixed(6)); };
-    $('placeNo').onclick = endPlace;
+    $('placeNo').onclick = () => { endPlace(); hooks.unplaced(); };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { flush(); if (!rec) rest(); }
       else if (rec) { keepOn(); relocate(); } else if (mem('geo') && shown) locate();
@@ -89,7 +89,7 @@ const MapView = (() => {
     const r = rec; r.end = Date.now(); unsaved = 1; flush(); rec = null;
     if (r.pts.length < 2) { delete tracks[r.id]; Store.del('tracks', r.id).catch(() => {}); if (!quiet) hooks.toast('動いた記録がなかったため、保存しませんでした'); }
     else hooks.toast(`${km(r.pts).toFixed(1)}kmの道を保存しました`);
-    lock?.release().catch(() => {}); lock = null; drawRoads(); state(); hooks.changed();
+    lock?.release().catch(() => {}); lock = null; drawRoads(); state(); hooks.changed(); if (!shown) rest();
   }
   async function keepOn() { try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; } }
   function state(msg) {
@@ -133,6 +133,7 @@ const MapView = (() => {
     init, houses, place, km,
     show(on) { shown = on; if (on) { map.invalidateSize(); if (mem('geo')) locate(); } else if (!rec) rest(); },
     here: () => pos,
+    look: p => map.setView(p, 18),
     focus(h, id) { follow = false; $('meB').setAttribute('aria-pressed', false); map.setView([h.lat, h.lng], 18); pins[id]?.openPopup(); },
     setTracks(t) { tracks = rec ? { ...t, [rec.id]: rec } : t; drawRoads(); },
     tracks: () => Object.values(tracks).filter(t => t !== rec && t.pts?.length > 1).sort((a, b) => b.start - a.start),
