@@ -26,6 +26,7 @@ function save(id,patch){
   const before=H[id];
   if(patch===null)delete H[id];else H[id]={...before,...patch};
   const full=H[id];
+  stale();
   const run=chain.then(()=>patch===null?Store.del('houses',id):Store.put('houses',id,full));
   chain=run.catch(()=>{});
   render();
@@ -43,7 +44,7 @@ function card(id){const h=H[id],d=document.createElement('div');
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+two(d.getMinutes())};
 function trackList(){const t=MapView.tracks();$('tracks').innerHTML=t.map(x=>`<div class="track"><span>${fmt(today(new Date(x.start)))} ${hm(x.start)}〜${hm(x.end||x.pts.at(-1)?.[2]||x.start)}　<b>${MapView.km(x.pts).toFixed(1)}km</b></span><button class="del" data-track="${E(x.id)}">削除</button></div>`).join('')||'<p class="sub">まだありません。地図の「道の記録を始める」で残せます。</p>'}
 function list(){
-  trackList();
+  trackList();backupNote();
   const all=Object.entries(H),due=all.filter(([,h])=>isDue(h)).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate));
   $('due').textContent=loaded?due.length:'–';
   $('route').hidden=!due.length;
@@ -174,13 +175,29 @@ async function placed(id,lat,lng){
 }
 const toUrl=b=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(b)});
 let ready=null;
+function stale(){if(ready){ready=null;const b=document.querySelector('[data-go=export]');if(b)b.textContent='控えを保存'}}
+// 写真は1枚ずつ文字にして小分けに持つ（全部を1つの長い文にすると、枚数が多いとき落ちるため）
+async function pack(){
+  await chain;
+  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),houses:await Store.all('houses'),tracks:await Store.all('tracks')}).slice(0,-1)+',"photos":{'];
+  let first=true;
+  for(const k of await Store.keys('photos')){const b=await Store.get('photos',k);if(!b)continue;parts.push(new Blob([(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b))]));first=false}
+  return [...parts,'}}'];
+}
+const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const madeBackup=()=>{mem('backupAt',today());backupNote()};
+async function backupNote(){
+  const d=mem('backupAt'),n=Object.keys(H).length,old=!d||(new Date(today())-new Date(d))/864e5>=14;
+  $('backupT').textContent=d?`最後に控えを保存した日 ${fmt(d)}${old&&n?'。2週間以上たっています':''}`:n?'控えはまだ保存していません':'';
+  $('backupT').classList.toggle('hot',!!(old&&n));
+}
 async function backup(b){
   try{
-    if(!ready){b.disabled=true;b.textContent='準備中…';const ph=await Store.all('photos'),photos={};for(const k in ph)photos[k]=await toUrl(ph[k]);
-      ready=new File([JSON.stringify({app:'akiya-note',v:1,houses:H,tracks:await Store.all('tracks'),photos})],`akiya-note-${today()}.json`,{type:'application/json'});b.disabled=false;b.textContent='ファイルを書き出す';return}
+    if(!ready){b.disabled=true;b.textContent='準備中…';
+      ready=new File(await pack(),`akiya-note-${today()}.json`,{type:'application/json'});b.disabled=false;b.textContent='ファイルを書き出す';return}
     const f=ready;ready=null;b.textContent='控えを保存';
-    if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent)){await navigator.share({files:[f]});return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent)){await navigator.share({files:[f]});madeBackup();return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();madeBackup();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }catch(e){b.disabled=false;b.textContent='控えを保存';ready=null;if(e?.name!=='AbortError')toast('控えを作れませんでした')}
 }
 async function restore(f){
@@ -193,7 +210,7 @@ async function restore(f){
     await load();toast(`${n}軒を戻しました。すでにある家はそのままです`);
   }catch{toast('このファイルは読み込めませんでした')}
 }
-async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;render()}
+async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
 MapView.init({toast,placed,changed:trackList});
 load().catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 navigator.storage?.persist?.().catch(()=>{});
