@@ -214,5 +214,9 @@ async function load(){H=await Store.all('houses');MapView.setTracks(await Store.
 MapView.init({toast,placed,changed:trackList});
 load().catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 navigator.storage?.persist?.().catch(()=>{});
-navigator.serviceWorker?.register('sw.js').catch(()=>{});
+const sw=navigator.serviceWorker;
+if(sw){const had=!!sw.controller;
+  sw.addEventListener('controllerchange',()=>{if(had)$('newV').hidden=false});
+  sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
+$('newV').addEventListener('click',()=>location.reload());
 }

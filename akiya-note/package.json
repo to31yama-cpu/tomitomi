@@ -2,6 +2,7 @@
   "name": "akiya-note",
   "private": true,
   "scripts": {
+    "stamp": "node tests/stamp.mjs",
     "start": "node tests/server.mjs",
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium"
