@@ -15,7 +15,7 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const at=h=>h.lat!=null?h.lat+','+h.lng:h.addr;
 const map=h=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(at(h));
 
-let H={},P={},spot=null,view='map',chain=Promise.resolve(),filter='すべて',cur=null,loaded=false,tt;
+let H={},P={},spot=null,view='map',chain=Promise.resolve(),filter='すべて',sort='plan',cur=null,loaded=false,tt;
 const now=()=>H[location.hash.slice(1)];
 const active=h=>h.status!=='見送り';
 const isDue=h=>active(h)&&h.nextDate&&h.nextDate<=today();
@@ -53,8 +53,8 @@ function list(){
   $('filters').innerHTML=['すべて','今日まで',...STATUS].map(f=>{const n=all.filter(([,h])=>f==='すべて'||(f==='今日まで'?isDue(h):h.status===f)).length;return `<button data-f="${f}" aria-pressed="${f===filter}">${f} ${n}</button>`}).join('');
   const q=$('q').value.trim().toLowerCase();
   const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
-    .sort(([,a],[,b])=>active(b)-active(a)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
-  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':''}</span></button>`}).join('')
+    .sort(([,a],[,b])=>active(b)-active(a)||(sort==='near'?(dist(a)??1e9)-(dist(b)??1e9):sort==='new'?(b.made||0)-(a.made||0):0)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
+  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></button>`}).join('')
     ||`<p class="empty sub">${!loaded?'読み込み中…':all.length?'あてはまる家がありません':'気になる空き家を見つけたら、地図の「家にピンを刺す」で登録できます。'}</p>`;
 }
 const sorted=h=>[...(h.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
@@ -107,6 +107,8 @@ function areaSec(h,id){const r=areaRows(h),busy=looking.has(id);
   return sec('area','周辺データ',h.lat!=null?`<button data-go="survey"${busy?' disabled':''}>${busy?'調べています…':r.length?'調べ直す':'調べる'}</button>`:'',(h.lat==null?'<p class="sub">ピンを刺すと、道の幅や災害の区域を自動で調べます。</p>':r.length?dl(r)+`<p class="sub">${fmt(today(new Date(h.area.at)))}に取得。${h.area.err?.length?`${h.area.err.map(k=>NAME[k]).join('・')}は取れませんでした。`:''}道の幅は歩道を含むおおよその区分です。「色なし」は公表された区域の外という意味で、安全とは限りません。取引の前に役所で確かめてください。</p>`:busy?'<p class="sub">公的なデータを見に行っています。</p>':'<p class="sub">まだ調べていません。</p>')
   +`<h3>路線価・地価を見る</h3><p class="sub">路線価は自動で取れる無料の公的データがないため、下の地図で見て「物件の情報」に入れてください。評価の目安は自動で計算します。</p><p class="chips links"><button data-go="copyaddr">住所をコピー</button><a href="https://www.chikamap.jp/chikamap/" target="_blank" rel="noopener">全国地価マップ</a><a href="https://www.rosenka.nta.go.jp/" target="_blank" rel="noopener">国税庁の路線価図</a><a href="https://www.reinfolib.mlit.go.jp/" target="_blank" rel="noopener">不動産情報ライブラリ</a>${h.lat!=null?`<a href="https://disaportal.gsi.go.jp/hazardmap/maps/index.html?ll=${+h.lat}%2C${+h.lng}&z=16&base=pale" target="_blank" rel="noopener">重ねるハザードマップ</a>`:''}</p>
   <p class="sub credit">出典：<a href="https://github.com/gsi-cyberjapan/gsimaps-vector-experiment" target="_blank" rel="noopener">国土地理院ベクトルタイル提供実験</a>、国土地理院の標高データ、<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">ハザードマップポータルサイト</a>（加工して表示）</p>`)}
+const TODO=['登記を調べる','役所で道路を確認する','水道・下水を確認する','路線価を見る','持ち主に手紙を出す','近所にもう一度聞く'];
+const todoSec=h=>{const t=h.todos||[],n=TODO.filter(x=>!t.some(y=>y.t===x));return sec('todo','やること',btn('todo','足す'),(t.map(x=>`<div class="todo"><button data-todo="${E(x.id)}" aria-pressed="${!!x.done}"><i></i><span>${E(x.t)}</span></button><button class="del" data-todel="${E(x.id)}" aria-label="${E(x.t)}を消す">消す</button></div>`).join('')||'<p class="sub">押すと、この家のやることに入ります。</p>')+(n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button data-toadd="${x}">＋ ${x}</button>`).join('')}</div>`:''))};
 function detail(h){
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=scrollY;
@@ -116,6 +118,7 @@ function detail(h){
 ${h.note?`<p class="pre" style="margin-top:8px">${E(h.note)}</p>`:''}
 <h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}`
 +sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>')
++todoSec(h)
 +sec('visits','訪問の記録',`<span class="sub">${(h.visits||[]).length}回</span>`,sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>')
 +talkSec(h)
 +sec('photos','写真','<label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label>',`<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="${E(h.photoInfo?.[p]?.kind||'写真')}を大きく見る"><img data-pid="${E(p)}" alt="${E(h.photoInfo?.[p]?.kind||'現地の写真')}">${h.photoInfo?.[p]?.kind?`<span>${E(h.photoInfo[p].kind)}</span>`:''}</button>`).join('')||'<p class="sub none">外観、前の道、傷んだ所を撮っておくと後で比べられます</p>'}</div>`)
@@ -160,6 +163,7 @@ async function giveShots(to){
   if(p){MapView.look(p);await placed(null,+p[0].toFixed(6),+p[1].toFixed(6))}else{toast('地図を動かして、家の場所を決めてください');pin(null)}
 }
 const F={
+ todo:()=>['やることを足す','<label>内容<input name="t" id="f-t" maxlength="80" required></label>'],
  photo:(h,_,p)=>{const i=h.photoInfo?.[p]||{};return ['写真',`<img data-pid="${E(p)}" alt="${E(i.kind||'現地の写真')}"><fieldset><label>何の写真<select name="kind" id="f-kind"><option value="">選ばない</option>${opt(SHOT,i.kind)}</select></label><label>メモ<input name="memo" id="f-memo" maxlength="120" value="${E(i.memo)}"></label></fieldset><button type="button" class="del" data-go="delphoto" data-p="${E(p)}">写真を削除</button>`]},
  talk:(h,_,tid)=>{const t=h.talks?.find(x=>x.id===tid);return [t?'近所の話を直す':'近所の話',`<label>聞いた内容<textarea name="memo" id="f-memo" rows="5" maxlength="3000" required placeholder="聞いたとおりに。キーボードのマイクで話して入れることもできます">${E(t?.memo)}</textarea></label><fieldset><label>だれから<select name="from" id="f-from">${opt(FROM,t?.from)}</select></label><label>名前など（任意）<input name="who" id="f-who" maxlength="40" value="${E(t?.who)}"></label><label>確かさ<select name="sure" id="f-sure">${opt(SURE,t?.sure)}</select></label><label>聞いた日<input type="date" name="date" id="f-date" required value="${t?.date||today()}"></label></fieldset><label class="check"><input type="checkbox" name="key" id="f-key" value="1"${t?.key?' checked':''}>持ち主につながる話</label>${t?'<button type="button" class="del" data-go="deltalk">この話を削除</button>':''}`]},
  info:h=>['物件の情報',infoForm(h.info)],
@@ -197,6 +201,7 @@ $('dlg').addEventListener('submit',async e=>{
     if(!vid){if(x.result==='断られた'){p.status='見送り';p.nextDate=''}else if(after!=='keep'){p.nextDate=after?plus(+after):'';if(after)p.nextWhat='訪問'}}
     ok=await save(id,p)}
   else if(kind==='del')ok=await wipe(id);
+  else if(kind==='todo'){if(!d.t){$('ok').disabled=false;return}ok=await save(id,{todos:[...(h.todos||[]),{id:nid('d'),t:d.t,done:false}]})}
   else if(kind==='photo')ok=await save(id,{photoInfo:{...h.photoInfo,[vid]:{...h.photoInfo?.[vid],kind:d.kind,memo:d.memo}}});
   else if(kind==='talk'){const x={from:d.from,who:d.who,sure:d.sure,date:d.date,memo:d.memo,key:!!d.key},ts=h.talks||[];if(!x.memo){$('ok').disabled=false;return}ok=await save(id,{talks:vid?ts.map(t=>t.id===vid?{...t,...x}:t):[...ts,{id:nid('k'),...x}]})}
   else if(kind==='info')ok=await save(id,{info:{...h.info,...d}});
@@ -233,12 +238,15 @@ document.addEventListener('click',async e=>{
   else if(s.form)open(s.form,id);
   else if(s.visit)open('visit',id,s.visit);
   else if(s.talk)open('talk',id,s.talk);
+  else if(s.toadd)save(id,{todos:[...(h.todos||[]),{id:nid('d'),t:s.toadd,done:false}]});
+  else if(s.todo)save(id,{todos:h.todos.map(x=>x.id===s.todo?{...x,done:!x.done}:x)});
+  else if(s.todel)save(id,{todos:h.todos.filter(x=>x.id!==s.todel)});
   else if(s.st)save(id,s.st==='見送り'?{status:s.st,nextDate:''}:{status:s.st});
   else if(s.ck){const c=h.checks||[];save(id,{checks:c.includes(s.ck)?c.filter(x=>x!==s.ck):[...c,s.ck]})}
   else if(s.part){const d={...h.damage};d[s.part]===s.l?delete d[s.part]:d[s.part]=s.l;save(id,{damage:d})}
   else if(s.photo){open('photo',id,s.photo);pics()}
   else if(s.go==='copy'){
-    const t=[h.addr,h.lat!=null&&map(h),'状況：'+h.status,h.nextDate&&`次の予定：${fmt(h.nextDate)} ${h.nextWhat||'訪問'}`,h.note&&'メモ：'+h.note,infoRows(h.info).length&&'物件：'+[...infoRows(h.info),...Calc.notes(h.info)].map(([k,v])=>k+' '+v).join('、'),areaRows(h).length&&'周辺：'+areaRows(h).map(([k,v])=>k+' '+v).join('、'),(h.checks||[]).length&&'外観・場所：'+h.checks.join('、'),Object.keys(h.damage||{}).length&&'傷み：'+PARTS.filter(p=>h.damage[p]).map(p=>p+' '+h.damage[p]).join('、'),(h.owner||h.phone||h.ownerNote)&&'持ち主：'+[h.owner,h.phone,h.ownerNote].filter(Boolean).join(' / '),...sorted(h).map(v=>`${fmt(v.date)} ${v.result} ${v.memo}`),...talks(h).map(t=>`近所の話 ${fmt(t.date)} ${t.from}（${t.sure}） ${t.memo}`)].filter(Boolean).join('\n');
+    const t=[h.addr,h.lat!=null&&map(h),'状況：'+h.status,h.nextDate&&`次の予定：${fmt(h.nextDate)} ${h.nextWhat||'訪問'}`,h.note&&'メモ：'+h.note,(h.todos||[]).some(t=>!t.done)&&'やること：'+h.todos.filter(t=>!t.done).map(t=>t.t).join('、'),infoRows(h.info).length&&'物件：'+[...infoRows(h.info),...Calc.notes(h.info)].map(([k,v])=>k+' '+v).join('、'),areaRows(h).length&&'周辺：'+areaRows(h).map(([k,v])=>k+' '+v).join('、'),(h.checks||[]).length&&'外観・場所：'+h.checks.join('、'),Object.keys(h.damage||{}).length&&'傷み：'+PARTS.filter(p=>h.damage[p]).map(p=>p+' '+h.damage[p]).join('、'),(h.owner||h.phone||h.ownerNote)&&'持ち主：'+[h.owner,h.phone,h.ownerNote].filter(Boolean).join(' / '),...sorted(h).map(v=>`${fmt(v.date)} ${v.result} ${v.memo}`),...talks(h).map(t=>`近所の話 ${fmt(t.date)} ${t.from}（${t.sure}） ${t.memo}`)].filter(Boolean).join('\n');
     navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('この表示ではコピーできません'))}
 });
 async function shrink(f){
@@ -253,6 +261,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='shot'){e.target.value='';now()?addPhotos(location.hash.slice(1),fs):pickHouse(fs)}
 });
 $('q').addEventListener('input',list);
+$('sort').addEventListener('change',()=>{sort=$('sort').value;if(sort==='near'&&!MapView.here())toast('地図で「現在地」を押すと、近い順に並びます');list()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)render()});
 addEventListener('hashchange',()=>{render();MapView.show(!$('mapv').hidden);scrollTo(0,0)});
 

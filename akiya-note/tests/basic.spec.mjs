@@ -105,6 +105,7 @@ test('先に決めた予定は、訪問を記録しても黙って消えない',
   await page.locator('[data-form=next]').click();
   await page.locator('#f-nextDate').fill('2099-01-15');
   await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
   await page.locator('#act').click();
   await page.locator('#f-memo').fill('様子を見ただけ');
   await page.locator('#ok').click();
@@ -138,6 +139,7 @@ test('入力の途中で閉じても、続きから書ける', async ({ page, co
   await page.reload();
   await expect(page.locator('#f-note')).toHaveValue('柿の木が目印');
   await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
   await expect(page.locator('.pin')).toHaveCount(1);
   await page.reload();
   await expect(page.locator('.pin')).toHaveCount(1);

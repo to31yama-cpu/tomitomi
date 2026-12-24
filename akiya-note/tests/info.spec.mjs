@@ -102,3 +102,32 @@ test('周辺データが取れないときは「色なし」と言わず、取�
   await expect(s).toContainText('取れませんでした');
   await expect(s.locator('dl')).not.toContainText('色なし');
 });
+
+test('やることを足して、終わった印を付けられる', async ({ page, context }) => {
+  await start(page, context);
+  await addHouse(page, 'やることの家');
+  await openHouse(page);
+  await page.locator('[data-toadd="登記を調べる"]').click();
+  await page.locator('#s-todo [data-form=todo]').click();
+  await page.locator('#f-t').fill('井戸を見る');
+  await page.locator('#ok').click();
+  await expect(page.locator('#dlg')).toBeHidden();
+  await page.locator('[data-todo]').first().click();
+  await expect(page.locator('[data-todo]').first()).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-go=back]').click();
+  await expect(page.locator('.house')).toContainText('やること 1');
+});
+
+test('近い順に並べ替えられる', async ({ page, context }) => {
+  await start(page, context);
+  await at(page, 'h-far', { addr: '遠い家', made: 9, lat: HOME.latitude + .02 });
+  await at(page, 'h-near', { addr: '近い家', made: 1, lat: HOME.latitude + .002 });
+  await page.reload();
+  await page.locator('#meB').click();
+  await expect(page.locator('.me')).toBeVisible();
+  await page.locator('[data-tab=list]').click();
+  await expect(page.locator('.house').first()).toContainText('遠い家');
+  await page.locator('#sort').selectOption('near');
+  await expect(page.locator('.house').first()).toContainText('近い家');
+  await expect(page.locator('.house').first()).toContainText('220m');
+});
