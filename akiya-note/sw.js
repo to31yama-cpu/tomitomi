@@ -1,6 +1,6 @@
 // アプリ本体と、一度見た地図を端末に残す
 // VER は tests/stamp.mjs が中身から作る。ファイルを直したら npm run stamp
-const VER = '56465984bc';
+const VER = 'b0707edbec';
 const APP = 'app-' + VER, TILES = 'tiles-v1', MAX = 1500;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'store.js', 'calc.js', 'gpx.js', 'sync.js', 'stats.js', 'sum.js', 'vector-tile.js', 'area.js', 'map.js', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

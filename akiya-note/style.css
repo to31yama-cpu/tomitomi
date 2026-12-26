@@ -173,6 +173,7 @@ ol{margin:0;padding-left:1.5em}li{margin-bottom:6px}li::marker{font-weight:900;c
 #trackNow{position:absolute;z-index:1000;left:12px;right:12px;top:calc(70px + var(--st));background:#fff;color:#10182a;border-radius:10px;box-shadow:0 1px 6px #0006;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 14px;font-weight:700}
 #trackNow button{background:#edf3fd;color:#0f4396;border:0;flex:none}
 .goal{background:#d4331a;color:#fff;border:2px solid #fff;border-radius:50%;font:900 13px/22px "Hiragino Sans","Noto Sans JP",sans-serif;text-align:center;box-shadow:0 1px 4px #0008}
+.pick .sub{white-space:nowrap}
 .way{text-align:left;padding:14px 16px;display:grid;gap:2px}.way:first-of-type{background:var(--plate);border-color:var(--plate);color:#fff}.way b{font-size:18px}.way span{font-weight:500;font-size:15px}
 
 /* まとめ */
