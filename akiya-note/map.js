@@ -6,8 +6,9 @@ const MapView = (() => {
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
   const cut = (a, b) => { const d = dist(a, b); return d > 300 || (b[2] - a[2] > 60000 && d > 100); };
-  function segs(p) { const s = []; p.forEach((x, i) => i && !cut(p[i - 1], x) ? s.at(-1).push(x) : s.push([x])); return s; }
-  const km = p => segs(p).reduce((n, s) => n + s.reduce((m, x, i) => i ? m + dist(s[i - 1], x) : 0, 0), 0) / 1000;
+  // 取り込んだ道は区切り（brk）を持つ。このアプリで録った道は間のあき方で区切る
+  function segs(t) { const p = t.pts, b = t.brk && new Set(t.brk), s = []; p.forEach((x, i) => i && !(b ? b.has(i) : cut(p[i - 1], x)) ? s.at(-1).push(x) : s.push([x])); return s; }
+  const km = t => segs(t).reduce((n, s) => n + s.reduce((m, x, i) => i ? m + dist(s[i - 1], x) : 0, 0), 0) / 1000;
 
   function init(h) {
     hooks = h;
@@ -92,7 +93,7 @@ const MapView = (() => {
   function stop(quiet) {
     const r = rec; r.end = Date.now(); unsaved = 1; flush(); rec = null;
     if (r.pts.length < 2) { delete tracks[r.id]; Store.del('tracks', r.id).catch(() => {}); if (!quiet) hooks.toast('動いた記録がなかったため、保存しませんでした'); }
-    else hooks.toast(`${km(r.pts).toFixed(1)}kmの道を保存しました`);
+    else hooks.toast(`${km(r).toFixed(1)}kmの道を保存しました`);
     lock?.release().catch(() => {}); lock = null; drawRoads(); state(); hooks.changed(); if (!shown) rest();
   }
   async function keepOn() { try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; } }
@@ -100,12 +101,12 @@ const MapView = (() => {
     $('recB').textContent = rec ? '記録を止める' : '道の記録を始める';
     $('recB').classList.toggle('on', !!rec);
     $('recT').hidden = !rec;
-    if (rec) $('recT').textContent = msg || (!rec.pts.length ? '現在地を待っています…' : '') || `記録中 ${km(rec.pts).toFixed(2)}km`;
+    if (rec) $('recT').textContent = msg || (!rec.pts.length ? '現在地を待っています…' : '') || `記録中 ${km(rec).toFixed(2)}km`;
   }
-  const same = t => new Date(t).toDateString() === new Date().toDateString();
+  const isToday = t => new Date(t).toDateString() === new Date().toDateString();
   function line(t, to) {
-    const td = same(t.start);
-    for (const s of segs(t.pts)) if (s.length > 1) {
+    const td = isToday(t.start);
+    for (const s of segs(t)) if (s.length > 1) {
       const ll = s.map(p => [p[0], p[1]]);
       L.polyline(ll, { color: '#fff', weight: 9, opacity: .8, interactive: false }).addTo(to);
       L.polyline(ll, { color: td ? '#d4331a' : '#1a5fd0', weight: 5, opacity: td ? .95 : .65, interactive: false }).addTo(to);
@@ -117,7 +118,7 @@ const MapView = (() => {
     const m = $('roads').value; lines.clearLayers(); drawLive();
     if (m === 'none') return;
     for (const t of Object.values(tracks).sort((a, b) => a.start - b.start)) {
-      if (t === rec || (!same(t.start) && (m === 'today' || (m === 'month' && Date.now() - t.start > 30 * 864e5)))) continue;
+      if (t === rec || (!isToday(t.start) && (m === 'today' || (m === 'month' && Date.now() - t.start > 30 * 864e5)))) continue;
       line(t, lines);
     }
   }

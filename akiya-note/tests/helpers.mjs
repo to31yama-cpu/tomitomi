@@ -62,3 +62,8 @@ export const seePhotos = (page, n) => expect(async () => {
   await page.evaluate(() => document.querySelector('.photos').scrollIntoView());
   await expect(page.locator('.photos img[src]')).toHaveCount(n, { timeout: 400 });
 }).toPass({ timeout: 6000 });
+// ルートヒストリーが書き出すファイルと同じ形。name を渡すと「ルートヒストリー用」になる
+export function rh(segs, { name, id = '1', desc = '' } = {}) {
+  const p = x => `<trkpt lat="${x.lat}" lon="${x.lon}">\n<time>${new Date(x.t).toISOString().replace('.000', '')}</time>\n<ele>${x.ele ?? 25.30000305175781}</ele>\n</trkpt>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RouteHistory" xmlns="http://www.topografix.com/GPX/1/1" xmlns:rh="https://www.ateow.com/rh">\n${name ? `<metadata>\n<name>${name}</name>\n<desc>${desc}</desc>\n<extensions><rh:id>${id}</rh:id></extensions>\n</metadata>\n` : ''}<trk>\n${segs.map(s => `<trkseg>\n${s.map(p).join('\n')}\n</trkseg>`).join('\n')}\n</trk>\n</gpx>\n`;
+}

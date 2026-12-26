@@ -43,7 +43,7 @@ function render(){
 function card(id){const h=H[id],d=document.createElement('div');
   d.innerHTML=`<b>${E(h.addr)}</b><br>${E(h.status)}${active(h)&&h.nextDate?`<br><span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</span>`:''}<div class="two"><button data-id="${E(id)}">詳しく</button><button class="main" data-vis="${E(id)}">訪問を記録</button></div>`;return d}
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+two(d.getMinutes())};
-function trackList(){const t=MapView.tracks();$('tracks').innerHTML=t.map(x=>`<div class="track"><span>${fmt(today(new Date(x.start)))} ${hm(x.start)}〜${hm(x.end||x.pts.at(-1)?.[2]||x.start)}　<b>${MapView.km(x.pts).toFixed(1)}km</b></span><button class="del" data-track="${E(x.id)}">削除</button></div>`).join('')||'<p class="sub">まだありません。地図の「道の記録を始める」で残せます。</p>'}
+function trackList(){const t=MapView.tracks();$('tracks').innerHTML=t.map(x=>`<div class="track"><span>${fmt(today(new Date(x.start)))} ${hm(x.start)}〜${hm(x.end||x.pts.at(-1)?.[2]||x.start)}　<b>${MapView.km(x).toFixed(1)}km</b></span><button class="del" data-track="${E(x.id)}">削除</button></div>`).join('')||'<p class="sub">まだありません。地図の「道の記録を始める」で残せます。</p>'}
 function list(){
   trackList();backupNote();
   const all=Object.entries(H),due=all.filter(([,h])=>isDue(h)).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate));
@@ -322,30 +322,14 @@ async function restore(f){
     await load();toast(`${n}軒を戻しました。すでにある家はそのままです`);
   }catch{toast('このファイルは読み込めませんでした')}
 }
-// ほかの記録アプリのGPXを、通った道に足す。同じ道は2回入れない
-function readGpx(text,when){
-  const d=new DOMParser().parseFromString(text,'application/xml');if(d.getElementsByTagName('parsererror').length)throw 0;
-  const all=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
-  return all(d,'trk').map(k=>{
-    const pts=[];let last=0;
-    for(const p of all(k,'trkpt')){
-      const a=parseFloat(p.getAttribute('lat')),b=parseFloat(p.getAttribute('lon'));
-      if(!(Math.abs(a)<=90&&Math.abs(b)<=180))continue;
-      const t=Date.parse(all(p,'time')[0]?.textContent||'')||(last?last+1000:when);
-      const l=pts.at(-1);last=t;
-      if(l&&far(l,[a,b])<5)continue;
-      pts.push([+a.toFixed(6),+b.toFixed(6),t]);
-    }
-    return {pts,end:last};
-  }).filter(t=>t.pts.length>1).map(({pts,end})=>{const s=pts[0][2];return {id:'tg'+Math.abs(s).toString(36)+'x'+pts.length.toString(36)+'x'+Math.round(Math.abs(pts[0][0]*1e6)+Math.abs(pts.at(-1)[1]*1e6)).toString(36),start:s,end:Math.max(end,s),pts}});
-}
+// 記録アプリのGPXを、通った道に足す。同じ道は1本のまま、続きがあれば伸ばす
 async function addGpx(fs){
   let n=0,same=0,bad=0,sum=0;const have=new Set(await Store.keys('tracks'));
   for(const f of fs){
-    let ts;try{ts=readGpx(await f.text(),f.lastModified||Date.now());if(!ts.length)throw 0}catch{bad++;continue}
+    let ts;try{ts=Gpx.read(await f.text(),f.lastModified||Date.now());if(!ts.length)throw 0}catch{bad++;continue}
     for(const t of ts){if(have.has(t.id)){same++;continue}
       try{await Store.put('tracks',t.id,t)}catch{bad++;continue}
-      have.add(t.id);n++;sum+=MapView.km(t.pts)}
+      have.add(t.id);n++;sum+=MapView.km(t)}
   }
   if(n)await load();
   toast([n&&`${n}本、${sum.toFixed(1)}kmの道を足しました`,same&&`${same}本はもう入っています`,bad&&`${bad}件は読めませんでした。GPXファイルか確かめてください`].filter(Boolean).join('。'));
