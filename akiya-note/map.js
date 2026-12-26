@@ -132,7 +132,7 @@ const MapView = (() => {
       const h = H[id]; if (h.lat == null) continue;
       const [g, c] = LOOK[h.status] || LOOK['見つけた'];
       const icon = L.divIcon({ className: 'pin' + (due(h) ? ' duep' : ''), html: `<i style="background:${c}"><b>${g}</b></i>`, iconSize: [36, 44], iconAnchor: [18, 41], popupAnchor: [0, -40] });
-      if (!pins[id]) pins[id] = L.marker([h.lat, h.lng], { icon, title: h.addr }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270 }).addTo(map);
+      if (!pins[id]) pins[id] = L.marker([h.lat, h.lng], { icon, title: h.addr }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270, autoPanPaddingTopLeft: [12, 76], autoPanPaddingBottomRight: [12, 12] }).addTo(map);
       else { pins[id].setLatLng([h.lat, h.lng]).setIcon(icon); if (pins[id].isPopupOpen()) pins[id].getPopup().update(); }
     }
   }
@@ -175,7 +175,7 @@ const MapView = (() => {
     // 売り物件の値札
     sales(list, card) {
       tags.clearLayers();
-      for (const [id, s, t] of list) L.marker([s.lat, s.lng], { title: s.addr, icon: L.divIcon({ className: 'tag' + (s.about ? ' about' : ''), html: `<b>${t}</b>`, iconSize: [0, 0] }) }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270, offset: [0, -26] }).addTo(tags);
+      for (const [id, s, t] of list) L.marker([s.lat, s.lng], { title: s.addr, zIndexOffset: 800, icon: L.divIcon({ className: 'tag' + (s.about ? ' about' : ''), html: `<b>${t}</b>`, iconSize: [0, 0] }) }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270, autoPanPaddingTopLeft: [12, 76], autoPanPaddingBottomRight: [12, 12], offset: [0, -26] }).addTo(tags);
     },
     // ピンの位置から町名と市町村の番号を調べる（国土地理院）
     async where(a, b) {

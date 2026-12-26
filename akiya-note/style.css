@@ -254,3 +254,4 @@ body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .b
 .subp{font-size:14px;color:#4c566b}.btnl{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #c9d2e3;border-radius:10px;font-weight:700;text-decoration:none}
 #dlg .take{min-height:52px;margin:4px 0}
 @media (min-width:1000px){#saleBox .sale,#dealBox .todo{max-width:760px}.deals .kpi dd{font-size:28px}}
+.tag b::before{content:"";position:absolute;inset:-10px -4px}
