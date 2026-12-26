@@ -16,6 +16,9 @@ const at=h=>h.lat!=null?h.lat+','+h.lng:h.addr;
 const map=h=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(at(h));
 
 let H={},P={},spot=null,view='map',chain=Promise.resolve(),filter='すべて',sort='plan',cur=null,loaded=false,tt;
+const wide=()=>matchMedia('(min-width:1000px)').matches;
+const getY=()=>wide()?$('panel').scrollTop:scrollY,setY=y=>wide()?$('panel').scrollTop=y:scrollTo(0,y);
+const BACK={map:'地図',list:'一覧',walk:'道',sum:'まとめ'};
 const now=()=>H[location.hash.slice(1)];
 const active=h=>h.status!=='見送り';
 const isDue=h=>active(h)&&h.nextDate&&h.nextDate<=today();
@@ -24,7 +27,7 @@ const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt
 // patchがnullなら削除
 function save(id,patch){
   const before=H[id];
-  if(patch===null)delete H[id];else H[id]={...before,...patch};
+  if(patch===null){delete H[id];markGone(id)}else H[id]=Sync.stamp(before,patch);
   const full=H[id];
   stale();
   const run=chain.then(()=>patch===null?Store.del('houses',id):Store.put('houses',id,full));
@@ -33,19 +36,59 @@ function save(id,patch){
   return run.then(()=>true,()=>{if(before)H[id]=before;else delete H[id];toast('保存できませんでした。端末の空き容量を確かめてください');render();return false});
 }
 function render(){
-  const h=now();if(!h&&/^#(map|list)$/.test(location.hash))view=location.hash.slice(1);
-  $('mapv').hidden=!!h||view!=='map';$('list').hidden=!!h||view!=='list';$('detail').hidden=!h;$('bar').hidden=!h;$('tabs').hidden=!!h;
-  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',!h&&b.dataset.tab===view));
+  const h=now();if(!h&&/^#(map|list|walk|sum)$/.test(location.hash))view=location.hash.slice(1);
+  const w=wide();document.body.dataset.view=h?'house':view;
+  $('mapv').hidden=w?!h&&view==='sum':!!h||view!=='map';$('list').hidden=!!h||(w?!/map|list/.test(view):view!=='list');$('walk').hidden=!!h||view!=='walk';$('sum').hidden=!!h||view!=='sum';
+  $('panel').hidden=!h&&view==='sum';$('detail').hidden=!h;$('bar').hidden=!h;$('tabs').hidden=!!h&&!w;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',!h&&(b.dataset.tab===view||(w&&view==='map'&&b.dataset.tab==='list'))));
   MapView.houses(H,isDue,card);
-  h?detail(h):list();
+  if(h)detail(h);else{if(!$('list').hidden)list();if(!$('walk').hidden)walk();if(!$('sum').hidden)sum()}
   if(h)survey(location.hash.slice(1));
 }
 function card(id){const h=H[id],d=document.createElement('div');
   d.innerHTML=`<b>${E(h.addr)}</b><br>${E(h.status)}${active(h)&&h.nextDate?`<br><span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</span>`:''}<div class="two"><button data-id="${E(id)}">詳しく</button><button class="main" data-vis="${E(id)}">訪問を記録</button></div>`;return d}
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+two(d.getMinutes())};
-function trackList(){const t=MapView.tracks();$('tracks').innerHTML=t.map(x=>`<div class="track"><span>${fmt(today(new Date(x.start)))} ${hm(x.start)}〜${hm(x.end||x.pts.at(-1)?.[2]||x.start)}　<b>${MapView.km(x).toFixed(1)}km</b></span><button class="del" data-track="${E(x.id)}">削除</button></div>`).join('')||'<p class="sub">まだありません。地図の「道の記録を始める」で残せます。</p>'}
+const copy=(t,ok)=>navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('この表示ではコピーできません'));
+const trackTime=t=>`${hm(t.start)}〜${hm(t.end||t.pts.at(-1)[2])}`;
+const spent=t=>{const m=Math.round(((t.end||t.pts.at(-1)[2])-t.start)/6e4);return m>=60?`${Math.floor(m/60)}時間${m%60}分`:`${m}分`};
+// 道の近くの家。その日に見つけた・訪ねた家は印を付ける
+const NEAR=50;
+function along(t){const d=today(new Date(t.start));return Object.entries(H).filter(([,h])=>h.lat!=null).map(([id,h])=>[id,h,MapView.near(t,h.lat,h.lng),h.made&&today(new Date(h.made))===d?'この日に登録':(h.visits||[]).some(v=>v.date===d)?'この日に訪問':'']).filter(x=>x[2]<=NEAR).sort((a,b)=>!!b[3]-!!a[3]||a[2]-b[2])}
+function passed(h){if(h.lat==null)return '';const t=MapView.tracks().filter(t=>MapView.near(t,h.lat,h.lng)<=NEAR);return t.length?`<p class="sub" style="margin-bottom:8px">近くを通った道 ${t.length}本（最後は${fmt(today(new Date(t[0].start)))}）</p>`:''}
+function walk(){
+  const t=MapView.tracks(),m=today().slice(0,7),mo=t.filter(x=>today(new Date(x.start)).startsWith(m));
+  $('walkKm').textContent=loaded?mo.reduce((n,x)=>n+MapView.km(x),0).toFixed(1):'–';
+  if(!walk.done&&loaded){walk.done=true;$('how').open=!t.some(x=>x.src)}
+  $('tracks').innerHTML=t.map(x=>`<button class="track" data-track="${E(x.id)}"><b>${fmt(today(new Date(x.start)))}</b><span>${x.name?`<strong>${E(x.name)}</strong>`:''}${trackTime(x)}・${spent(x)}</span><em>${MapView.km(x).toFixed(1)}<small>km</small></em></button>`).join('')||'<p class="sub">まだありません。歩いたあと、上のボタンで取り込むとここに並びます。</p>';
+}
+function trackDlg(id,vals){
+  const t=MapView.track(id);if(!t)return;cur={kind:'track',id};const n=along(t);
+  $('dlg').innerHTML=`<form id="fm"><h2 id="dlgT">${fmt(today(new Date(t.start)))}の道</h2><dl class="kpi"><div><dt>長さ</dt><dd>${MapView.km(t).toFixed(1)}<em>km</em></dd></div><div><dt>時間</dt><dd class="s">${spent(t)}</dd><small>${trackTime(t)}</small></div></dl><button type="button" class="main" data-go="seetrack" data-t="${E(id)}">地図で見る</button>
+<h3>この道の近くの家　${n.length}軒</h3>${n.map(([k,h,m,w])=>`<button type="button" class="pick" data-near="${E(k)}"><b>${E(h.addr)}</b><span class="sub">${w||`約${Math.round(m)}m`}</span></button>`).join('')||'<p class="sub">50m以内に登録した家はありません。</p>'}
+<label>名前（任意）<input name="name" id="f-name" maxlength="80" value="${E(t.name)}" placeholder="緑町の東側 など"></label><label>メモ<textarea name="memo" id="f-memo" rows="2" maxlength="500" placeholder="まだ回っていない道など">${E(t.memo)}</textarea></label><p class="sub">${E(t.src||'このアプリ')}で記録</p><button type="button" class="del" data-go="deltrack">この道を削除</button><div class="acts"><button type="button" data-go="close">閉じる</button><button class="main" id="ok">保存する</button></div></form>`;
+  if(vals)for(const k in vals){const f=$('fm').elements[k];if(f)f.value=vals[k]}
+  if(!$('dlg').open)$('dlg').showModal();
+}
+// 道の記録の始め方を選ぶ
+function askRec(){cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">道の記録</h2><button type="button" class="way" data-go="howwalk"><b>ルートヒストリーで録る</b><span>画面を消しても、ほかのアプリを使っても続く。終わったらここに取り込む</span></button><button type="button" class="way" data-go="recapp"><b>このアプリで録る</b><span>取り込みはいらない。画面をつけたまま、このアプリを開いておく</span></button><button type="button" data-go="close">やめる</button></form>`;$('dlg').showModal()}
+// まとめ
+let per='30',col=[2,true],dayOn='';
+const S=Summary({E,fmt,Calc,lastVisit:h=>lastVisit(h)});
+function sum(){
+  const T=MapView.tracks(),to=today(),all=[...T.map(t=>today(new Date(t.start))),...Object.values(H).flatMap(h=>[h.made&&today(new Date(h.made)),...(h.visits||[]).map(v=>v.date)])].filter(Boolean).sort();
+  const from=per==='all'?all[0]||to:plus(1-per),s=Stats.make(H,T,MapView.km,from,to),n=per==='all'?Math.min(60,Math.max(7,Math.round((new Date(to)-new Date(from))/864e5)+1)):Math.max(7,+per);
+  $('pers').innerHTML=[['1','今日'],['7','7日'],['30','30日'],['all','すべて']].map(([k,t])=>`<button data-per="${k}" aria-pressed="${k===per}">${t}</button>`).join('');
+  const days=Array.from({length:n},(_,i)=>plus(i-n+1)),m=per==='1'?Stats.make(H,T,MapView.km,days[0],to):s;
+  $('kpi').innerHTML=S.kpi(s);$('charts').innerHTML=S.charts({...s,days:m.days},STATUS,days);
+  if(!dayOn)dayOn=to;$('dayPick').value=dayOn;dayFill();
+  $('table').innerHTML=S.table(H,col);backupNote();
+}
+function dayFill(){const t=$('dayText');t.value=S.report(dayOn,H,MapView.tracks(),MapView.km,hm);t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+function save2(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function saveCsv(k){const f=new File([Stats.csv(S.csv(k,H,MapView.tracks(),MapView.km,INFO,hm))],`akiya-${k}-${today()}.csv`,{type:'text/csv'});
+  if(phone()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]}).catch(e=>e?.name!=='AbortError'&&toast('書き出せませんでした'));return}save2(f);toast('CSVを保存しました')}
+async function printHouse(){const im=[...document.querySelectorAll('#body img[data-pid]')];for(const i of im){const p=i.dataset.pid;if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(b)P[p]=URL.createObjectURL(b)}if(P[p]){i.src=P[p];await i.decode().catch(()=>{})}}window.print()}
 function list(){
-  trackList();backupNote();
   const all=Object.entries(H),due=all.filter(([,h])=>isDue(h)).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate));
   $('due').textContent=loaded?due.length:'–';
   $('route').hidden=!due.length;
@@ -114,11 +157,11 @@ let jumpX=0;
 function detail(h){
   jumpX=$('body').querySelector('.jump .chips')?.scrollLeft||0;
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
-  const y=scrollY;
+  const y=getY();
   const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road?f.road+(Calc.num(f.road)?'m（実測）':''):fresh(h)&&h.area.roads?.[0]?.d<=20&&h.area.roads[0].width]].filter(x=>x[1]);
   const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['area','周辺'],['look','外観'],['owner','持ち主']];
   const top=ph.find(p=>h.photoInfo?.[p]?.kind==='外観')||ph[0];
-  $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${view==='map'?'地図':'一覧'}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>
+  $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${BACK[view]}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>
 <div class="wrap title"><h1 class="plate addr">${E(h.addr)}</h1>
 ${one.length?`<p class="facts">${one.map(([k,v])=>`<b><span>${k}</span>${E(v)}</b>`).join('')}</p>`:''}
 ${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
@@ -127,7 +170,7 @@ ${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
 <div class="jump"><div class="chips scroll">${JUMP.map(([k,t])=>`<button data-jump="${k}">${t}</button>`).join('')}</div></div><div class="wrap">`
 +sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>')
 +todoSec(h)
-+sec('visits','訪問の記録',`<span class="sub">${(h.visits||[]).length}回</span>`,sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>')
++sec('visits','訪問の記録',`<span class="sub">${(h.visits||[]).length}回</span>`,passed(h)+sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>')
 +talkSec(h)
 +sec('photos','写真','<label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label>',`<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="${E(h.photoInfo?.[p]?.kind||'写真')}を大きく見る"><img data-pid="${E(p)}" alt="${E(h.photoInfo?.[p]?.kind||'現地の写真')}">${h.photoInfo?.[p]?.kind?`<span>${E(h.photoInfo[p].kind)}</span>`:''}</button>`).join('')||'<p class="sub none">外観、前の道、傷んだ所を撮っておくと後で比べられます</p>'}</div>`)
 +infoSec(h)
@@ -137,8 +180,8 @@ ${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
 <h3>傷みぐあい</h3>${PARTS.map(p=>`<div class="dam"><span>${p}</span><div role="group" aria-label="${p}">${LEVEL.map(l=>`<button data-part="${p}" data-l="${l}" aria-pressed="${dm[p]===l}">${l}</button>`).join('')}</div></div>`).join('')}
 <h3>場所の条件</h3>${chips(SITE,ck,'ck')}`)
 +sec('owner','持ち主',btn('owner','編集'),h.owner||h.phone||h.ownerNote?`<p><b>${E(h.owner||'名前は不明')}</b></p>${h.phone?`<p><a class="tel" href="tel:${E(h.phone.replace(/[^\d+]/g,''))}">${E(h.phone)}</a></p>`:''}<p class="pre">${E(h.ownerNote)}</p>`:'<p class="sub">まだわかっていません</p>')
-+`<section class="chips"><button data-go="copy">記録をコピー</button><button data-form="house">住所・メモを編集</button><button class="del" data-form="del">この家を削除</button></section></div>`;
-  const jx=jumpX;$('body').querySelector('.jump .chips').scrollLeft=jx;scrollTo(0,y);pics();
++`<section class="chips"><button data-go="copy">記録をコピー</button><button data-go="print" class="pc">印刷・PDF</button><button data-form="house">住所・メモを編集</button><button class="del" data-form="del">この家を削除</button></section></div>`;
+  const jx=jumpX;$('body').querySelector('.jump .chips').scrollLeft=jx;setY(y);pics();
 }
 
 // 写真は見える所に来た物だけ読む（枚数が増えても重くならないように）
@@ -184,6 +227,7 @@ const F={
  owner:h=>['持ち主',`<label>名前<input name="owner" id="f-owner" maxlength="60" value="${E(h.owner)}"></label><label>電話<input name="phone" id="f-phone" type="tel" maxlength="30" value="${E(h.phone)}"></label><label>メモ<textarea name="ownerNote" id="f-ownerNote" rows="3" maxlength="1000" placeholder="住んでいる所、売る・貸す気持ち、連絡しやすい時間">${E(h.ownerNote)}</textarea></label>`],
  del:h=>['この家を削除しますか？',`<p>${E(h.addr)} の訪問記録と写真も消えます。元に戻せません。</p>`,'削除する']};
 function open(kind,id,vid,vals){
+  if(kind==='track')return trackDlg(id,vals);
   const h=H[id],v=h?.visits?.find(x=>x.id===vid);
   if(!h&&(id||kind!=='house'))return;
   const [t,b,ok]=F[kind](h,v,vid);cur={kind,id,vid};
@@ -205,10 +249,11 @@ $('dlg').addEventListener('submit',async e=>{
   e.preventDefault();if(!cur)return;
   const {kind,id,vid}=cur,d=Object.fromEntries(new FormData(e.target)),h=H[id];let ok,nw;$('ok').disabled=true;
   for(const k in d)d[k]=d[k].trim();
-  if(kind==='house'){if(!d.addr){$('ok').disabled=false;return}
+  if(kind==='track'){const t=MapView.track(id),n={...t,name:d.name,memo:d.memo,upd:Date.now()};ok=await Store.put('tracks',id,n).then(()=>true,()=>{toast('保存できませんでした');return false});if(ok){stale();MapView.setTracks(await Store.all('tracks'));render()}}
+  else if(kind==='house'){if(!d.addr){$('ok').disabled=false;return}
     if(id)ok=await save(id,d);else{nw=nid('h-');ok=await save(nw,{...d,...spot,status:STATUS[0],made:Date.now(),visits:[],photos:[],checks:[],damage:{}})}}
   else if(kind==='visit'){const {after,...x}=d,vs=h.visits||[];
-    const p={visits:vid?vs.map(v=>v.id===vid?{...v,...x}:v):[...vs,{id:nid('v'),...x}]};
+    const p={visits:vid?vs.map(v=>v.id===vid?{...v,...x}:v):[...vs,{id:nid('v'),...x,...(x.date===today()?{at:Date.now()}:{})}]};
     if(!vid){if(x.result==='断られた'){p.status='見送り';p.nextDate=''}else if(after!=='keep'){p.nextDate=after?plus(+after):'';if(after)p.nextWhat='訪問'}}
     ok=await save(id,p)}
   else if(kind==='del')ok=await wipe(id);
@@ -228,13 +273,27 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const s=b.dataset,id=location.hash.slice(1),h=H[id];
   if(s.f){filter=s.f;list()}
   else if(s.id){location.hash=s.id}
+  else if(s.near){$('dlg').close();location.hash=s.near}
   else if(s.shot)giveShots(s.shot);
   else if(s.tab)location.hash=s.tab;
   else if(s.vis)open('visit',s.vis);
   else if(b.id==='act')open('visit',id);
   else if(s.go==='pin')pin(null);
-  else if(s.go==='export')backup(b);
-  else if(s.track){if(b.dataset.sure){await MapView.drop(s.track).catch(()=>toast('削除できませんでした'));trackList()}else{b.dataset.sure=1;b.textContent='本当に削除'}}
+  else if(s.go==='export')backup(b,true);
+  else if(s.go==='exportlite')backup(b,false);
+  else if(s.go==='recapp'){$('dlg').close();view='map';location.hash='map';render();MapView.start()}
+  else if(s.go==='howwalk'){$('dlg').close();location.hash='walk';setTimeout(()=>{$('how').open=true;setY(0)},60)}
+  else if(s.go==='seetrack'){const t=s.t;$('dlg').close();if(!wide()){view='map';location.hash='map'}render();setTimeout(()=>{MapView.show(true);MapView.showTrack(t)},80)}
+  else if(s.go==='deltrack'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}const t=cur.id;await MapView.drop(t).then(()=>{markGone(t);stale();toast('道を削除しました')},()=>toast('削除できませんでした'));$('dlg').close();render()}
+  else if(s.go==='back2'){giveBack()}
+  else if(s.go==='dropgone'){for(const k of gave.drop)await wipe(k);$('dlg').close();toast(`${gave.drop.length}軒を消しました`)}
+  else if(s.go==='copyday')copy($('dayText').value,'日報をコピーしました');
+  else if(s.go==='print')printHouse();
+  else if(s.csv)saveCsv(s.csv);
+  else if(s.per){per=s.per;sum()}
+  else if(s.col){const k=+s.col;col=[k,col[0]===k?!col[1]:k<3];$('table').innerHTML=S.table(H,col)}
+  else if(s.day)$('dayT').textContent=s.day;
+  else if(s.track)trackDlg(s.track);
   else if(s.go==='back')location.hash=view;
   else if(s.go==='close'){if(cur?.kind==='house'&&!cur.id)shots=[];$('dlg').close()}
   else if(s.go==='delvisit'){const c=cur;if(b.dataset.sure){if(await save(c.id,{visits:H[c.id].visits.filter(v=>v.id!==c.vid)}))$('dlg').close()}else{b.dataset.sure=1;b.textContent='もう一度押すと削除します'}}
@@ -274,26 +333,36 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='shot'||e.target.id==='shot2'){e.target.value='';now()?addPhotos(location.hash.slice(1),fs):pickHouse(fs)}
 });
 $('q').addEventListener('input',list);
+$('dayPick').addEventListener('change',()=>{dayOn=$('dayPick').value||today();dayFill()});
 $('sort').addEventListener('change',()=>{sort=$('sort').value;if(sort==='near'&&!MapView.here())toast('地図で「現在地」を押すと、近い順に並びます');list()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)render()});
-addEventListener('hashchange',()=>{render();MapView.show(!$('mapv').hidden);scrollTo(0,0)});
+let oldHash='';
+addEventListener('hashchange',()=>{const same=oldHash===location.hash;oldHash=location.hash;render();MapView.show(!$('mapv').hidden);if(!same)setY(0);const h=now();if(h&&wide()&&h.lat!=null)MapView.look([h.lat,h.lng],17)});
+matchMedia('(min-width:1000px)').addEventListener('change',()=>{render();MapView.show(!$('mapv').hidden)});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])];if(!fs.length)return;const j=fs.filter(f=>/json/i.test(f.name+f.type)),g=fs.filter(f=>!j.includes(f)&&!/^image\//.test(f.type));if(j.length)restore(j[0]);else if(g.length)addGpx(g)});
 
 function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id])},60)}
 async function placed(id,lat,lng){
-  if(id){if(await save(id,{lat,lng})){toast('ピンの位置を保存しました');tried.delete(id);survey(id)}return}
+  if(id){if(await save(id,{lat,lng})){toast('ピンの位置を保存しました');tried.delete(id);survey(id);const t=await MapView.town(lat,lng);if(t&&H[id])save(id,{town:t})}return}
   spot={lat,lng};open('house');
-  const t=await MapView.town(lat,lng),f=$('f-addr');
+  const t=await MapView.town(lat,lng),f=$('f-addr');if(t&&spot)spot.town=t;
   if(t&&f&&!f.value&&cur?.kind==='house'&&!cur.id)f.value=t;
 }
 const toUrl=b=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(b)});
+const phone=()=>/iPhone|iPad|Android/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+// 消した家と道の番号。もう一方の端末から戻ってこないように覚えておく
+const gone=()=>{try{return JSON.parse(mem('gone')||'{}')}catch{return {}}};
+function markGone(id){mem('gone',JSON.stringify({...gone(),[id]:Date.now()}))}
+const EXP={export:'写真も入れて書き出す',exportlite:'写真なしで書き出す（軽い）'};
 let ready=null;
-function stale(){if(ready){ready=null;const b=document.querySelector('[data-go=export]');if(b)b.textContent='控えを保存'}}
+function stale(){if(ready){ready=null;for(const k in EXP){const b=document.querySelector(`[data-go=${k}]`);if(b)b.textContent=EXP[k]}}}
 // 写真は1枚ずつ文字にして小分けに持つ（全部を1つの長い文にすると、枚数が多いとき落ちるため）
-async function pack(){
+async function pack(pics){
   await chain;
-  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),houses:await Store.all('houses'),tracks:await Store.all('tracks')}).slice(0,-1)+',"photos":{'];
+  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks')}).slice(0,-1)+',"photos":{'];
   let first=true;
-  for(const k of await Store.keys('photos')){const b=await Store.get('photos',k);if(!b)continue;parts.push(new Blob([(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b))]));first=false}
+  if(pics)for(const k of await Store.keys('photos')){const b=await Store.get('photos',k);if(!b)continue;parts.push(new Blob([(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b))]));first=false}
   return [...parts,'}}'];
 }
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
@@ -303,39 +372,59 @@ async function backupNote(){
   $('backupT').textContent=d?`最後に控えを保存した日 ${fmt(d)}${old&&n?'。2週間以上たっています':''}`:n?'控えはまだ保存していません':'';
   $('backupT').classList.toggle('hot',!!(old&&n));
 }
-async function backup(b){
+async function backup(b,pics){
+  const k=b.dataset.go;
   try{
-    if(!ready){b.disabled=true;b.textContent='準備中…';
-      ready=new File(await pack(),`akiya-note-${today()}.json`,{type:'application/json'});b.disabled=false;b.textContent='ファイルを書き出す';return}
-    const f=ready;ready=null;b.textContent='控えを保存';
-    if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent)){await navigator.share({files:[f]});madeBackup();return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();madeBackup();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  }catch(e){b.disabled=false;b.textContent='控えを保存';ready=null;if(e?.name!=='AbortError')toast('控えを作れませんでした')}
+    if(ready?.k!==k){stale();b.disabled=true;b.textContent='準備中…';
+      const f=new File(await pack(pics),`akiya-note-${today()}${pics?'':'-light'}.json`,{type:'application/json'});ready={k,f};b.disabled=false;b.textContent=`保存先を選ぶ（${f.size>1e6?(f.size/1e6).toFixed(1)+'MB':Math.ceil(f.size/1e3)+'KB'}）`;return}
+    const f=ready.f;stale();
+    if(phone()&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else save2(f);
+    if(pics)madeBackup();
+  }catch(e){b.disabled=false;stale();b.textContent=EXP[k];if(e?.name!=='AbortError')toast('書き出せませんでした')}
 }
+// 読み込みは足すか合わせるだけ。消えるのは、もう一方で自分が消した項目だけ
+let gave={back:[],drop:[]};
 async function restore(f){
+  toast('読み込んでいます…');
   try{
-    const d=JSON.parse(await f.text());if(d.app!=='akiya-note')throw 0;
-    let n=0;const has={p:await Store.keys('photos'),t:await Store.keys('tracks')};
-    for(const [k,u] of Object.entries(d.photos||{})){if(has.p.includes(k)||!/^p\w+$/.test(k)||!/^data:image\//.test(u))continue;const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}))}
-    for(const [k,t] of Object.entries(d.tracks||{}))if(!has.t.includes(k)&&/^t\w+$/.test(k)&&Array.isArray(t?.pts))await Store.put('tracks',k,t);
-    for(const [k,h] of Object.entries(d.houses||{}))if(/^h-[\w-]+$/.test(k)&&typeof h?.addr==='string'&&!H[k]){for(const a of ['visits','photos','checks'])if(!Array.isArray(h[a]))h[a]=[];await Store.put('houses',k,h);n++}
-    await load();toast(`${n}軒を戻しました。すでにある家はそのままです`);
-  }catch{toast('このファイルは読み込めませんでした')}
+    const d=JSON.parse(await f.text());if(d.app!=='akiya-note')throw 0;await chain;
+    const r={add:0,upd:0,t:0,p:0},mine=gone(),theirs=d.gone&&typeof d.gone==='object'?d.gone:{},hasP=new Set(await Store.keys('photos')),T=await Store.all('tracks');
+    gave={back:[],drop:Object.keys(theirs).filter(k=>H[k]&&theirs[k]>(H[k].upd||H[k].made||0))};
+    const dead=new Set();
+    for(const [k,x] of Object.entries(d.houses||{})){if(!/^h-[\w-]+$/.test(k)||typeof x?.addr!=='string')continue;const h=Sync.clean(x);if(!STATUS.includes(h.status))h.status=STATUS[0];
+      if(!H[k]){if(mine[k]>(h.upd||h.made||0)){gave.back.push(['houses',k,h]);continue}await Store.put('houses',k,h);r.add++;continue}
+      const m=Sync.merge(H[k],h);for(const p of H[k].photos||[])if(!m.photos.includes(p))dead.add(p);if(!Sync.same(m,H[k])){await Store.put('houses',k,m);r.upd++}}
+    for(const [k,t] of Object.entries(d.tracks||{})){if(!/^t\w+$/.test(k)||!Array.isArray(t?.pts)||t.pts.length<2||!t.pts.every(p=>Array.isArray(p)&&p.length>2&&p.every(Number.isFinite)))continue;
+      if(!T[k]){if(mine[k]){gave.back.push(['tracks',k,t]);continue}await Store.put('tracks',k,t);r.t++}
+      else{const m=Sync.track(T[k],t);if(!Sync.same(m,{name:'',memo:'',...T[k]})){await Store.put('tracks',k,m);r.t++}}}
+    for(const [k,u] of Object.entries(d.photos||{})){if(hasP.has(k)||!/^p\w+$/.test(k)||!/^data:image\//.test(u))continue;const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}));r.p++}
+    await load();for(const p of dead)await dropPic(p);
+    const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!r.add&&!r.upd&&!r.t&&!r.p;
+    cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl><p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length?`<p>もう一方の端末で消した家が${gave.drop.length}軒あります：${gave.drop.map(k=>E(H[k].addr)).join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
+    if(!$('dlg').open)$('dlg').showModal();
+  }catch{toast('このファイルは読み込めませんでした。空き家調査ノートで書き出したファイルか確かめてください')}
 }
+async function giveBack(){const g=gone();for(const [s,k,x] of gave.back){await Store.put(s,k,x);delete g[k]}mem('gone',JSON.stringify(g));const n=gave.back.length;gave.back=[];await load();$('dlg').close();toast(`${n}件を戻しました`)}
 // 記録アプリのGPXを、通った道に足す。同じ道は1本のまま、続きがあれば伸ばす
 async function addGpx(fs){
-  let n=0,same=0,bad=0,sum=0;const have=new Set(await Store.keys('tracks'));
+  toast('道を読み込んでいます…');
+  const T=await Store.all('tracks'),out=[],bad=[];let same=0;const g=gone();
   for(const f of fs){
-    let ts;try{ts=Gpx.read(await f.text(),f.lastModified||Date.now());if(!ts.length)throw 0}catch{bad++;continue}
-    for(const t of ts){if(have.has(t.id)){same++;continue}
-      try{await Store.put('tracks',t.id,t)}catch{bad++;continue}
-      have.add(t.id);n++;sum+=MapView.km(t)}
+    let ts;try{ts=Gpx.read(await f.text(),f.lastModified||Date.now());if(!ts.length)throw 0}catch{bad.push(f.name);continue}
+    for(const t of ts){const o=T[t.id];
+      if(o&&o.pts.length>=t.pts.length&&(o.name||!t.name)){same++;continue}
+      const n=o?{...(t.pts.length>o.pts.length?t:o),name:o.name||t.name,memo:o.memo||t.memo,upd:Date.now()}:t;
+      try{await Store.put('tracks',t.id,n)}catch{bad.push(f.name+'（空き容量を確かめてください）');continue}
+      T[t.id]=n;delete g[t.id];out.push([n,!!o])}
   }
-  if(n)await load();
-  toast([n&&`${n}本、${sum.toFixed(1)}kmの道を足しました`,same&&`${same}本はもう入っています`,bad&&`${bad}件は読めませんでした。GPXファイルか確かめてください`].filter(Boolean).join('。'));
+  mem('gone',JSON.stringify(g));if(out.length)await load();$('toast').hidden=true;
+  if(out.length){const old=out.some(([t])=>today(new Date(t.start))!==today()),far=out.some(([t])=>Date.now()-t.start>30*864e5);if(far)MapView.roads('all');else if(old&&/today|none/.test(MapView.roadsNow()))MapView.roads('month')}
+  if(out.length===1&&!bad.length&&!same){trackDlg(out[0][0].id);toast(out[0][1]?'前に入れた道の続きを足しました':'道を取り込みました');return}
+  cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">${out.length?`道を${out.length}本取り込みました`:same?'もう入っている道です':'取り込めませんでした'}</h2>${out.map(([t,o])=>`<button type="button" class="pick" data-track="${E(t.id)}"><b>${fmt(today(new Date(t.start)))} ${trackTime(t)}</b><span class="sub">${MapView.km(t).toFixed(1)}km${o?'・続き':''}</span></button>`).join('')}${same?`<p class="sub">${same}本はもう入っていたので、そのままです。</p>`:''}${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p><p class="sub">ルートヒストリーで「Export」→「GPX」を選んだファイルか確かめてください。</p>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
+  if(!$('dlg').open)$('dlg').showModal();
 }
 async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
-MapView.init({toast,placed,unplaced:()=>{shots=[]},changed:trackList});
+MapView.init({toast,placed,unplaced:()=>{shots=[]},changed:()=>{stale();render()},ask:askRec,trackName:t=>`${fmt(today(new Date(t.start)))}　${MapView.km(t).toFixed(1)}km${t.name?'　'+t.name:''}`});
 load().then(resume).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 const sw=navigator.serviceWorker;
 if(sw){const had=!!sw.controller;

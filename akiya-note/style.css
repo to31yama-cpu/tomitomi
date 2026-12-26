@@ -149,3 +149,89 @@ dialog label.check{display:flex;align-items:center;gap:10px;min-height:44px;font
 #newV{position:fixed;z-index:4;left:16px;right:16px;top:calc(12px + var(--st));max-width:480px;margin:auto;background:#0f4396;color:#fff;border:2px solid #fff;box-shadow:0 2px 10px #0007;min-height:52px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (min-width:700px){#bar{grid-template-columns:repeat(3,220px);justify-content:center}}
+
+/* 5つの切り替え */
+#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#tabs button[aria-pressed=true]{padding:6px 5px;background:none}
+#tabs button[aria-pressed=true]::before{content:"";position:absolute;inset:5px 6px;border-radius:10px;background:#ffffff33}
+.shot span{white-space:nowrap}
+.pc{display:none!important}
+
+/* 道 */
+header h1{font-size:24px;font-weight:900}
+.take{width:100%;min-height:58px;margin-top:16px;font-size:17px}
+#how{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 16px}
+#how[open]{padding-bottom:16px}
+ol a{display:inline-block;padding-block:10px}
+summary{cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"開く";color:var(--link);font-size:15px}[open]>summary::after{content:"閉じる"}
+ol{margin:0;padding-left:1.5em}li{margin-bottom:6px}li::marker{font-weight:900;color:var(--link)}
+.track{display:grid;grid-template-columns:5.4em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 0;font-weight:500}
+.track span{font-size:15px;color:var(--sub);overflow-wrap:anywhere}.track strong{display:block;color:var(--ink);font-size:16px}
+.track em{font-style:normal;font-weight:900;font-size:22px}.track small{font-size:14px;font-weight:700;margin-left:2px}
+#trackNow{position:absolute;z-index:1000;left:12px;right:12px;top:calc(70px + var(--st));background:#fff;color:#10182a;border-radius:10px;box-shadow:0 1px 6px #0006;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 14px;font-weight:700}
+#trackNow button{background:#edf3fd;color:#0f4396;border:0;flex:none}
+.goal{background:#d4331a;color:#fff;border:2px solid #fff;border-radius:50%;font:900 13px/22px "Hiragino Sans","Noto Sans JP",sans-serif;text-align:center;box-shadow:0 1px 4px #0008}
+.way{text-align:left;padding:14px 16px;display:grid;gap:2px}.way:first-of-type{background:var(--plate);border-color:var(--plate);color:#fff}.way b{font-size:18px}.way span{font-weight:500;font-size:15px}
+
+/* まとめ */
+#sum{padding-bottom:calc(var(--nav) + 56px + var(--sb))}
+#sum header .wrap{flex-wrap:wrap}
+#pers button{background:none;border-color:#ffffff80;color:#fff}#pers button[aria-pressed=true]{background:#fff;color:#0f4396;border-color:#fff}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0}
+#kpi .kpi{padding-block:8px;border-bottom:1px solid var(--line)}
+.kpi div{border:0;padding:10px 0}
+.kpi dd{font-size:34px;line-height:1.15}.kpi dd.s{font-size:22px;line-height:1.6}.kpi em{font-style:normal;font-size:16px;margin-left:3px}.kpi small{display:block;color:var(--sub);font-size:14px}
+.box{padding-block:24px;border-bottom:1px solid var(--line)}.box h2{margin-bottom:4px}.box .sub{margin-bottom:10px}
+.bar{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.4em;gap:2px 10px;align-items:center;padding-block:5px;font-size:15px}
+.bar i{height:14px;display:block;border-left:1px solid var(--sub)}.bar u{display:block;height:100%;background:var(--mark);border-radius:0 4px 4px 0}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}.bar small{grid-column:2/-1;color:var(--sub);font-size:14px;line-height:1.3}
+:root{--mark:light-dark(#2a62bf,#6ea0f0)}
+.cols{display:flex;gap:2px;height:150px;border-bottom:1px solid var(--sub);margin:14px 0 26px}
+.cols button{flex:1;min-height:0;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:flex-end;justify-content:center;position:relative;height:100%}
+.cols button:active{transform:none}.cols u{width:100%;max-width:22px;background:var(--mark);border-radius:4px 4px 0 0}
+.cols button:hover u,.cols button:focus-visible u{background:var(--hot)}
+.cols button:last-child span{right:0}.cols span{position:absolute;top:calc(100% + 4px);font-size:14px;font-weight:500;color:var(--sub);white-space:nowrap}
+.read{font-size:15px;color:var(--sub);font-weight:700}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:7em}th{color:var(--sub);font-weight:700;font-size:14px}
+#report textarea{field-sizing:content;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:12px 14px;line-height:1.7;margin-bottom:10px;resize:vertical;font-size:16px}
+#report input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px}
+#move ol{margin:10px 0 14px}#move .chips{margin-bottom:12px}
+
+/* パソコン：左に切り替え、中に一覧や家、右に地図 */
+@media (min-width:1000px){
+.pc{display:block!important}button.pc{display:inline-block!important}
+:root{--rail:92px;--pane:460px}
+#tabs{inset:0 auto 0 0;width:var(--rail);height:auto;padding:16px 0;grid-template-columns:1fr;grid-auto-rows:78px;align-content:start}
+#tabs button[data-tab=map]{display:none}
+#tabs .shot{justify-content:center;order:9;padding:4px}.shot i{position:static;width:auto;height:auto;background:none;color:#fff;box-shadow:none}.shot svg{width:24px;height:24px}
+#panel{position:fixed;inset:0 auto 0 var(--rail);width:var(--pane);overflow-y:auto;border-right:1px solid var(--line);background:var(--bg)}
+#mapv{inset:0 0 0 calc(var(--rail) + var(--pane))}
+#list,#walk{padding-bottom:40px}#detail{padding-bottom:96px}
+.foot{grid-template-columns:auto auto;justify-content:end;padding:12px 16px}.foot p{align-self:center;grid-column:auto}#placeActs{grid-template-columns:1fr auto auto}.foot button{padding-inline:22px}
+#recB{display:none}
+.zoom{right:12px;top:72px;display:grid!important;gap:6px}.zoom button{width:48px;justify-content:center;font-size:20px;padding:0}
+.br{bottom:44px}#trackNow{left:12px;right:80px;top:72px;max-width:460px}
+#bar{inset:auto auto 0 var(--rail);width:var(--pane);grid-template-columns:1.3fr 1.1fr .8fr}
+.hero .big{height:250px}
+#s-area,#s-look{margin-inline:-16px;padding-inline:16px}
+#sum{margin-left:var(--rail);padding-bottom:60px}#sum .wrap{max-width:1240px;padding-inline:32px}
+#kpi .kpi{grid-template-columns:repeat(5,1fr);padding-block:16px}.kpi dd{font-size:40px}.kpi dd.s{font-size:22px}
+#charts{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}.w2{grid-column:1/-1}
+.cols{height:190px}
+th button{border:0;background:none;padding:0;min-height:36px;color:inherit;font-size:14px}td button{border:0;background:none;color:var(--link);text-align:left;padding:4px 0;min-height:32px}
+.big th:first-child,.big td:first-child{position:sticky;left:0;background:var(--bg);min-width:18em}
+.big td:nth-child(2),.big td:nth-child(3),.big td:nth-child(5),.big td:nth-child(7),.big td:nth-child(n+12),.big th:nth-child(2),.big th:nth-child(3),.big th:nth-child(5),.big th:nth-child(7),.big th:nth-child(n+12){text-align:left}
+tbody tr:hover td{background:var(--soft)}
+#toast{bottom:40px}#newV{top:12px}
+}
+/* 印刷：家1軒の物件シート */
+@media print{
+:root{color-scheme:light}
+#tabs,#mapv,#bar,.back,.jump,#s-todo,#s-look .chips button[aria-pressed=false],.head button,.head .file,.links,.credit,#body section:last-child,#toast,#newV,dialog,.key{display:none!important}
+#panel{position:static!important;width:auto!important;overflow:visible!important;border:0!important}#detail{padding:0}
+body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .big{height:200pt}.title{margin-top:0;padding-top:8pt}.photos{grid-template-columns:repeat(4,1fr)}
+.dam button[aria-pressed=false]{display:none}#body *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

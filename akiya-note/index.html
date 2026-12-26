@@ -22,30 +22,58 @@
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5 8 12l6.500 7"/></symbol>
 <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 5h16v11h-8.500L7 20v-4H4zM8 9.500h8M8 12.500h5"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><path d="M6 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.500 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.500"/></symbol>
+<symbol id="i-sum" viewBox="0 0 24 24"><path d="M4 20h16M6.500 20v-6M12 20V5M17.500 20v-10"/></symbol>
 </defs></svg>
 
 <section id="mapv">
 <div id="stage"><div id="map"></div>
 <div class="over tl"><select id="roads" aria-label="表示する道"><option value="today">今日の道</option><option value="month">30日分の道</option><option value="all">すべての道</option><option value="none">道を隠す</option></select></div>
 <div class="over tr"><button id="baseB">写真</button></div>
+<div class="over zoom pc"><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button></div>
+<div id="trackNow" hidden><span id="trackT"></span><button id="trackX">閉じる</button></div>
 <div class="over br"><button id="meB" aria-pressed="false"><svg><use href="#i-here"/></svg>現在地</button></div>
 <div id="recT" role="status" hidden></div>
 <div id="geoNo" role="alert" hidden><b>位置情報が許可されていません</b><p>スマホの設定で、Safari か Chrome の位置情報を「許可」にしてから「現在地」を押してください。ピンは手で合わせて刺せます。</p></div>
 <div id="placing" hidden><div id="cross"><i><b>家</b></i></div></div></div>
-<div class="foot" id="mapActs"><button id="recB">道の記録を始める</button><button class="main" data-go="pin">家にピンを刺す</button></div>
+<div class="foot" id="mapActs"><button id="recB">道を記録する</button><button class="main" data-go="pin">家にピンを刺す</button></div>
 <div class="foot" id="placeActs" hidden><p>地図を動かして、ピンの先を家に合わせる</p><button id="placeNo">やめる</button><button class="main" id="placeOk">ここに決める</button></div>
 </section>
 
+<div id="panel">
 <section id="list" hidden>
 <header><div class="wrap"><p><b id="due">–</b><span>軒が、今日までに<br>行く予定です</span></p><a id="route" target="_blank" rel="noopener" hidden>経路を開く</a></div></header>
 <div class="wrap"><div class="tools"><input id="q" type="search" placeholder="住所・メモ・近所の話で探す" aria-label="記録を探す"><div class="chips scroll" id="filters"></div><label class="sort">並び順 <select id="sort"><option value="plan">予定が早い順</option><option value="near">近い順</option><option value="new">新しい順</option></select></label></div><div id="houses"></div>
-<div class="block"><h2>通った道</h2><div id="tracks"></div><p class="sub" style="margin-top:10px">画面を消して歩くときは、別の記録アプリで録り、そのGPXファイルをここに足せます。</p><div class="chips" style="margin-top:8px"><label class="file">道のファイル（GPX）を足す<input type="file" id="gpx" multiple></label></div></div>
-<div class="block"><h2>控え</h2><p class="sub">記録はこの端末の中だけにあります。機種変更や故障に備えて、ときどき控えを保存してください。写真も入ります。</p><p class="sub" id="backupT" role="status"></p><div class="chips" style="margin-top:10px"><button data-go="export">控えを保存</button><label class="file">控えから戻す<input type="file" id="restore" accept=".json,application/json"></label></div></div></div>
+</div>
+</section>
+
+<section id="walk" hidden>
+<header><div class="wrap"><p><b id="walkKm">–</b><span>km、今月<br>回りました</span></p></div></header>
+<div class="wrap"><label class="file main take">道を取り込む（GPXファイル）<input type="file" id="gpx" multiple></label>
+<details id="how"><summary>ルートヒストリーでの録り方</summary>
+<h3>歩く前</h3><ol><li>ルートヒストリーを開き、右下の<b>「＋」</b>→<b>「開始」</b>を押す</li><li>画面を消しても、このアプリに戻って写真や物件を入れても、記録は続きます</li></ol>
+<h3>歩いたあと</h3><ol><li><b>「終了」</b>を押し、一覧からその記録を開く</li><li>上の共有ボタン<b>「↑」</b>→<b>「Export(ルートヒストリー用)」</b>→<b>「GPX」</b>→<b>「"ファイル"に保存」</b></li><li>ここへ戻り、上の<b>「道を取り込む」</b>でそのファイルを選ぶ</li></ol>
+<h3>はじめに1回だけ</h3><ol><li><a href="https://apps.apple.com/JP/app/id1473949280" target="_blank" rel="noopener">ルートヒストリーを入れる（App Store）</a></li><li>iPhoneの設定で、ルートヒストリーの位置情報を<b>「常に」</b>、<b>「正確な位置情報」をオン</b>にする</li></ol>
+<p class="sub">ボタンの名前は、版によって少し違うことがあります。</p></details>
+<div class="block"><h2>回った道</h2><div id="tracks"></div></div></div>
 </section>
 
 <section id="detail" hidden><div id="body"></div></section>
+</div>
 
-<nav id="tabs"><button data-tab="map"><svg><use href="#i-map"/></svg>地図</button><label class="shot"><i><svg><use href="#i-cam"/></svg></i>写真をとる<input type="file" id="shot" accept="image/*" capture="environment"></label><button data-tab="list"><svg><use href="#i-list"/></svg>一覧</button></nav>
+<section id="sum" hidden>
+<header><div class="wrap"><h1>まとめ</h1><div class="chips" id="pers"></div></div></header>
+<div class="wrap"><div id="kpi"></div><div id="charts"></div>
+<section class="box w2" id="report"><div class="head"><h2>日報</h2><input type="date" id="dayPick" aria-label="日報の日付"></div><textarea id="dayText" rows="14" readonly aria-label="日報の文"></textarea><button data-go="copyday">日報をコピー</button></section>
+<section class="box w2 pc"><div class="head"><h2>家の表</h2></div><p class="sub">見出しを押すと並べ替え、住所を押すと開きます。</p><div class="scroll" id="table"></div></section>
+<section class="box w2"><h2>表計算で使う</h2><p class="sub">ExcelやNumbersで開けるCSVを書き出します。</p><div class="chips"><button data-csv="houses">家</button><button data-csv="visits">訪問と話</button><button data-csv="tracks">道</button></div></section>
+<section class="box w2" id="move"><h2>スマホとパソコンの受け渡し・控え</h2><p>記録はそれぞれの端末の中だけにあります。片方で書き出し、もう片方で読み込むと中身がそろいます。</p>
+<ol><li>スマホで<b>書き出す</b>→「"ファイル"に保存」でiCloud Driveに置くか、AirDropで送る</li><li>パソコンでこのページを開き、<b>読み込む</b>（ファイルを画面に落としてもよい）</li><li>パソコンで直した分は、同じようにスマホへ戻す</li></ol>
+<div class="chips"><button class="main" data-go="export">写真も入れて書き出す</button><button data-go="exportlite">写真なしで書き出す（軽い）</button><label class="file">読み込む<input type="file" id="restore" accept=".json,application/json"></label></div>
+<p class="sub" id="backupT" role="status"></p><p class="sub">故障や機種変更に備えて、写真入りの控えを週に1回は残してください。名前や電話番号も入るので、人に渡さないでください。</p></section>
+</div></section>
+
+<nav id="tabs"><button data-tab="map"><svg><use href="#i-map"/></svg>地図</button><button data-tab="list"><svg><use href="#i-list"/></svg>一覧</button><label class="shot"><i><svg><use href="#i-cam"/></svg></i><span>写真</span><input type="file" id="shot" accept="image/*" capture="environment" aria-label="写真をとる"></label><button data-tab="walk"><svg><use href="#i-walk"/></svg>道</button><button data-tab="sum"><svg><use href="#i-sum"/></svg>まとめ</button></nav>
 <div id="bar"><button class="main" id="act"><svg><use href="#i-pen"/></svg>訪問を記録</button><button data-form="talk"><svg><use href="#i-talk"/></svg>近所の話</button><label class="file"><svg><use href="#i-cam"/></svg>写真<input type="file" id="shot2" accept="image/*" capture="environment"></label></div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <button id="newV" hidden>新しい版があります。押すと切り替わります</button>
@@ -60,6 +88,7 @@
 <script src="vector-tile.js"></script>
 <script src="area.js"></script>
 <script src="map.js"></script>
+<script src="sum.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

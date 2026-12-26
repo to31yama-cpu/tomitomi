@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { seePhotos, start, addHouse, walk, rows, png } from './helpers.mjs';
+import { saveFile, seePhotos, start, addHouse, walk, rows, png } from './helpers.mjs';
 const photo = { name: 'a.png', mimeType: 'image/png', buffer: png(60, 40, [200, 40, 40]) };
 
 test('ピンを刺すと町名が入り、保存して開き直しても残る', async ({ page, context }) => {
@@ -28,12 +28,13 @@ test('写真を付けて、開き直しても残る', async ({ page, context }) 
 test('道の記録を始めて止めると、一覧に距離が出て線が残る', async ({ page, context }) => {
   await start(page, context);
   await page.locator('#recB').click();
+  await page.locator('[data-go=recapp]').click();
   await expect(page.locator('#recT')).toContainText('0.00km');
   await walk(page, context, 10);
   await expect(page.locator('#recT')).toContainText('0.20km');
   await page.locator('#recB').click();
   await expect(page.locator('#map path[stroke="#d4331a"]')).toHaveCount(1);
-  await page.locator('[data-tab=list]').click();
+  await page.locator('[data-tab=walk]').click();
   await expect(page.locator('.track')).toHaveCount(1);
   await expect(page.locator('.track')).toContainText('0.2km');
   await page.reload();
@@ -83,16 +84,20 @@ test('控えを書き出し、消したあとに戻せる', async ({ page, conte
   await page.locator('#photo').setInputFiles(photo);
   await seePhotos(page, 1);
   await page.locator('[data-go=back]').click();
-  await page.locator('[data-go=export]').click();
-  await expect(page.locator('[data-go=export]')).toContainText('書き出す');
-  const [d] = await Promise.all([page.waitForEvent('download'), page.locator('[data-go=export]').click()]);
-  const file = await d.path();
+  await page.locator('[data-tab=sum]').click();
+  const file = await saveFile(page);
+  await page.locator('[data-tab=list]').click();
   await page.locator('.house').click();
   await page.locator('[data-form=del]').click();
   await page.locator('#ok').click();
   await expect(page.locator('#detail')).toBeHidden();
   await expect.poll(async () => Object.keys(await rows(page, 'photos')).length).toBe(0);
+  await page.locator('[data-tab=sum]').click();
   await page.locator('#restore').setInputFiles(file);
+  await expect(page.locator('#dlg')).toContainText('前に消した家1軒');
+  expect(Object.keys(await rows(page, 'houses'))).toHaveLength(0);
+  await page.locator('[data-go=back2]').click();
+  await page.locator('[data-tab=list]').click();
   await expect(page.locator('.house')).toContainText('控えの家');
   expect(Object.keys(await rows(page, 'photos'))).toHaveLength(1);
 });
@@ -113,16 +118,18 @@ test('先に決めた予定は、訪問を記録しても黙って消えない',
   await expect(page.locator('.next')).toContainText('1/15');
 });
 
-test('控えから戻しても、今ある記録は上書きしない', async ({ page, context }) => {
+test('時刻のない古い控えを読み込んでも、今ある記録は上書きしない', async ({ page, context }) => {
   await start(page, context);
   await page.evaluate(async () => {
     await Store.put('houses', 'h-a', { addr: '今の住所', status: '見つけた', visits: [], photos: [] });
     await Store.put('tracks', 't1', { id: 't1', start: 1, end: 2, pts: [[36, 140, 1], [36.001, 140, 2], [36.002, 140, 3]] });
   });
   await page.reload();
-  await page.locator('[data-tab=list]').click();
+  await page.locator('[data-tab=sum]').click();
   const old = { app: 'akiya-note', v: 1, houses: { 'h-a': { addr: '古い住所' }, 'h-b': { addr: '足りない家', visits: 'x' }, '<img>': { addr: 'x' } }, tracks: { t1: { id: 't1', start: 1, pts: [] } }, photos: {} };
   await page.locator('#restore').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await page.locator('#dlg [data-go=close]').click();
+  await page.locator('[data-tab=list]').click();
   await expect(page.locator('.house')).toHaveCount(2);
   const h = await rows(page, 'houses');
   expect(h['h-a'].addr).toBe('今の住所');

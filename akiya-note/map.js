@@ -2,7 +2,7 @@
 const MapView = (() => {
   const $ = i => document.getElementById(i);
   const LOOK = { '見つけた': ['見', '#0f4396'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
-  let live, map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
+  let live, hi, map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
   const cut = (a, b) => { const d = dist(a, b); return d > 300 || (b[2] - a[2] > 60000 && d > 100); };
@@ -22,11 +22,13 @@ const MapView = (() => {
     label();
     $('baseB').onclick = () => { base[kind].remove(); kind = kind === '地図' ? '写真' : '地図'; base[kind].addTo(map); mem('base', kind); label(); };
     map.attributionControl.setPrefix(false);
-    lines = L.layerGroup().addTo(map); live = L.layerGroup().addTo(map);
+    lines = L.layerGroup().addTo(map); live = L.layerGroup().addTo(map); hi = L.layerGroup().addTo(map);
     map.on('moveend', () => { const c = map.getCenter(); mem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); });
     map.on('dragstart', () => { follow = false; $('meB').setAttribute('aria-pressed', false); });
     $('meB').onclick = () => { follow = true; $('meB').setAttribute('aria-pressed', true); if (pos) map.setView(pos, Math.max(map.getZoom(), 17)); locate(); };
-    $('recB').onclick = () => rec ? stop() : start();
+    $('recB').onclick = () => rec ? stop() : hooks.ask();
+    $('trackX').onclick = () => { hi.clearLayers(); $('trackNow').hidden = true; };
+    $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
     $('roads').value = mem('roads') || 'today';
     $('roads').onchange = () => { mem('roads', $('roads').value); drawRoads(); };
     $('placeOk').onclick = () => {
@@ -98,7 +100,7 @@ const MapView = (() => {
   }
   async function keepOn() { try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; } }
   function state(msg) {
-    $('recB').textContent = rec ? '記録を止める' : '道の記録を始める';
+    $('recB').textContent = rec ? '記録を止める' : '道を記録する';
     $('recB').classList.toggle('on', !!rec);
     $('recT').hidden = !rec;
     if (rec) $('recT').textContent = msg || (!rec.pts.length ? '現在地を待っています…' : '') || `記録中 ${km(rec).toFixed(2)}km`;
@@ -142,12 +144,32 @@ const MapView = (() => {
   return {
     init, houses, place, km,
     show(on) { shown = on; if (on) { map.invalidateSize(); if (mem('geo')) locate(); } else if (!rec) rest(); },
-    here: () => pos,
-    look: p => map.setView(p, 18),
+    here: () => pos, start, segs, get recording() { return !!rec; },
+    track: id => tracks[id],
+    // 道を1本だけ目立たせて、全体が入る大きさにする
+    showTrack(id) {
+      const t = tracks[id]; if (!t) return; follow = false; $('meB').setAttribute('aria-pressed', false); hi.clearLayers(); map.closePopup(); map.invalidateSize({ pan: false });
+      const all = [];
+      for (const s of segs(t)) { const ll = s.map(p => [p[0], p[1]]); all.push(...ll); L.polyline(ll, { color: '#fff', weight: 11, opacity: .95, interactive: false }).addTo(hi); L.polyline(ll, { color: '#d4331a', weight: 6, interactive: false }).addTo(hi); }
+      [[t.pts[0], '発'], [t.pts.at(-1), '着']].forEach(([p, x]) => L.marker([p[0], p[1]], { interactive: false, icon: L.divIcon({ className: 'goal', html: x, iconSize: [26, 26] }) }).addTo(hi));
+      map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [36, 150], paddingBottomRight: [36, 70], maxZoom: 18, animate: false });
+      $('trackT').textContent = hooks.trackName(t); $('trackNow').hidden = false;
+    },
+    // 道から家までの近さ（m）
+    near(t, a, b) {
+      const R = Math.PI / 180 * 6371000, c = Math.cos(a * Math.PI / 180); let m = Infinity;
+      for (const s of segs(t)) for (let i = 0; i < s.length; i++) {
+        const x = (s[i][1] - b) * R * c, y = (s[i][0] - a) * R; if (i) { const [px, py] = q, dx = x - px, dy = y - py, l = dx * dx + dy * dy, k = l ? Math.max(0, Math.min(1, -(px * dx + py * dy) / l)) : 0; m = Math.min(m, Math.hypot(px + k * dx, py + k * dy)); }
+        var q = [x, y];
+      }
+      return m;
+    },
+    look: (p, z = 18) => map.setView(p, Math.max(z, map.getZoom())),
     focus(h, id) { follow = false; $('meB').setAttribute('aria-pressed', false); map.setView([h.lat, h.lng], 18); pins[id]?.openPopup(); },
     setTracks(t) { tracks = rec ? { ...t, [rec.id]: rec } : t; drawRoads(); },
     tracks: () => Object.values(tracks).filter(t => t !== rec && t.pts?.length > 1).sort((a, b) => b.start - a.start),
-    async drop(id) { await Store.del('tracks', id); delete tracks[id]; drawRoads(); },
+    async drop(id) { await Store.del('tracks', id); delete tracks[id]; hi.clearLayers(); $('trackNow').hidden = true; drawRoads(); },
+    roads(v) { $('roads').value = v; mem('roads', v); drawRoads(); }, roadsNow: () => $('roads').value,
     // ピンの位置から町名を調べる（国土地理院）
     async town(a, b) {
       try { const r = await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${a}&lon=${b}`, { signal: AbortSignal.timeout(5000) }); const n = (await r.json()).results?.lv01Nm; return n && n !== '－' ? n : ''; } catch { return ''; }

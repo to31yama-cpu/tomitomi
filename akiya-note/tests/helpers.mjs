@@ -67,3 +67,23 @@ export function rh(segs, { name, id = '1', desc = '' } = {}) {
   const p = x => `<trkpt lat="${x.lat}" lon="${x.lon}">\n<time>${new Date(x.t).toISOString().replace('.000', '')}</time>\n<ele>${x.ele ?? 25.30000305175781}</ele>\n</trkpt>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RouteHistory" xmlns="http://www.topografix.com/GPX/1/1" xmlns:rh="https://www.ateow.com/rh">\n${name ? `<metadata>\n<name>${name}</name>\n<desc>${desc}</desc>\n<extensions><rh:id>${id}</rh:id></extensions>\n</metadata>\n` : ''}<trk>\n${segs.map(s => `<trkseg>\n${s.map(p).join('\n')}\n</trkseg>`).join('\n')}\n</trk>\n</gpx>\n`;
 }
+// 書き出しは2回押す（準備→保存先）
+export async function saveFile(page, kind = 'export') {
+  const b = page.locator(`[data-go=${kind}]`);
+  await b.click();
+  await expect(b).toContainText('保存先を選ぶ');
+  const [d] = await Promise.all([page.waitForEvent('download'), b.click()]);
+  return d.path();
+}
+// 地図の写真の中に、道の赤（#d4331a）が何点見えているか
+export async function redDots(page) {
+  await page.waitForTimeout(400);
+  const png = (await page.locator('#map').screenshot()).toString('base64');
+  return page.evaluate(async b => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - 212) < 14 && Math.abs(d[k + 1] - 51) < 14 && Math.abs(d[k + 2] - 26) < 14) n++;
+    return n;
+  }, png);
+}
