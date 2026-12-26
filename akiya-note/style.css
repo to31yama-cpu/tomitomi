@@ -8,7 +8,7 @@ button,.file{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid 
 button:active,.file:active{transform:scale(.98)}
 button:disabled{opacity:.6}
 :focus-visible,.file:focus-within,.shot:focus-within{outline:3px solid var(--hot);outline-offset:2px}
-svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+svg:not(:where(.leaflet-zoom-animated)){width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
 select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px}
 button[aria-pressed=true]{background:var(--plate);border-color:var(--plate);color:#fff}
 .main{background:var(--plate);border-color:var(--plate);color:#fff}
