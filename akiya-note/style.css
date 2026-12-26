@@ -236,3 +236,21 @@ tbody tr:hover td{background:var(--soft)}
 body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .big{height:200pt}.title{margin-top:0;padding-top:8pt}.photos{grid-template-columns:repeat(4,1fr)}
 .dam button[aria-pressed=false]{display:none}#body *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* 売り物件と相場 */
+.bl{left:12px;bottom:14px}
+.tag{width:auto!important;height:auto!important}
+.tag b{position:absolute;left:0;bottom:7px;transform:translateX(-50%);background:#fff;color:#a32411;border:2px solid #a32411;border-radius:6px;padding:0 7px;font:900 14px/24px "Hiragino Sans","Noto Sans JP",sans-serif;white-space:nowrap;box-shadow:0 1px 4px #0006}
+.tag b::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#a32411}
+.tag.about b{border-style:dashed}
+.sale{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;min-height:52px;font-weight:500}
+.sale b{font-weight:900;font-size:18px;color:var(--hot)}.sale span{overflow-wrap:anywhere;font-weight:700;line-height:1.45}.sale small{display:block;color:var(--sub);font-weight:500;font-size:14px}
+#nearSale{position:absolute;z-index:1100;left:12px;right:12px;bottom:12px;max-width:520px;background:var(--bg);border-radius:14px;box-shadow:0 2px 14px #0007;padding:12px 16px}
+#nearSale::before{content:"売出中の物件が近くにあります";display:block;font-weight:900;margin-bottom:6px}
+#nearSale>button{width:100%;margin-top:6px}
+.deals .kpi dd{font-size:26px}.deals .kpi{margin-bottom:6px}.deals .scroll{margin:10px 0}
+.deal td,.deal th{padding:8px 7px}.deal td:first-child{min-width:5.2em;white-space:nowrap;line-height:1.35}.deal small{display:block;color:var(--sub);font-size:14px}
+.acts.one{grid-template-columns:1fr}
+.subp{font-size:14px;color:#4c566b}.btnl{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #c9d2e3;border-radius:10px;font-weight:700;text-decoration:none}
+#dlg .take{min-height:52px;margin:4px 0}
+@media (min-width:1000px){#saleBox .sale,#dealBox .todo{max-width:760px}.deals .kpi dd{font-size:28px}}

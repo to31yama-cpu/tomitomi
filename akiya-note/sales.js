@@ -1,0 +1,31 @@
+// 売り物件と相場の画面。動きは app.js から呼ぶ
+const Sales = ({ E, fmt, today, long, far }) => {
+  const man = y => { const n = Math.round(y / 1e4); return n >= 1e4 ? `${Math.floor(n / 1e4)}億${n % 1e4 ? (n % 1e4).toLocaleString() + '万' : ''}円` : n.toLocaleString() + '万円'; };
+  const ask = s => s.price ? man(+s.price * 1e4) : '価格なし', on = s => s.state !== '終了';
+  const RADIUS = 500;
+  const near = (S, p, r = RADIUS) => p ? Object.entries(S).filter(([, s]) => on(s) && s.lat != null).map(([id, s]) => [id, s, far(p, [s.lat, s.lng])]).filter(x => x[2] <= r).sort((a, b) => a[2] - b[2]) : [];
+  const spec = s => [s.kind, s.land && `土地${s.land}㎡`, s.bldg && `建物${s.bldg}㎡`, s.built && `${s.built}年築`, s.plan].filter(Boolean).join('・');
+  const row = ([id, s, m]) => `<button type="button" class="sale" data-sale="${E(id)}"><b>${ask(s)}</b><span>${E(s.addr)}<small>${E([m != null && (s.about ? '約' : '') + long(m), spec(s), !on(s) && '掲載終了'].filter(Boolean).join('・'))}</small></span></button>`;
+  const Q = Market.qt, one = (t, n, x, sub) => `<div><dt>${t}</dt><dd>${n}<em>${x}</em></dd>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const val = s => s.n ? [Math.round(s.mid / 1e4).toLocaleString(), '万円', s.n > 3 ? `半分は${Math.round(s.lo / 1e4).toLocaleString()}〜${Math.round(s.hi / 1e4).toLocaleString()}万円・${s.n}件` : `${s.n}件だけ`] : ['–', '', 'この町では0件'];
+  function deals(city, town, all) {
+    if (!town) return '<p class="sub">町名がまだわかりません。電波のある所で開くと調べます。</p>';
+    if (!city) return `<p class="sub">この市町村の成約価格は、まだ入っていません。国土交通省のデータを1回入れると、町ごとの価格がここに出ます。</p><button type="button" data-go="dealhow">成約価格を入れる</button>`;
+    const a = Market.around(city, town), h = a.here, u = h.land.n ? h.land : a.city.land, L = all ? 40 : 5;
+    return `<dl class="kpi">${one('築30年以上の戸建て', ...val(h.old))}${one('戸建ての成約（全体）', ...val(h.sold))}${one(h.land.n ? '土地' : '土地（市内）', u.n ? (u.unit * 3.305785 / 1e4).toFixed(1) : '–', u.n ? '万円/坪' : '', u.n ? u.n + '件' : '')}${one('市内の築30年以上', ...val(a.city.old).map(x => x === 'この町では0件' ? '0件' : x))}</dl>
+<p class="sub">真ん中の値（中央値）です。新しい家が混ざると高く出るので、空き家は「築30年以上」を目安にしてください。${Q(Math.min(...city.rows.filter(r => r[7] > a.from).map(r => r[7])))}〜${Q(a.last)}。町より細かい場所は公表されていません。</p>
+${a.list.length ? `<div class="scroll"><table class="deal"><thead><tr><th>時期</th><th>価格</th><th>土地</th><th>建物</th><th>建った年</th><th>前の道</th></tr></thead><tbody>${a.list.slice(0, L).map(r => `<tr><td>${Q(r[7]).replace('年', '年<br>')}<small>${r[0] ? '成約' : '取引'}${r[1] === 'L' ? '・土地' : ''}</small></td><td><b>${man(r[3])}</b></td><td>${r[4] ? r[4] + '㎡' : ''}</td><td>${r[5] ? r[5] + '㎡' : ''}</td><td>${r[6] === 1945 ? '戦前' : r[6] || ''}</td><td>${r[8] ? E(r[9]) + ' ' + r[8] + 'm' : ''}</td></tr>`).join('')}</tbody></table></div>${a.list.length > L ? `<button type="button" data-go="moredeals">${a.list.length}件のうち、もっと見る</button>` : ''}` : ''}
+<p class="sub credit">「成約」はレインズの成約価格、「取引」は買った人へのアンケートです。出典：<a href="https://www.reinfolib.mlit.go.jp/" target="_blank" rel="noopener">国土交通省 不動産情報ライブラリ</a>（加工して表示）</p>`;
+  }
+  // 各ポータルは自動で読めないので、町名を入れた検索だけを開く
+  const links = q => `<p class="chips links">${[['SUUMO', 'suumo.jp'], ["HOME'S", 'homes.co.jp'], ['アットホーム', 'athome.co.jp'], ['空き家バンク', '']].map(([t, d]) => `<a href="https://www.google.com/search?q=${encodeURIComponent(`${q} ${d ? '中古一戸建て 土地 site:' + d : '空き家バンク'}`)}" target="_blank" rel="noopener">${t}で探す</a>`).join('')}</p>`;
+  const how = `<form><h2 id="dlgT">成約価格を入れる</h2><p>国土交通省が無料で公開しているデータです。市町村ごとに1回入れ、3か月に1回ほど入れ直すと新しくなります。パソコンでもできます。</p>
+<ol><li><a href="https://www.reinfolib.mlit.go.jp/" target="_blank" rel="noopener">不動産情報ライブラリ</a>を開き、<b>「不動産価格（取引価格・成約価格）情報の検索・ダウンロード」</b>へ進む</li><li><b>都道府県</b>と<b>市区町村</b>を選ぶ（地区は選ばない）</li><li>種類は<b>「宅地（土地及び土地と建物）」</b>、時期は<b>直近3〜5年</b></li><li><b>「ダウンロード」</b>を押して保存し、下のボタンで選ぶ</li></ol>
+<label class="file main take">ファイルを選ぶ（CSV・ZIP）<input type="file" id="deal" multiple></label><button type="button" data-go="close">閉じる</button></form>`;
+  const form = (s, sub) => `<form id="fm"><h2 id="dlgT">${s ? '売り物件' : '売り物件を足す'}</h2>${s ? '' : `<label>掲載ページの文章を貼る（任意）<textarea name="paste" id="f-paste" rows="3" placeholder="ページの文章をコピーして貼ると、下の欄に入ります"></textarea></label><p class="sub" id="pasteT" role="status">URLだけでは中身を読めません。価格や所在地の文章ごと貼ってください。</p>`}
+<label>住所<input name="addr" id="f-addr" required maxlength="120" value="${E(s?.addr)}" placeholder="市町村から入れると、地図に出ます"></label>
+<fieldset><label>価格（万円）<input name="price" id="f-price" inputmode="decimal" maxlength="12" value="${E(s?.price)}"></label><label>種別<select name="kind" id="f-kind">${['戸建て', '土地', 'マンション', 'その他'].map(k => `<option${k === s?.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></label><label>土地（㎡）<input name="land" id="f-land" inputmode="decimal" maxlength="12" value="${E(s?.land)}"></label><label>建物（㎡）<input name="bldg" id="f-bldg" inputmode="decimal" maxlength="12" value="${E(s?.bldg)}"></label><label>建った年<input name="built" id="f-built" maxlength="12" value="${E(s?.built)}"></label><label>間取り<input name="plan" id="f-plan" maxlength="12" value="${E(s?.plan)}"></label></fieldset>
+<label>掲載ページ（URL）<input name="url" id="f-url" type="url" maxlength="600" value="${E(s?.url)}"></label><label>メモ<textarea name="memo" id="f-memo" rows="2" maxlength="500">${E(s?.memo)}</textarea></label>${s ? `<p class="chips links">${/^https?:\/\//.test(s.url || '') ? `<a href="${E(s.url)}" target="_blank" rel="noopener">掲載ページを開く</a>` : ''}<button type="button" data-go="salepin">位置を直す</button><button type="button" data-go="saleend">${on(s) ? '掲載終了にする' : '売出中に戻す'}</button></p><p class="sub">${fmt(today(new Date(s.made)))}に登録${s.about ? '。位置は住所から出した、だいたいの場所です' : ''}</p><button type="button" class="del" data-go="saledel">この物件を削除</button>` : ''}${sub || ''}<div class="acts"><button type="button" data-go="close">${s ? '閉じる' : 'やめる'}</button><button class="main" id="ok">保存する</button></div></form>`;
+  const csv = S => [['価格（万円）', '状態', '住所', '種別', '土地㎡', '建物㎡', '建った年', '間取り', '緯度', '経度', '位置', '登録日', 'メモ', 'URL'], ...Object.values(S).map(s => [s.price, on(s) ? '売出中' : '掲載終了', s.addr, s.kind, s.land, s.bldg, s.built, s.plan, s.lat, s.lng, s.about ? 'だいたい' : '', today(new Date(s.made)), s.memo, s.url])];
+  return { man, ask, on, near, row, deals, links, how, form, csv, spec };
+};

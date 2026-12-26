@@ -1,4 +1,4 @@
 <!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>周辺データの確認</title>
-<p>本物の公的データに1か所だけ問い合わせて、結果を出すページです。</p><button id="go">調べる</button> <input id="p" value="36.0835,140.0766" aria-label="緯度,経度"><pre id="o"></pre>
-<script src="../../area.js"></script>
-<script>go.onclick=async()=>{o.textContent='…';const [a,b]=p.value.split(',').map(Number);const orig=window.fetch,log=[];window.fetch=async(...x)=>{try{const r=await orig(...x);log.push(r.status+' '+x[0]);return r}catch(e){log.push('ERR '+e.message+' '+x[0]);throw e}};const r=await Area.look(a,b);window.fetch=orig;o.textContent=JSON.stringify(r,null,1)+'\n'+log.join('\n')}</script></html>
+<p>本物の公的データに1か所だけ問い合わせて、結果を出すページです。</p><button id="go">調べる</button> <input id="p" value="36.0239,139.9938" aria-label="緯度,経度"><pre id="o"></pre>
+<script src="../../area.js"></script><script src="../../calc.js"></script><script src="../../market.js"></script>
+<script>go.onclick=async()=>{o.textContent='…';const [a,b]=p.value.split(',').map(Number);const orig=window.fetch,log=[];window.fetch=async(...x)=>{try{const r=await orig(...x);log.push(r.status+' '+x[0]);return r}catch(e){log.push('ERR '+e.message+' '+x[0]);throw e}};const r=await Area.look(a,b);r.find=[await Market.find('茨城県常総市水海道諏訪町3222-3'),await Market.find('茨城県常総市豊岡町')];r.where=(await(await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${a}&lon=${b}`)).json()).results;r.city=await Market.city(r.where.lv01Nm,a,b);window.fetch=orig;o.textContent=JSON.stringify(r,null,1)+'\n'+log.join('\n')}</script></html>

@@ -24,6 +24,7 @@
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></symbol>
 <symbol id="i-walk" viewBox="0 0 24 24"><path d="M6 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.500 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.500"/></symbol>
 <symbol id="i-sum" viewBox="0 0 24 24"><path d="M4 20h16M6.500 20v-6M12 20V5M17.500 20v-10"/></symbol>
+<symbol id="i-yen" viewBox="0 0 24 24"><path d="M6 4l6 8 6-8M12 12v8.500M7 12.500h10M7 16.500h10"/></symbol>
 </defs></svg>
 
 <section id="mapv">
@@ -32,6 +33,8 @@
 <div class="over tr"><button id="baseB">写真</button></div>
 <div class="over zoom pc"><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button></div>
 <div id="trackNow" hidden><span id="trackT"></span><button id="trackX">閉じる</button></div>
+<div class="over bl"><button data-go="area"><svg><use href="#i-yen"/></svg>相場</button></div>
+<div id="nearSale" role="alert" hidden></div>
 <div class="over br"><button id="meB" aria-pressed="false"><svg><use href="#i-here"/></svg>現在地</button></div>
 <div id="recT" role="status" hidden></div>
 <div id="geoNo" role="alert" hidden><b>位置情報が許可されていません</b><p>スマホの設定で、Safari か Chrome の位置情報を「許可」にしてから「現在地」を押してください。ピンは手で合わせて刺せます。</p></div>
@@ -64,9 +67,11 @@
 <section id="sum" hidden>
 <header><div class="wrap"><h1>まとめ</h1><div class="chips" id="pers"></div></div></header>
 <div class="wrap"><div id="kpi"></div><div id="charts"></div>
+<section class="box w2" id="saleBox"><div class="head"><h2>売り物件</h2><button data-go="addsale">足す</button></div><div id="sales"></div></section>
+<section class="box w2" id="dealBox"><div class="head"><h2>成約価格のデータ</h2><button data-go="dealhow">入れる</button></div><div id="dealsT"></div></section>
 <section class="box w2" id="report"><div class="head"><h2>日報</h2><input type="date" id="dayPick" aria-label="日報の日付"></div><textarea id="dayText" rows="14" readonly aria-label="日報の文"></textarea><button data-go="copyday">日報をコピー</button></section>
 <section class="box w2 pc"><div class="head"><h2>家の表</h2></div><p class="sub">見出しを押すと並べ替え、住所を押すと開きます。</p><div class="scroll" id="table"></div></section>
-<section class="box w2"><h2>表計算で使う</h2><p class="sub">ExcelやNumbersで開けるCSVを書き出します。</p><div class="chips"><button data-csv="houses">家</button><button data-csv="visits">訪問と話</button><button data-csv="tracks">道</button></div></section>
+<section class="box w2"><h2>表計算で使う</h2><p class="sub">ExcelやNumbersで開けるCSVを書き出します。</p><div class="chips"><button data-csv="houses">家</button><button data-csv="visits">訪問と話</button><button data-csv="tracks">道</button><button data-csv="sales">売り物件</button></div></section>
 <section class="box w2" id="move"><h2>スマホとパソコンの受け渡し・控え</h2><p>記録はそれぞれの端末の中だけにあります。片方で書き出し、もう片方で読み込むと中身がそろいます。</p>
 <ol><li>スマホで<b>書き出す</b>→「"ファイル"に保存」でiCloud Driveに置くか、AirDropで送る</li><li>パソコンでこのページを開き、<b>読み込む</b>（ファイルを画面に落としてもよい）</li><li>パソコンで直した分は、同じようにスマホへ戻す</li></ol>
 <div class="chips"><button class="main" data-go="export">写真も入れて書き出す</button><button data-go="exportlite">写真なしで書き出す（軽い）</button><label class="file">読み込む<input type="file" id="restore" accept=".json,application/json"></label></div>
@@ -87,6 +92,8 @@
 <script src="stats.js"></script>
 <script src="area.js"></script>
 <script src="map.js"></script>
+<script src="market.js"></script>
+<script src="sales.js"></script>
 <script src="sum.js"></script>
 <script src="app.js"></script>
 </body>

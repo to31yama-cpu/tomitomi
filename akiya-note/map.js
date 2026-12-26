@@ -2,7 +2,7 @@
 const MapView = (() => {
   const $ = i => document.getElementById(i);
   const LOOK = { '見つけた': ['見', '#0f4396'], '持ち主を調査中': ['調', '#8a5a00'], '連絡中': ['連', '#7a2f9e'], '話が進行中': ['進', '#0b7355'], '見送り': ['済', '#6b7280'] };
-  let live, hi, map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
+  let live, hi, tags, map, pins = {}, me, ring, pos = null, watch = null, shown = true, follow = false, placing = null, tracks = {}, lines, rec = null, lock = null, hooks, unsaved = 0, firstFix = true;
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const dist = (a, b) => L.latLng(a[0], a[1]).distanceTo([b[0], b[1]]);
   const cut = (a, b) => { const d = dist(a, b); return d > 300 || (b[2] - a[2] > 60000 && d > 100); };
@@ -22,7 +22,7 @@ const MapView = (() => {
     label();
     $('baseB').onclick = () => { base[kind].remove(); kind = kind === '地図' ? '写真' : '地図'; base[kind].addTo(map); mem('base', kind); label(); };
     map.attributionControl.setPrefix(false);
-    lines = L.layerGroup().addTo(map); live = L.layerGroup().addTo(map); hi = L.layerGroup().addTo(map);
+    lines = L.layerGroup().addTo(map); live = L.layerGroup().addTo(map); hi = L.layerGroup().addTo(map); tags = L.layerGroup().addTo(map);
     map.on('moveend', () => { const c = map.getCenter(); mem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); });
     map.on('dragstart', () => { follow = false; $('meB').setAttribute('aria-pressed', false); });
     $('meB').onclick = () => { follow = true; $('meB').setAttribute('aria-pressed', true); if (pos) map.setView(pos, Math.max(map.getZoom(), 17)); locate(); };
@@ -72,6 +72,7 @@ const MapView = (() => {
     me.setLatLng(pos); ring.setLatLng(pos).setRadius(c);
     if (follow && !placing) firstFix ? map.setView(pos, Math.max(map.getZoom(), 17)) : map.panTo(pos);
     if (follow) firstFix = false;
+    hooks.moved(pos, c);
     if (rec) add([+a.toFixed(6), +b.toFixed(6), Date.now()], c);
   }
   // 通った道
@@ -170,9 +171,15 @@ const MapView = (() => {
     tracks: () => Object.values(tracks).filter(t => t !== rec && t.pts?.length > 1).sort((a, b) => b.start - a.start),
     async drop(id) { await Store.del('tracks', id); delete tracks[id]; hi.clearLayers(); $('trackNow').hidden = true; drawRoads(); },
     roads(v) { $('roads').value = v; mem('roads', v); drawRoads(); }, roadsNow: () => $('roads').value,
-    // ピンの位置から町名を調べる（国土地理院）
-    async town(a, b) {
-      try { const r = await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${a}&lon=${b}`, { signal: AbortSignal.timeout(5000) }); const n = (await r.json()).results?.lv01Nm; return n && n !== '－' ? n : ''; } catch { return ''; }
+    center: () => { const c = map.getCenter(); return [c.lat, c.lng]; }, zoom: () => map.getZoom(),
+    // 売り物件の値札
+    sales(list, card) {
+      tags.clearLayers();
+      for (const [id, s, t] of list) L.marker([s.lat, s.lng], { title: s.addr, icon: L.divIcon({ className: 'tag' + (s.about ? ' about' : ''), html: `<b>${t}</b>`, iconSize: [0, 0] }) }).bindPopup(() => card(id), { minWidth: 210, maxWidth: 270, offset: [0, -26] }).addTo(tags);
+    },
+    // ピンの位置から町名と市町村の番号を調べる（国土地理院）
+    async where(a, b) {
+      try { const r = await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${a}&lon=${b}`, { signal: AbortSignal.timeout(5000) }); const x = (await r.json()).results, n = x?.lv01Nm; return { town: n && n !== '－' ? n : '', muni: x?.muniCd ? String(x.muniCd).padStart(5, '0') : '' }; } catch { return { town: '', muni: '' }; }
     }
   };
 })();

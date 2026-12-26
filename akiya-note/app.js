@@ -15,7 +15,7 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const at=h=>h.lat!=null?h.lat+','+h.lng:h.addr;
 const map=h=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(at(h));
 
-let H={},P={},spot=null,view='map',chain=Promise.resolve(),filter='すべて',sort='plan',cur=null,loaded=false,tt;
+let H={},P={},SL={},DL={},spot=null,view='map',chain=Promise.resolve(),filter='すべて',sort='plan',cur=null,loaded=false,tt;
 const wide=()=>matchMedia('(min-width:1000px)').matches;
 const getY=()=>wide()?$('panel').scrollTop:scrollY,setY=y=>wide()?$('panel').scrollTop=y:scrollTo(0,y);
 const BACK={map:'地図',list:'一覧',walk:'道',sum:'まとめ'};
@@ -42,8 +42,9 @@ function render(){
   $('panel').hidden=!h&&view==='sum';$('detail').hidden=!h;$('bar').hidden=!h;$('tabs').hidden=!!h&&!w;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',!h&&(b.dataset.tab===view||(w&&view==='map'&&b.dataset.tab==='list'))));
   MapView.houses(H,isDue,card);
+  MapView.sales(Object.entries(SL).filter(([,s])=>M.on(s)&&s.lat!=null).map(([id,s])=>[id,s,M.ask(s)]),saleCard);
   if(h)detail(h);else{if(!$('list').hidden)list();if(!$('walk').hidden)walk();if(!$('sum').hidden)sum()}
-  if(h)survey(location.hash.slice(1));
+  if(h){survey(location.hash.slice(1));townOf(location.hash.slice(1))}
 }
 function card(id){const h=H[id],d=document.createElement('div');
   d.innerHTML=`<b>${E(h.addr)}</b><br>${E(h.status)}${active(h)&&h.nextDate?`<br><span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</span>`:''}<div class="two"><button data-id="${E(id)}">詳しく</button><button class="main" data-vis="${E(id)}">訪問を記録</button></div>`;return d}
@@ -73,6 +74,7 @@ function trackDlg(id,vals){
 function askRec(){cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">道の記録</h2><button type="button" class="way" data-go="howwalk"><b>ルートヒストリーで録る</b><span>画面を消しても、ほかのアプリを使っても続く。終わったらここに取り込む</span></button><button type="button" class="way" data-go="recapp"><b>このアプリで録る</b><span>取り込みはいらない。画面をつけたまま、このアプリを開いておく</span></button><button type="button" data-go="close">やめる</button></form>`;$('dlg').showModal()}
 // まとめ
 let per='30',col=[2,true],dayOn='';
+const M=Sales({E,fmt,today,long:x=>long(x),far:(a,b)=>far(a,b)});
 const S=Summary({E,fmt,Calc,lastVisit:h=>lastVisit(h)});
 function sum(){
   const T=MapView.tracks(),to=today(),all=[...T.map(t=>today(new Date(t.start))),...Object.values(H).flatMap(h=>[h.made&&today(new Date(h.made)),...(h.visits||[]).map(v=>v.date)])].filter(Boolean).sort();
@@ -81,11 +83,11 @@ function sum(){
   const days=Array.from({length:n},(_,i)=>plus(i-n+1)),m=per==='1'?Stats.make(H,T,MapView.km,days[0],to):s;
   $('kpi').innerHTML=S.kpi(s);$('charts').innerHTML=S.charts({...s,days:m.days},STATUS,days);
   if(!dayOn)dayOn=to;$('dayPick').value=dayOn;dayFill();
-  $('table').innerHTML=S.table(H,col);backupNote();
+  $('table').innerHTML=S.table(H,col);marketBox();backupNote();
 }
 function dayFill(){const t=$('dayText');t.value=S.report(dayOn,H,MapView.tracks(),MapView.km,hm);t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function save2(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-async function saveCsv(k){const f=new File([Stats.csv(S.csv(k,H,MapView.tracks(),MapView.km,INFO,hm))],`akiya-${k}-${today()}.csv`,{type:'text/csv'});
+async function saveCsv(k){const f=new File([Stats.csv(k==='sales'?M.csv(SL):S.csv(k,H,MapView.tracks(),MapView.km,INFO,hm))],`akiya-${k}-${today()}.csv`,{type:'text/csv'});
   if(phone()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]}).catch(e=>e?.name!=='AbortError'&&toast('書き出せませんでした'));return}save2(f);toast('CSVを保存しました')}
 async function printHouse(){const im=[...document.querySelectorAll('#body img[data-pid]')];for(const i of im){const p=i.dataset.pid;if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(b)P[p]=URL.createObjectURL(b)}if(P[p]){i.src=P[p];await i.decode().catch(()=>{})}}window.print()}
 function list(){
@@ -157,7 +159,7 @@ function detail(h){
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=getY();
   const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road&&f.road+(Calc.num(f.road)?'m（実測）':'')]].filter(x=>x[1]);
-  const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['area','周辺'],['look','外観'],['owner','持ち主']];
+  const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['market','相場'],['area','周辺'],['look','外観'],['owner','持ち主']];
   const top=ph.find(p=>h.photoInfo?.[p]?.kind==='外観')||ph[0];
   $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${BACK[view]}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>
 <div class="wrap title"><h1 class="plate addr">${E(h.addr)}</h1>
@@ -172,6 +174,7 @@ ${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
 +talkSec(h)
 +sec('photos','写真','<label class="file">写真を追加<input type="file" id="photo" accept="image/*" multiple></label>',`<div class="photos">${ph.map(p=>`<button data-photo="${E(p)}" aria-label="${E(h.photoInfo?.[p]?.kind||'写真')}を大きく見る"><img data-pid="${E(p)}" alt="${E(h.photoInfo?.[p]?.kind||'現地の写真')}">${h.photoInfo?.[p]?.kind?`<span>${E(h.photoInfo[p].kind)}</span>`:''}</button>`).join('')||'<p class="sub none">外観、前の道、傷んだ所を撮っておくと後で比べられます</p>'}</div>`)
 +infoSec(h)
++marketSec(h)
 +areaSec(h,location.hash.slice(1))
 +sec('look','外観の調査','',`<p class="sub">道路から見える範囲で確認します。押すと記録されます。</p>
 <h3>空き家のサイン</h3>${chips(SIGNS,ck,'ck')}
@@ -226,6 +229,7 @@ const F={
  del:h=>['この家を削除しますか？',`<p>${E(h.addr)} の訪問記録と写真も消えます。元に戻せません。</p>`,'削除する']};
 function open(kind,id,vid,vals){
   if(kind==='track')return trackDlg(id,vals);
+  if(kind==='sale')return saleDlg(id,vals);
   const h=H[id],v=h?.visits?.find(x=>x.id===vid);
   if(!h&&(id||kind!=='house'))return;
   const [t,b,ok]=F[kind](h,v,vid);cur={kind,id,vid};
@@ -248,6 +252,7 @@ $('dlg').addEventListener('submit',async e=>{
   const {kind,id,vid}=cur,d=Object.fromEntries(new FormData(e.target)),h=H[id];let ok,nw;$('ok').disabled=true;
   for(const k in d)d[k]=d[k].trim();
   if(kind==='track'){const t=MapView.track(id),n={...t,name:d.name,memo:d.memo,upd:Date.now()};ok=await Store.put('tracks',id,n).then(()=>true,()=>{toast('保存できませんでした');return false});if(ok){stale();MapView.setTracks(await Store.all('tracks'));render()}}
+  else if(kind==='sale')return saveSale(id,d);
   else if(kind==='house'){if(!d.addr){$('ok').disabled=false;return}
     if(id)ok=await save(id,d);else{nw=nid('h-');ok=await save(nw,{...d,...spot,status:STATUS[0],made:Date.now(),visits:[],photos:[],checks:[],damage:{}})}}
   else if(kind==='visit'){const {after,...x}=d,vs=h.visits||[];
@@ -284,7 +289,7 @@ document.addEventListener('click',async e=>{
   else if(s.go==='seetrack'){const t=s.t;$('dlg').close();if(!wide()){view='map';location.hash='map'}render();setTimeout(()=>{MapView.show(true);MapView.showTrack(t)},80)}
   else if(s.go==='deltrack'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}const t=cur.id;await MapView.drop(t).then(()=>{markGone(t);stale();toast('道を削除しました')},()=>toast('削除できませんでした'));$('dlg').close();render()}
   else if(s.go==='back2'){giveBack()}
-  else if(s.go==='dropgone'){for(const k of gave.drop)await wipe(k);$('dlg').close();toast(`${gave.drop.length}軒を消しました`)}
+  else if(s.go==='dropgone'){for(const k of gave.drop)await wipe(k);for(const k of gave.sdrop||[])await dropSale(k);$('dlg').close();toast(`${gave.drop.length+(gave.sdrop||[]).length}件を消しました`)}
   else if(s.go==='copyday')copy($('dayText').value,'日報をコピーしました');
   else if(s.go==='print')printHouse();
   else if(s.csv)saveCsv(s.csv);
@@ -292,6 +297,16 @@ document.addEventListener('click',async e=>{
   else if(s.col){const k=+s.col;col=[k,col[0]===k?!col[1]:k<3];$('table').innerHTML=S.table(H,col)}
   else if(s.day)$('dayT').textContent=s.day;
   else if(s.track)trackDlg(s.track);
+  else if(s.sale)saleDlg(s.sale);
+  else if(s.go==='area')areaDlg();
+  else if(s.go==='addsale')saleDlg(null);
+  else if(s.go==='dealhow'){cur=null;$('dlg').innerHTML=M.how;if(!$('dlg').open)$('dlg').showModal()}
+  else if(s.go==='moredeals'){const p=b.closest('.deals');p.innerHTML=M.deals(DL[p.dataset.muni],p.dataset.town,true)}
+  else if(s.go==='nearx')$('nearSale').hidden=true;
+  else if(s.go==='salepin'){const i=cur.id;$('dlg').close();pin(i)}
+  else if(s.go==='saleend'){const i=cur.id;await putSale(i,{state:M.on(SL[i])?'終了':'売出中'});$('dlg').close();toast(M.on(SL[i])?'売出中に戻しました':'掲載終了にしました')}
+  else if(s.go==='saledel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}const i=cur.id;await dropSale(i);$('dlg').close();toast('削除しました')}
+  else if(s.deldeal){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと消します';return}await Market.del('deals',s.deldeal);delete DL[s.deldeal];stale();render()}
   else if(s.go==='back')location.hash=view;
   else if(s.go==='close'){if(cur?.kind==='house'&&!cur.id)shots=[];$('dlg').close()}
   else if(s.go==='delvisit'){const c=cur;if(b.dataset.sure){if(await save(c.id,{visits:H[c.id].visits.filter(v=>v.id!==c.vid)}))$('dlg').close()}else{b.dataset.sure=1;b.textContent='もう一度押すと削除します'}}
@@ -325,6 +340,7 @@ async function shrink(f){
 }
 document.addEventListener('change',async e=>{
   if(e.target.id==='gpx'){const fs=[...e.target.files];e.target.value='';return fs.length&&addGpx(fs)}
+  if(/^deal/.test(e.target.id)){const fs=[...e.target.files];e.target.value='';return fs.length&&addDeals(fs)}
   if(e.target.id==='restore'){const f=e.target.files[0];e.target.value='';return f&&restore(f)}
   const fs=[...(e.target.files||[])];if(!fs.length)return;
   if(e.target.id==='photo'){const id=location.hash.slice(1);e.target.value='';addPhotos(id,fs)}
@@ -338,13 +354,14 @@ let oldHash='';
 addEventListener('hashchange',()=>{const same=oldHash===location.hash;oldHash=location.hash;render();MapView.show(!$('mapv').hidden);if(!same)setY(0);const h=now();if(h&&wide()&&h.lat!=null)MapView.look([h.lat,h.lng],17)});
 matchMedia('(min-width:1000px)').addEventListener('change',()=>{render();MapView.show(!$('mapv').hidden)});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])];if(!fs.length)return;const j=fs.filter(f=>/json/i.test(f.name+f.type)),g=fs.filter(f=>!j.includes(f)&&!/^image\//.test(f.type));if(j.length)restore(j[0]);else if(g.length)addGpx(g)});
+addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])];if(!fs.length)return;const j=fs.filter(f=>/json/i.test(f.name+f.type)),g=fs.filter(f=>!j.includes(f)&&!/^image\//.test(f.type));const c=g.filter(f=>/\.(csv|zip)$/i.test(f.name));if(j.length)restore(j[0]);else if(c.length)addDeals(c);else if(g.length)addGpx(g)});
 
-function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id])},60)}
+function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id]||SL[id]||(newSale&&id==='s-new'?newSale:undefined))},60)}
 async function placed(id,lat,lng){
-  if(id){if(await save(id,{lat,lng})){toast('ピンの位置を保存しました');tried.delete(id);survey(id);const t=await MapView.town(lat,lng);if(t&&H[id])save(id,{town:t})}return}
+  if(/^s-/.test(id||'')){if(id==='s-new'){const s=newSale;newSale=null;return addSale({...s,lat,lng,about:false})}await putSale(id,{lat,lng,about:false});return toast('位置を保存しました')}
+  if(id){if(await save(id,{lat,lng})){toast('ピンの位置を保存しました');tried.delete(id);survey(id);const w=await MapView.where(lat,lng);if(w.town&&H[id])save(id,w)}return}
   spot={lat,lng};open('house');
-  const t=await MapView.town(lat,lng),f=$('f-addr');if(t&&spot)spot.town=t;
+  const w=await MapView.where(lat,lng),t=w.town,f=$('f-addr');if(t&&spot)Object.assign(spot,w);
   if(t&&f&&!f.value&&cur?.kind==='house'&&!cur.id)f.value=t;
 }
 const toUrl=b=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(b)});
@@ -358,7 +375,7 @@ function stale(){if(ready){ready=null;for(const k in EXP){const b=document.query
 // 写真は1枚ずつ文字にして小分けに持つ（全部を1つの長い文にすると、枚数が多いとき落ちるため）
 async function pack(pics){
   await chain;
-  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks')}).slice(0,-1)+',"photos":{'];
+  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks'),sales:SL,deals:DL}).slice(0,-1)+',"photos":{'];
   let first=true;
   if(pics)for(const k of await Store.keys('photos')){const b=await Store.get('photos',k);if(!b)continue;parts.push(new Blob([(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b))]));first=false}
   return [...parts,'}}'];
@@ -396,13 +413,61 @@ async function restore(f){
       if(!T[k]){if(mine[k]){gave.back.push(['tracks',k,t]);continue}await Store.put('tracks',k,t);r.t++}
       else{const m=Sync.track(T[k],t);if(!Sync.same(m,{name:'',memo:'',...T[k]})){await Store.put('tracks',k,m);r.t++}}}
     for(const [k,u] of Object.entries(d.photos||{})){if(hasP.has(k))continue;if(!/^p[\w.-]+$/.test(k)||!/^data:image\//.test(u)){r.ng++;continue}const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}));r.p++}
+    let sn=0,dn=0;
+    for(const [k,s] of Object.entries(d.sales||{})){if(!/^s-[\w.-]+$/.test(k)||typeof s?.addr!=='string'){r.ng++;continue}if(SL[k]?(s.upd||0)>(SL[k].upd||0):!(mine[k]>(s.upd||0))){await Market.put('sales',k,cleanSale(s));sn++}}
+    gave.sdrop=Object.keys(theirs).filter(k=>SL[k]&&theirs[k]>(SL[k].upd||0));
+    for(const [k,c] of Object.entries(d.deals||{})){if(!/^\d{5}$/.test(k)||!Array.isArray(c?.rows)||!c.rows.every(x=>Array.isArray(x)&&x.length>9&&Number.isFinite(x[3])&&Number.isFinite(x[7])&&typeof x[2]==='string')){r.ng++;continue}
+      const o=DL[k];if(o&&o.at===c.at&&o.rows.length===c.rows.length)continue;await Market.put('deals',k,!o||c.at>o.at?Market.merge(o,c):Market.merge(c,o));dn++}
     await load();for(const p of dead)await dropPic(p);
-    const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!r.add&&!r.upd&&!r.t&&!r.p&&!r.ng;
-    cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl><p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${r.ng?`<p class="hot">形が違って読めなかった記録が${r.ng}件あります。元の端末の記録は消さずに残してください。</p>`:''}${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length?`<p>もう一方の端末で消した家が${gave.drop.length}軒あります：${gave.drop.map(k=>E(H[k].addr)).join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
+    const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!sn&&!dn&&!gave.sdrop.length&&!r.add&&!r.upd&&!r.t&&!r.p&&!r.ng;
+    cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl>${sn||dn?`<p>売り物件${sn}件、成約価格${dn}市町村も入れました。</p>`:''}<p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${r.ng?`<p class="hot">形が違って読めなかった記録が${r.ng}件あります。元の端末の記録は消さずに残してください。</p>`:''}${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length+gave.sdrop.length?`<p>もう一方の端末で${[gave.drop.length&&`消した家が${gave.drop.length}軒`,gave.sdrop.length&&`消した売り物件が${gave.sdrop.length}件`].filter(Boolean).join('、')}あります：${[...gave.drop.map(k=>E(H[k].addr)),...gave.sdrop.map(k=>E(SL[k].addr))].join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
     if(!$('dlg').open)$('dlg').showModal();
   }catch{toast('このファイルは読み込めませんでした。空き家調査ノートで書き出したファイルか確かめてください')}
 }
 async function giveBack(){const g=gone();for(const [s,k,x] of gave.back){await Store.put(s,k,x);delete g[k]}mem('gone',JSON.stringify(g));const n=gave.back.length;gave.back=[];await load();$('dlg').close();toast(`${n}件を戻しました`)}
+// 売り物件
+let newSale=null;const told=new Set();
+const cleanSale=s=>{const o={};for(const k of ['addr','price','kind','land','bldg','built','plan','url','memo','state'])o[k]=typeof s[k]==='string'||typeof s[k]==='number'?String(s[k]):'';if(!/^https?:\/\//.test(o.url))o.url='';for(const k of ['lat','lng','made','upd'])if(Number.isFinite(s[k]))o[k]=s[k];o.about=!!s.about;return o};
+async function putSale(id,x){const s={...SL[id],...x,upd:Date.now()};try{await Market.put('sales',id,s)}catch{toast('保存できませんでした。端末の空き容量を確かめてください');return false}SL[id]=s;stale();render();return true}
+async function dropSale(id){await Market.del('sales',id);delete SL[id];markGone(id);stale();render()}
+function saleDlg(id,vals){const s=SL[id];if(id&&!s)return;cur={kind:'sale',id};$('dlg').innerHTML=M.form(s);if(vals)for(const k in vals){const f=$('fm').elements[k];if(f&&vals[k]!=null)f.value=vals[k]}if(!$('dlg').open)$('dlg').showModal()}
+$('dlg').addEventListener('input',e=>{if(e.target.id!=='f-paste')return;const g=Market.guess(e.target.value),n=[];
+  for(const [k,t] of [['addr','住所'],['price','価格'],['kind','種別'],['land','土地'],['bldg','建物'],['built','建った年'],['plan','間取り'],['url','URL']])if(g[k]){$('f-'+k).value=g[k];n.push(t)}
+  $('pasteT').textContent=n.length?`読み取りました：${n.join('、')}。違っていたら下で直してください。`:'読み取れる項目がありませんでした。下に直接入れてください。'});
+async function saveSale(id,d){
+  const {paste,...x}=d,p=Calc.num(x.price);if(!x.addr){$('ok').disabled=false;return}x.price=p?String(p):'';if(x.url&&!/^https?:\/\//.test(x.url))x.url='';
+  if(id){const moved=x.addr!==SL[id].addr&&SL[id].about?await Market.find(x.addr):null;if(await putSale(id,{...x,...moved})){mem('draft','');$('dlg').close();toast('保存しました')}else $('ok').disabled=false;return}
+  $('ok').textContent='場所を調べています…';const f=await Market.find(x.addr);mem('draft','');$('dlg').close();
+  if(f)return addSale({...x,...f});
+  newSale=x;const c=MapView.center();toast('住所から場所がわかりませんでした。地図で合わせてください');pin('s-new')}
+async function addSale(x){const id=nid('s-');if(!await putSale(id,{...x,state:'売出中',made:Date.now()}))return;told.add(id);if(!wide()){view='map';location.hash='map'}render();setTimeout(()=>{MapView.show(true);MapView.look([x.lat,x.lng],x.about?16:18)},80);toast(x.about?'登録しました。位置は、だいたいです':'登録しました')}
+function saleCard(id){const s=SL[id],d=document.createElement('div');if(!s)return d;const n=Object.entries(H).filter(([,h])=>h.lat!=null&&far([s.lat,s.lng],[h.lat,h.lng])<=500).length;
+  d.innerHTML=`<b>${M.ask(s)}</b>${E(s.addr)}<br><span class="subp">${E(M.spec(s))}${s.about?'<br>位置は、だいたい':''}${n?`<br>500m以内に登録した家 ${n}軒`:''}</span><div class="two">${s.url?`<a class="btnl" href="${E(s.url)}" target="_blank" rel="noopener">掲載ページ</a>`:''}<button class="main" data-sale="${E(id)}">詳しく</button></div>`;return d}
+// 歩いていて売り物件に近づいたら、1回だけ知らせる（アプリを開いている間）
+function moved(p,acc){if(!loaded||acc>100)return;const n=M.near(SL,p,200).filter(([id,s,m])=>!told.has(id)&&m<=(s.about?200:120));if(!n.length)return;n.forEach(([id])=>told.add(id));
+  $('nearSale').innerHTML=`<div>${n.slice(0,3).map(M.row).join('')}</div><button data-go="nearx" aria-label="知らせを閉じる">閉じる</button>`;$('nearSale').hidden=false}
+// 町名と市町村の番号。古い記録には無いので、開いたときに調べて足す
+const towned=new Set();
+async function townOf(id){const h=H[id];if(!h||h.lat==null||(h.town&&h.muni)||towned.has(id)||!navigator.onLine)return;towned.add(id);const w=await MapView.where(h.lat,h.lng);if(w.muni&&H[id])save(id,{muni:w.muni,...(w.town?{town:w.town}:{})})}
+const dealBox=(muni,town,all)=>`<div class="deals" data-muni="${E(muni)}" data-town="${E(town)}">${M.deals(DL[muni],town,all)}</div>`;
+function marketSec(h){if(h.lat==null)return sec('market','近くの相場','','<p class="sub">ピンを刺すと、近くの売り物件と町の成約価格が出ます。</p>');
+  const n=M.near(SL,[h.lat,h.lng]);return sec('market','近くの相場','<button data-go="addsale">売り物件を足す</button>',`<h3>売出中　500m以内に${n.length}件</h3>${n.map(M.row).join('')||'<p class="sub">登録した売り物件はありません。</p>'}<h3>成約価格　${E(h.town||'')}</h3>${dealBox(h.muni,h.town)}`)}
+// 今いる場所（または地図の真ん中）の相場
+async function areaDlg(){
+  const me=MapView.here(),p=me&&far(me,MapView.center())<150?me:MapView.center();cur=null;if(MapView.zoom()<13)return toast('地図を大きくして、調べたい場所に合わせてください');
+  const n=M.near(SL,p),head=t=>`<form><h2 id="dlgT">${t}</h2><p class="sub">${p===me?'今いる場所':'地図の真ん中'}のまわり</p><h3>売出中　500m以内に${n.length}件</h3>${n.map(M.row).join('')||'<p class="sub">登録した売り物件はありません。</p>'}<button type="button" data-go="addsale">売り物件を足す</button>`,foot='<div class="acts one"><button type="button" class="main" data-go="close">閉じる</button></div></form>';
+  $('dlg').innerHTML=head('この付近の相場')+'<p class="sub">町名を調べています…</p>'+foot;$('dlg').showModal();const mark=$('dlg').firstChild;
+  const w=await MapView.where(...p),c=DL[w.muni],k='city'+w.muni;let city=c?c.pref+c.city:mem(k)||'';if(!city&&w.town){city=await Market.city(w.town,...p);if(city)mem(k,city)}
+  if($('dlg').firstChild!==mark)return;
+  $('dlg').innerHTML=head(`${E(w.town||'この付近')}の相場`)+`<h3>成約価格</h3>${dealBox(w.muni,w.town)}${w.town?`<h3>ポータルで探す</h3><p class="sub">「${E(city+w.town)}」の検索が開きます。気になる物件は、文章をコピーして「売り物件を足す」に貼ると、地図に残ります。</p>${M.links(city+w.town)}`:''}`+foot}
+async function addDeals(fs){
+  toast('読み込んでいます…');const got=[],bad=[];
+  for(const f of fs)try{const g=await Market.take(f);for(const k in g){DL[k]=Market.merge(DL[k],g[k]);await Market.put('deals',k,DL[k]);got.push([k,g[k].rows.length])}}catch{bad.push(f.name)}
+  stale();render();cur=null;$('toast').hidden=true;
+  $('dlg').innerHTML=`<form><h2 id="dlgT">${got.length?'成約価格を入れました':'読み込めませんでした'}</h2>${got.map(([k,n])=>`<p><b>${E(DL[k].pref+DL[k].city)}</b>　${n.toLocaleString()}件</p>`).join('')}${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p><p class="sub">不動産情報ライブラリの「ダウンロード」で保存したファイルか確かめてください。</p>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;if(!$('dlg').open)$('dlg').showModal()}
+function marketBox(){const s=Object.entries(SL).sort((a,b)=>M.on(b[1])-M.on(a[1])||b[1].made-a[1].made);
+  $('sales').innerHTML=s.map(([id,x])=>M.row([id,x])).join('')||'<p class="sub">まだありません。ポータルで見つけた物件を登録すると、地図に値札が出て、近くに来たときに知らせます。</p>';
+  $('dealsT').innerHTML=Object.values(DL).map(c=>{const q=c.rows.map(r=>r[7]);return `<div class="todo"><p><b>${E(c.pref+c.city)}</b><br><span class="sub">${c.rows.length.toLocaleString()}件・${Market.qt(Math.min(...q))}〜${Market.qt(Math.max(...q))}</span></p><button class="del" data-deldeal="${c.code}">消す</button></div>`}).join('')||'<p class="sub">まだ入っていません。</p>'}
 // 記録アプリのGPXを、通った道に足す。同じ道は1本のまま、続きがあれば伸ばす
 async function addGpx(fs){
   toast('道を読み込んでいます…');
@@ -421,8 +486,8 @@ async function addGpx(fs){
   cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">${out.length?`道を${out.length}本取り込みました`:same?'もう入っている道です':'取り込めませんでした'}</h2>${out.map(([t,o])=>`<button type="button" class="pick" data-track="${E(t.id)}"><b>${fmt(today(new Date(t.start)))} ${trackTime(t)}</b><span class="sub">${MapView.km(t).toFixed(1)}km${o?'・続き':''}</span></button>`).join('')}${same?`<p class="sub">${same}本はもう入っていたので、そのままです。</p>`:''}${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p><p class="sub">ルートヒストリーで「Export」→「GPX」を選んだファイルか確かめてください。</p>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
   if(!$('dlg').open)$('dlg').showModal();
 }
-async function load(){H=await Store.all('houses');MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
-MapView.init({toast,placed,unplaced:()=>{shots=[]},changed:()=>{stale();render()},ask:askRec,trackName:t=>`${fmt(today(new Date(t.start)))}　${MapView.km(t).toFixed(1)}km${t.name?'　'+t.name:''}`});
+async function load(){H=await Store.all('houses');[SL,DL]=await Promise.all([Market.all('sales'),Market.all('deals')]).catch(()=>[{},{}]);MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
+MapView.init({toast,placed,moved,unplaced:()=>{shots=[];if(newSale){const s=newSale;newSale=null;saleDlg(null,s)}},changed:()=>{stale();render()},ask:askRec,trackName:t=>`${fmt(today(new Date(t.start)))}　${MapView.km(t).toFixed(1)}km${t.name?'　'+t.name:''}`});
 load().then(resume).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 const sw=navigator.serviceWorker;
 if(sw){const had=!!sw.controller;
