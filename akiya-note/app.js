@@ -136,21 +136,19 @@ async function survey(id,force){
   if(!a||c.lat!==a.lat||c.lng!==a.lng){if(now()===c)detail(c);return}
   // 取れなかった項目は、同じ場所の前の結果を残す
   if(fresh(c))for(const k of [...a.err])if(c.area[k]!==undefined){a[k]=c.area[k];a.err=a.err.filter(x=>x!==k)}
-  if(a.err.length===6&&!fresh(c)){if(now()===c)detail(c);if(force)toast('調べられませんでした。電波のある所でもう一度押してください');return}
+  if(a.err.length===5&&!fresh(c)){if(now()===c)detail(c);if(force)toast('調べられませんでした。電波のある所でもう一度押してください');return}
   await save(id,{area:a});
 }
 const wet=(x,t)=>!x?null:x.in?[t,x.t+'の想定','区域の中'] : x.near?[t,'すぐ近くに区域','約20m以内']:[t,'色なし',''];
 function areaRows(h){const a=h.area,o=[];if(!fresh(h))return o;
-  (a.roads||[]).forEach((r,i)=>o.push([i?'近くの道':'いちばん近い道','幅 '+r.width,`${r.kind}・ピンから約${r.d}m${!i&&r.w<2&&r.d<=20?'。幅4m未満なら建て替えの条件を役所で確認':''}`]));
-  if(a.roads&&!a.roads.length)o.push(['近い道','60m以内に見つかりません','']);
   if(a.elev!=null)o.push(['標高',a.elev+'m','']);
   o.push(wet(a.flood,'洪水（想定最大）'),a.slide&&(a.slide.in?['土砂災害',a.slide.t,'区域の中']:a.slide.near?['土砂災害','すぐ近くに区域','約20m以内']:['土砂災害','色なし','']),wet(a.tsunami,'津波'),wet(a.tide,'高潮'));
   return o.filter(Boolean)}
-const NAME={roads:'道路',elev:'標高',flood:'洪水',slide:'土砂災害',tsunami:'津波',tide:'高潮'};
+const NAME={elev:'標高',flood:'洪水',slide:'土砂災害',tsunami:'津波',tide:'高潮'};
 function areaSec(h,id){const r=areaRows(h),busy=looking.has(id);
-  return sec('area','周辺データ',h.lat!=null?`<button data-go="survey"${busy?' disabled':''}>${busy?'調べています…':r.length?'調べ直す':'調べる'}</button>`:'',(h.lat==null?'<p class="sub">ピンを刺すと、道の幅や災害の区域を自動で調べます。</p>':r.length?dl(r)+`<p class="sub">${fmt(today(new Date(h.area.at)))}に取得。${h.area.err?.length?`${h.area.err.map(k=>NAME[k]).join('・')}は取れませんでした。`:''}道の幅は歩道を含むおおよその区分です。「色なし」は公表された区域の外という意味で、安全とは限りません。取引の前に役所で確かめてください。</p>`:busy?'<p class="sub">公的なデータを見に行っています。</p>':`<p class="sub">${tried.has(id)?'今回は取れませんでした。電波のある所で「調べる」を押してください。':'まだ調べていません。'}</p>`)
+  return sec('area','周辺データ',h.lat!=null?`<button data-go="survey"${busy?' disabled':''}>${busy?'調べています…':r.length?'調べ直す':'調べる'}</button>`:'',(h.lat==null?'<p class="sub">ピンを刺すと、標高や災害の区域を自動で調べます。</p>':r.length?dl(r)+`<p class="sub">${fmt(today(new Date(h.area.at)))}に取得。${h.area.err?.length?`${h.area.err.map(k=>NAME[k]).filter(Boolean).join('・')}は取れませんでした。`:''}「色なし」は公表された区域の外という意味で、安全とは限りません。取引の前に役所で確かめてください。</p>`:busy?'<p class="sub">公的なデータを見に行っています。</p>':`<p class="sub">${tried.has(id)?'今回は取れませんでした。電波のある所で「調べる」を押してください。':'まだ調べていません。'}</p>`)
   +`<h3>路線価・地価を見る</h3><p class="sub">路線価は自動で取れる無料の公的データがないため、下の地図で見て「物件の情報」に入れてください。評価の目安は自動で計算します。</p><p class="chips links"><button data-go="copyaddr">住所をコピー</button><a href="https://www.chikamap.jp/chikamap/" target="_blank" rel="noopener">全国地価マップ</a><a href="https://www.rosenka.nta.go.jp/" target="_blank" rel="noopener">国税庁の路線価図</a><a href="https://www.reinfolib.mlit.go.jp/" target="_blank" rel="noopener">不動産情報ライブラリ</a>${h.lat!=null?`<a href="https://disaportal.gsi.go.jp/hazardmap/maps/index.html?ll=${+h.lat}%2C${+h.lng}&z=16&base=pale" target="_blank" rel="noopener">重ねるハザードマップ</a>`:''}</p>
-  <p class="sub credit">出典：<a href="https://github.com/gsi-cyberjapan/gsimaps-vector-experiment" target="_blank" rel="noopener">国土地理院ベクトルタイル提供実験</a>、国土地理院の標高データ、<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">ハザードマップポータルサイト</a>（加工して表示）</p>`)}
+  <p class="sub credit">出典：国土地理院の標高データ、<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">ハザードマップポータルサイト</a>（加工して表示）</p>`)}
 const TODO=['登記を調べる','役所で道路を確認する','水道・下水を確認する','路線価を見る','持ち主に手紙を出す','近所にもう一度聞く'];
 const todoSec=h=>{const t=h.todos||[],n=TODO.filter(x=>!t.some(y=>y.t===x));return sec('todo','やること',btn('todo','足す'),(t.map(x=>`<div class="todo"><button data-todo="${E(x.id)}" aria-pressed="${!!x.done}"><i></i><span>${E(x.t)}</span></button><button class="del" data-todel="${E(x.id)}" aria-label="${E(x.t)}を消す">消す</button></div>`).join('')||'<p class="sub">押すと、この家のやることに入ります。</p>')+(n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button data-toadd="${x}">＋ ${x}</button>`).join('')}</div>`:''))};
 let jumpX=0;
@@ -158,7 +156,7 @@ function detail(h){
   jumpX=$('body').querySelector('.jump .chips')?.scrollLeft||0;
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=getY();
-  const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road?f.road+(Calc.num(f.road)?'m（実測）':''):fresh(h)&&h.area.roads?.[0]?.d<=20&&h.area.roads[0].width]].filter(x=>x[1]);
+  const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road&&f.road+(Calc.num(f.road)?'m（実測）':'')]].filter(x=>x[1]);
   const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['area','周辺'],['look','外観'],['owner','持ち主']];
   const top=ph.find(p=>h.photoInfo?.[p]?.kind==='外観')||ph[0];
   $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${BACK[view]}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>

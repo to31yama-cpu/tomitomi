@@ -1,7 +1,5 @@
 import { expect } from '@playwright/test';
 import zlib from 'node:zlib';
-import { fromGeojsonVt } from 'vt-pbf';
-import geojsonvt from 'geojson-vt';
 export const HOME = { latitude: 36.0835, longitude: 140.0766, accuracy: 8 };
 
 // 1色のPNGを作る（地図やハザードの代わり）
@@ -20,14 +18,7 @@ export async function mock(context) {
   await context.route('https://cyberjapandata.gsi.go.jp/**', r => /\.(png|jpg)$/.test(new URL(r.request().url()).pathname) ? r.fulfill({ body: png(256, 256, [228, 234, 214]), contentType: 'image/png', headers: open }) : r.fulfill({ status: 404, headers: open }));
   await context.route('https://mreversegeocoder.gsi.go.jp/**', r => r.fulfill({ json: { results: { muniCd: '08220', lv01Nm: '見本町一丁目' } }, headers: open }));
 }
-// 本物と同じ形の道路データ：家のすぐ東に3m未満の市道、少し北に県道
-function roadTile(z, x, y) {
-  const { latitude: a, longitude: b } = HOME, line = (c, p) => ({ type: 'Feature', properties: { ftCode: 2701, ...p }, geometry: { type: 'LineString', coordinates: c } });
-  const t = geojsonvt({ type: 'FeatureCollection', features: [line([[b + 6e-5, a - .001], [b + 6e-5, a + .001]], { rnkWidth: 0, rdCtg: 2 }), line([[b - .001, a + 25e-5], [b + .001, a + 25e-5]], { rnkWidth: 2, rdCtg: 1 })] }, { maxZoom: 16, indexMaxZoom: 16, tolerance: 0 }).getTile(z, x, y);
-  return t ? Buffer.from(fromGeojsonVt({ road: t }, { version: 2 })) : null;
-}
 export async function mockArea(context, { flood = [255, 216, 192], slide = null } = {}) {
-  await context.route('https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/**', r => { const [z, x, y] = r.request().url().match(/(\d+)\/(\d+)\/(\d+)\.pbf/).slice(1).map(Number), b = roadTile(z, x, y); return b ? r.fulfill({ body: b, headers: open }) : r.fulfill({ status: 404, headers: open }); });
   await context.route('https://cyberjapandata2.gsi.go.jp/**', r => r.fulfill({ json: { elevation: 25.3, hsrc: '5m' }, headers: open }));
   await context.route('https://disaportaldata.gsi.go.jp/**', r => { const u = r.request().url(), c = u.includes('01_flood') ? flood : u.includes('dosekiryu') ? slide : null; return c ? r.fulfill({ body: png(256, 256, c), contentType: 'image/png', headers: open }) : r.fulfill({ status: 404, headers: open }); });
 }

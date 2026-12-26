@@ -70,16 +70,14 @@ test('近所の話を残し、直し、探せる', async ({ page, context }) => 
 });
 
 const at = (page, id, extra = {}) => page.evaluate(([i, h]) => Store.put('houses', i, h), [id, { addr: '調べる家', status: '見つけた', made: 1, visits: [], photos: [], checks: [], damage: {}, lat: HOME.latitude, lng: HOME.longitude, ...extra }]);
-test('道の幅・標高・災害の区域を自動で調べて残す', async ({ page, context }) => {
+test('標高・災害の区域を自動で調べて残す', async ({ page, context }) => {
   const errors = await start(page, context);
   await mockArea(context, { slide: [165, 0, 33] });
   await at(page, 'h-a');
   await page.reload();
   await openHouse(page);
   const s = page.locator('#s-area');
-  await expect(s).toContainText('幅 3m未満');
-  await expect(s).toContainText('ピンから約5m');
-  await expect(s).toContainText('都道府県道');
+  await expect(s).not.toContainText('道');
   await expect(s).toContainText('25.3m');
   await expect(s).toContainText('0.5〜3mの想定');
   await expect(s).toContainText('土石流（特別警戒区域）');
