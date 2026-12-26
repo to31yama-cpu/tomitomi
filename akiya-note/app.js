@@ -388,19 +388,19 @@ async function restore(f){
   toast('読み込んでいます…');
   try{
     const d=JSON.parse(await f.text());if(d.app!=='akiya-note')throw 0;await chain;
-    const r={add:0,upd:0,t:0,p:0},mine=gone(),theirs=d.gone&&typeof d.gone==='object'?d.gone:{},hasP=new Set(await Store.keys('photos')),T=await Store.all('tracks');
+    const r={add:0,upd:0,t:0,p:0,ng:0},mine=gone(),theirs=d.gone&&typeof d.gone==='object'?d.gone:{},hasP=new Set(await Store.keys('photos')),T=await Store.all('tracks');
     gave={back:[],drop:Object.keys(theirs).filter(k=>H[k]&&theirs[k]>(H[k].upd||H[k].made||0))};
     const dead=new Set();
-    for(const [k,x] of Object.entries(d.houses||{})){if(!/^h-[\w-]+$/.test(k)||typeof x?.addr!=='string')continue;const h=Sync.clean(x);if(!STATUS.includes(h.status))h.status=STATUS[0];
+    for(const [k,x] of Object.entries(d.houses||{})){if(!/^h-[\w.-]+$/.test(k)||typeof x?.addr!=='string'){r.ng++;continue}const h=Sync.clean(x);if(!STATUS.includes(h.status))h.status=STATUS[0];
       if(!H[k]){if(mine[k]>(h.upd||h.made||0)){gave.back.push(['houses',k,h]);continue}await Store.put('houses',k,h);r.add++;continue}
       const m=Sync.merge(H[k],h);for(const p of H[k].photos||[])if(!m.photos.includes(p))dead.add(p);if(!Sync.same(m,H[k])){await Store.put('houses',k,m);r.upd++}}
-    for(const [k,t] of Object.entries(d.tracks||{})){if(!/^t\w+$/.test(k)||!Array.isArray(t?.pts)||t.pts.length<2||!t.pts.every(p=>Array.isArray(p)&&p.length>2&&p.every(Number.isFinite)))continue;
+    for(const [k,t] of Object.entries(d.tracks||{})){if(!/^t[\w.-]+$/.test(k)||!Array.isArray(t?.pts)||t.pts.length<2||!t.pts.every(p=>Array.isArray(p)&&p.length>2&&p.every(Number.isFinite))){r.ng++;continue}
       if(!T[k]){if(mine[k]){gave.back.push(['tracks',k,t]);continue}await Store.put('tracks',k,t);r.t++}
       else{const m=Sync.track(T[k],t);if(!Sync.same(m,{name:'',memo:'',...T[k]})){await Store.put('tracks',k,m);r.t++}}}
-    for(const [k,u] of Object.entries(d.photos||{})){if(hasP.has(k)||!/^p\w+$/.test(k)||!/^data:image\//.test(u))continue;const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}));r.p++}
+    for(const [k,u] of Object.entries(d.photos||{})){if(hasP.has(k))continue;if(!/^p[\w.-]+$/.test(k)||!/^data:image\//.test(u)){r.ng++;continue}const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}));r.p++}
     await load();for(const p of dead)await dropPic(p);
-    const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!r.add&&!r.upd&&!r.t&&!r.p;
-    cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl><p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length?`<p>もう一方の端末で消した家が${gave.drop.length}軒あります：${gave.drop.map(k=>E(H[k].addr)).join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
+    const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!r.add&&!r.upd&&!r.t&&!r.p&&!r.ng;
+    cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl><p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${r.ng?`<p class="hot">形が違って読めなかった記録が${r.ng}件あります。元の端末の記録は消さずに残してください。</p>`:''}${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length?`<p>もう一方の端末で消した家が${gave.drop.length}軒あります：${gave.drop.map(k=>E(H[k].addr)).join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
     if(!$('dlg').open)$('dlg').showModal();
   }catch{toast('このファイルは読み込めませんでした。空き家調査ノートで書き出したファイルか確かめてください')}
 }
