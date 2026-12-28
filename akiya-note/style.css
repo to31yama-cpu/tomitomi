@@ -255,3 +255,11 @@ body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .b
 #dlg .take{min-height:52px;margin:4px 0}
 @media (min-width:1000px){#saleBox .sale,#dealBox .todo{max-width:760px}.deals .kpi dd{font-size:28px}}
 .tag b::before{content:"";position:absolute;inset:-10px -4px}
+
+/* Googleマップの保存した場所 */
+#dlg .glist{margin-top:16px;position:sticky;top:-1px;background:var(--bg);z-index:1;padding-block:6px}.glist h3{margin:0;overflow-wrap:anywhere}
+#dlg .gp{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:center;min-height:56px;padding:9px 0;border-top:1px solid var(--line);margin:0;font-weight:500;cursor:pointer}
+#dlg .gp input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--link)}
+.gp b{display:block;overflow-wrap:anywhere;line-height:1.4}.gp small{color:var(--sub);font-size:14px}.gp:has(:disabled){opacity:.65}
+#dlg .acts{z-index:2}.glist button{white-space:nowrap;flex:none}.pick b{min-width:0;overflow-wrap:anywhere}.pick .sub{flex:none}
+.title .hot+button{margin:8px 0 4px}

@@ -69,6 +69,7 @@
 <div class="wrap"><div id="kpi"></div><div id="charts"></div>
 <section class="box w2" id="saleBox"><div class="head"><h2>売り物件</h2><button data-go="addsale">足す</button></div><div id="sales"></div></section>
 <section class="box w2" id="dealBox"><div class="head"><h2>成約価格のデータ</h2><button data-go="dealhow">入れる</button></div><div id="dealsT"></div></section>
+<section class="box w2" id="gBox"><div class="head"><h2>Googleマップから移す</h2><button data-go="gsavehow">始める</button></div><p class="sub">スターやリストに保存した場所を、家として取り込みます。</p></section>
 <section class="box w2" id="report"><div class="head"><h2>日報</h2><input type="date" id="dayPick" aria-label="日報の日付"></div><textarea id="dayText" rows="14" readonly aria-label="日報の文"></textarea><button data-go="copyday">日報をコピー</button></section>
 <section class="box w2 pc"><div class="head"><h2>家の表</h2></div><p class="sub">見出しを押すと並べ替え、住所を押すと開きます。</p><div class="scroll" id="table"></div></section>
 <section class="box w2"><h2>表計算で使う</h2><p class="sub">ExcelやNumbersで開けるCSVを書き出します。</p><div class="chips"><button data-csv="houses">家</button><button data-csv="visits">訪問と話</button><button data-csv="tracks">道</button><button data-csv="sales">売り物件</button></div></section>
@@ -93,6 +94,7 @@
 <script src="area.js"></script>
 <script src="map.js"></script>
 <script src="market.js"></script>
+<script src="places.js"></script>
 <script src="sales.js"></script>
 <script src="sum.js"></script>
 <script src="app.js"></script>

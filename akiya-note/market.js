@@ -28,12 +28,12 @@ const Market = (() => {
   }
   function text(u8) { for (const e of ['utf-8', 'shift_jis']) try { return new TextDecoder(e, { fatal: e === 'utf-8' }).decode(u8); } catch {} }
   // ZIPの中のCSVを取り出す
-  async function unzip(u8) {
+  async function unzip(u8, want = /\.csv$/i) {
     const d = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = []; let e = u8.length - 22; while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw Error('zip');
     let p = d.getUint32(e + 16, true);
     for (let n = d.getUint16(e + 10, true); n--;) {
       const how = d.getUint16(p + 10, true), size = d.getUint32(p + 20, true), nl = d.getUint16(p + 28, true), o = d.getUint32(p + 42, true), name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
-      if (/\.csv$/i.test(name)) { const s = o + 30 + d.getUint16(o + 26, true) + d.getUint16(o + 28, true), b = u8.subarray(s, s + size); out.push(how ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : b); }
+      if (want.test(name)) { const s = o + 30 + d.getUint16(o + 26, true) + d.getUint16(o + 28, true), b = u8.subarray(s, s + size); const raw = how ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : b; out.push({ name, u8: raw }); }
       p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
     }
     return out;
@@ -58,7 +58,7 @@ const Market = (() => {
   const key = r => r[0] + r[1] + r[2] + r[7];
   function merge(old, nw) { if (!old) return nw; const k = new Set(nw.rows.map(key)); return { ...old, ...nw, at: Math.max(old.at || 0, nw.at || 0), rows: [...old.rows.filter(r => !k.has(key(r))), ...nw.rows] }; }
   async function take(file) {
-    const u = new Uint8Array(await file.arrayBuffer()), parts = u[0] === 0x50 && u[1] === 0x4b ? await unzip(u) : [u], got = {};
+    const u = new Uint8Array(await file.arrayBuffer()), parts = u[0] === 0x50 && u[1] === 0x4b ? (await unzip(u)).map(x => x.u8) : [u], got = {};
     if (!parts.length) throw Error('empty');
     for (const p of parts) { const { out } = rows(text(p)); for (const c in out) got[c] = got[c] ? { ...got[c], rows: [...got[c].rows, ...out[c].rows] } : out[c]; }
     if (!Object.keys(got).length) throw Error('empty');
@@ -102,5 +102,5 @@ const Market = (() => {
     const j = await ask('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(name)).catch(() => null), n = (j || []).map(f => [Math.hypot(f.geometry.coordinates[1] - a, f.geometry.coordinates[0] - b), f.properties.title]).filter(x => x[0] < .06).sort((x, y) => x[0] - y[0])[0];
     return /^(?:東京都|北海道|京都府|大阪府|.{2,3}県)(?:.{1,5}郡.{1,6}?[町村]|.{1,5}市[^市]{1,4}区|.{1,7}?[市区町村])/.exec(n?.[1] || '')?.[0] || '';
   }
-  return { put, del, all, town, take, merge, around, guess, find, city, qt, rows };
+  return { cells, text, unzip, put, del, all, town, take, merge, around, guess, find, city, qt, rows };
 })();

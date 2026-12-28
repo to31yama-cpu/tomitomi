@@ -90,16 +90,18 @@ function save2(f){const a=document.createElement('a');a.href=URL.createObjectURL
 async function saveCsv(k){const f=new File([Stats.csv(k==='sales'?M.csv(SL):S.csv(k,H,MapView.tracks(),MapView.km,INFO,hm))],`akiya-${k}-${today()}.csv`,{type:'text/csv'});
   if(phone()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]}).catch(e=>e?.name!=='AbortError'&&toast('書き出せませんでした'));return}save2(f);toast('CSVを保存しました')}
 async function printHouse(){const im=[...document.querySelectorAll('#body img[data-pid]')];for(const i of im){const p=i.dataset.pid;if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(b)P[p]=URL.createObjectURL(b)}if(P[p]){i.src=P[p];await i.decode().catch(()=>{})}}window.print()}
+const unsure=h=>!!h.about||h.lat==null;
 function list(){
+  if(filter==='位置を確認'&&!Object.values(H).some(unsure))filter='すべて';
   const all=Object.entries(H),due=all.filter(([,h])=>isDue(h)).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate));
   $('due').textContent=loaded?due.length:'–';
   $('route').hidden=!due.length;
   if(due.length)$('route').href='https://www.google.com/maps/dir//'+due.slice(0,9).map(([,h])=>encodeURIComponent(at(h))).join('/');
-  $('filters').innerHTML=['すべて','今日まで',...STATUS].map(f=>{const n=all.filter(([,h])=>f==='すべて'||(f==='今日まで'?isDue(h):h.status===f)).length;return `<button data-f="${f}" aria-pressed="${f===filter}">${f} ${n}</button>`}).join('');
+  $('filters').innerHTML=['すべて','今日まで',...(all.some(([,h])=>unsure(h))?['位置を確認']:[]),...STATUS].map(f=>{const n=all.filter(([,h])=>f==='すべて'||(f==='今日まで'?isDue(h):f==='位置を確認'?unsure(h):h.status===f)).length;return `<button data-f="${f}" aria-pressed="${f===filter}">${f} ${n}</button>`}).join('');
   const q=$('q').value.trim().toLowerCase();
-  const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
+  const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):filter==='位置を確認'?unsure(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
     .sort(([,a],[,b])=>active(b)-active(a)||(sort==='near'?(dist(a)??1e9)-(dist(b)??1e9):sort==='new'?(b.made||0)-(a.made||0):0)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
-  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="thumb">${h.photos?.length?`<img data-pid="${E(h.photos.find(p=>h.photoInfo?.[p]?.kind==='外観')||h.photos[0])}" alt="">`:'<svg><use href="#i-list"/></svg>'}</span><span><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></span></button>`}).join('')
+  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="thumb">${h.photos?.length?`<img data-pid="${E(h.photos.find(p=>h.photoInfo?.[p]?.kind==='外観')||h.photos[0])}" alt="">`:'<svg><use href="#i-list"/></svg>'}</span><span><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':h.about?'<span class="hot">位置はだいたい</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></span></button>`}).join('')
     ||`<p class="empty sub">${!loaded?'読み込み中…':all.length?'あてはまる家がありません':'気になる空き家を見つけたら、地図の「家にピンを刺す」で登録できます。'}</p>`;
   pics();
 }
@@ -166,7 +168,7 @@ function detail(h){
 ${one.length?`<p class="facts">${one.map(([k,v])=>`<b><span>${k}</span>${E(v)}</b>`).join('')}</p>`:''}
 ${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
 <h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}
-<p class="chips links" style="margin-top:12px">${h.lat!=null?'<button data-go="focus">地図で見る</button>':''}<button data-go="repin">${h.lat!=null?'ピンの位置を直す':'ピンを刺す'}</button><a href="${E(map(h))}" target="_blank" rel="noopener">Googleマップ</a></p></div>
+${h.about&&h.lat!=null?'<p class="hot" style="margin-top:12px">位置は住所から出した、だいたいの場所です。</p><button data-go="posok">この位置で合っている</button>':''}<p class="chips links" style="margin-top:12px">${h.lat!=null?'<button data-go="focus">地図で見る</button>':''}<button data-go="repin">${h.lat!=null?'ピンの位置を直す':'ピンを刺す'}</button><a href="${E(map(h))}" target="_blank" rel="noopener">Googleマップ</a>${/^https?:\/\//.test(h.gmap||'')?`<a href="${E(h.gmap)}" target="_blank" rel="noopener">元の保存場所</a>`:''}</p></div>
 <div class="jump"><div class="chips scroll">${JUMP.map(([k,t])=>`<button data-jump="${k}">${t}</button>`).join('')}</div></div><div class="wrap">`
 +sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>')
 +todoSec(h)
@@ -300,6 +302,11 @@ document.addEventListener('click',async e=>{
   else if(s.sale)saleDlg(s.sale);
   else if(s.go==='area')areaDlg();
   else if(s.go==='addsale')saleDlg(null);
+  else if(s.go==='gsavehow'){cur=null;$('dlg').innerHTML=GHOW;if(!$('dlg').open)$('dlg').showModal()}
+  else if(s.go==='posok')save(location.hash.slice(1),{about:false});
+  else if(s.go==='gsaveok')takePlaces(b);
+  else if(s.go==='gsaveundo'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと取り消します';return}for(const k of gotIds)await Store.del('houses',k);const n=gotIds.length;gotIds=[];stale();await load();$('dlg').close();toast(`${n}か所の取り込みを取り消しました`)}
+  else if(s.glist!=null){const c=[...$('dlg').querySelectorAll(`[data-in="${s.glist}"]:not(:disabled)`)],on=!c.every(x=>x.checked);c.forEach(x=>x.checked=on);countPlaces()}
   else if(s.go==='dealhow'){cur=null;$('dlg').innerHTML=M.how;if(!$('dlg').open)$('dlg').showModal()}
   else if(s.go==='moredeals'){const p=b.closest('.deals');p.innerHTML=M.deals(DL[p.dataset.muni],p.dataset.town,true)}
   else if(s.go==='nearx')$('nearSale').hidden=true;
@@ -340,6 +347,7 @@ async function shrink(f){
 }
 document.addEventListener('change',async e=>{
   if(e.target.id==='gpx'){const fs=[...e.target.files];e.target.value='';return fs.length&&addGpx(fs)}
+  if(e.target.id==='gsave'){const fs=[...e.target.files];e.target.value='';return fs.length&&openPlaces(fs)}
   if(/^deal/.test(e.target.id)){const fs=[...e.target.files];e.target.value='';return fs.length&&addDeals(fs)}
   if(e.target.id==='restore'){const f=e.target.files[0];e.target.value='';return f&&restore(f)}
   const fs=[...(e.target.files||[])];if(!fs.length)return;
@@ -354,12 +362,12 @@ let oldHash='';
 addEventListener('hashchange',()=>{const same=oldHash===location.hash;oldHash=location.hash;render();MapView.show(!$('mapv').hidden);if(!same)setY(0);const h=now();if(h&&wide()&&h.lat!=null)MapView.look([h.lat,h.lng],17)});
 matchMedia('(min-width:1000px)').addEventListener('change',()=>{render();MapView.show(!$('mapv').hidden)});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])];if(!fs.length)return;const j=fs.filter(f=>/json/i.test(f.name+f.type)),g=fs.filter(f=>!j.includes(f)&&!/^image\//.test(f.type));const c=g.filter(f=>/\.(csv|zip)$/i.test(f.name));if(j.length)restore(j[0]);else if(c.length)addDeals(c);else if(g.length)addGpx(g)});
+addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])];if(!fs.length)return;const j=fs.filter(f=>/json/i.test(f.name+f.type)),g=fs.filter(f=>!j.includes(f)&&!/^image\//.test(f.type));const c=g.filter(f=>/\.(csv|zip)$/i.test(f.name));if(j.length||c.length)dropped(j,c);else if(g.length)addGpx(g)});
 
 function pin(id){view='map';location.hash='map';render();setTimeout(()=>{MapView.show(true);MapView.place(id,H[id]||SL[id]||(newSale&&id==='s-new'?newSale:undefined))},60)}
 async function placed(id,lat,lng){
   if(/^s-/.test(id||'')){if(id==='s-new'){const s=newSale;newSale=null;return addSale({...s,lat,lng,about:false})}await putSale(id,{lat,lng,about:false});return toast('位置を保存しました')}
-  if(id){if(await save(id,{lat,lng})){toast('ピンの位置を保存しました');tried.delete(id);survey(id);const w=await MapView.where(lat,lng);if(w.town&&H[id])save(id,w)}return}
+  if(id){if(await save(id,{lat,lng,...(H[id].about?{about:false}:{})})){toast('ピンの位置を保存しました');tried.delete(id);survey(id);const w=await MapView.where(lat,lng);if(w.town&&H[id])save(id,w)}return}
   spot={lat,lng};open('house');
   const w=await MapView.where(lat,lng),t=w.town,f=$('f-addr');if(t&&spot)Object.assign(spot,w);
   if(t&&f&&!f.value&&cur?.kind==='house'&&!cur.id)f.value=t;
@@ -468,6 +476,36 @@ async function addDeals(fs){
 function marketBox(){const s=Object.entries(SL).sort((a,b)=>M.on(b[1])-M.on(a[1])||b[1].made-a[1].made);
   $('sales').innerHTML=s.map(([id,x])=>M.row([id,x])).join('')||'<p class="sub">まだありません。ポータルで見つけた物件を登録すると、地図に値札が出て、近くに来たときに知らせます。</p>';
   $('dealsT').innerHTML=Object.values(DL).map(c=>{const q=c.rows.map(r=>r[7]);return `<div class="todo"><p><b>${E(c.pref+c.city)}</b><br><span class="sub">${c.rows.length.toLocaleString()}件・${Market.qt(Math.min(...q))}〜${Market.qt(Math.max(...q))}</span></p><button class="del" data-deldeal="${c.code}">消す</button></div>`}).join('')||'<p class="sub">まだ入っていません。</p>'}
+// Googleマップの保存した場所
+const GHOW=`<form><h2 id="dlgT">Googleマップの保存した場所</h2><p>スターやリストを、家として取り込みます。Googleマップ側の記録は消えません。</p>
+<ol><li><a href="https://takeout.google.com/" target="_blank" rel="noopener">Google データ エクスポート</a>を開き、Googleマップで使っているアカウントでログインする</li><li><b>「選択をすべて解除」</b>を押し、<b>「保存済み」</b>と<b>「マップ（マイプレイス）」</b>の2つだけに印を付ける</li><li><b>「次のステップ」</b>→<b>「エクスポートを作成」</b>を押す</li><li>Googleから届くメールのリンクで、ZIPファイルを保存する</li><li>下のボタンで、そのZIPを選ぶ</li></ol>
+<label class="file main take">ファイルを選ぶ（ZIP・CSV・JSON）<input type="file" id="gsave" multiple></label><p class="sub">ファイルはこの端末の中で読み、取り込む場所を次の画面で選べます。</p><button type="button" data-go="close">閉じる</button></form>`;
+let found=[],gotIds=[];
+async function dropped(j,c){const r=await Places.read((j[0]||c[0])).catch(()=>null);if(r)return openPlaces([...j,...c]);if(j.length)restore(j[0]);else addDeals(c)}
+const pname=x=>[x.addr,x.name].filter(Boolean).join('　')||'名前のないピン';
+const phow=x=>x.lat!=null?'位置あり':Places.looks(x.addr)?'住所から調べる':'位置なし';
+async function openPlaces(fs){
+  toast('読み込んでいます…');const all=[],bad=[];for(const f of fs){const r=await Places.read(f).catch(()=>null);if(r)all.push(...r);else bad.push(f.name)}
+  found=Places.join(all);cur=null;$('toast').hidden=true;const g=[...new Set(found.map(x=>x.lists[0]))],hs=Object.entries(H).filter(([,h])=>h.lat!=null);
+  const row=(x,i)=>{const have=!!H[x.id],n=!have&&x.lat!=null&&hs.find(([,h])=>far([x.lat,x.lng],[h.lat,h.lng])<20);return `<label class="gp"><input type="checkbox" value="${E(x.id)}" data-in="${i}"${have?' disabled':g.length===1&&x.japan&&!n?' checked':''}><span><b>${E(pname(x))}</b><small>${[have?'取り込み済み':phow(x),n&&`すぐ近くに登録済み：${E(n[1].addr)}`,!x.japan&&'日本の外',x.note&&E(x.note.split('\n')[0].slice(0,40))].filter(Boolean).join('・')}</small></span></label>`};
+  $('dlg').innerHTML=found.length?`<form><h2 id="dlgT">取り込む場所を選ぶ</h2><p class="sub">${found.length}か所見つかりました。お店などは選ばずに、家だけ選べます。</p>${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p>`:''}${g.map((t,i)=>{const r=found.filter(x=>x.lists[0]===t);return `<div class="head glist"><h3>${E(t)}　${r.length}</h3><button type="button" data-glist="${i}">全部選ぶ</button></div>${r.map(x=>row(x,i)).join('')}`}).join('')}<div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-go="gsaveok" id="gok"></button></div></form>`
+    :`<form><h2 id="dlgT">保存した場所が見つかりませんでした</h2>${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p>`:''}<p>Google データ エクスポートで「保存済み」か「マップ（マイプレイス）」を選んだファイルか確かめてください。</p><button type="button" class="main" data-go="close">閉じる</button></form>`;
+  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;countPlaces()}
+function countPlaces(){const b=$('gok');if(!b)return;const n=$('dlg').querySelectorAll('.gp input:checked').length;b.textContent=n?`${n}か所を取り込む`:'選んでください';b.disabled=!n}
+$('dlg').addEventListener('change',e=>{if(e.target.closest('.gp'))countPlaces()});
+const rest=ms=>new Promise(r=>setTimeout(r,ms));
+// 住所しかない場所と名前のないピンだけ、国土地理院に1件ずつ聞く。続けて聞くのは100件まで
+async function takePlaces(b){
+  const ids=new Set([...$('dlg').querySelectorAll('.gp input:checked')].map(x=>x.value)),xs=found.filter(x=>ids.has(x.id)&&!H[x.id]);b.disabled=true;$('dlg').querySelectorAll('.gp input,[data-glist],[data-go=close]').forEach(x=>x.disabled=true);
+  let asked=0,ng=0,i=0;const n={exact:0,about:0,none:0},g=gone();gotIds=[];
+  for(const x of xs){b.textContent=`取り込み中… ${++i}/${xs.length}`;let p=x.lat!=null?{lat:x.lat,lng:x.lng}:{},name=pname(x);
+    if(x.lat==null&&Places.looks(x.addr)&&asked<100){asked++;const f=await Market.find(x.addr);if(f)p={lat:f.lat,lng:f.lng,about:true};await rest(150)}
+    else if(x.lat!=null&&!x.addr&&!x.name&&asked<100){asked++;const w=await MapView.where(x.lat,x.lng);if(w.town){name=`${w.town}　名前のないピン`;Object.assign(p,w)}await rest(150)}
+    const h={addr:name.slice(0,120),note:x.note,status:STATUS[0],...p,...(x.made?{made:x.made}:{}),upd:Date.now(),visits:[],photos:[],checks:[],damage:{},...(x.url?{gmap:x.url}:{}),src:'Googleマップ'};
+    try{await Store.put('houses',x.id,h)}catch{ng=xs.length-gotIds.length;break}
+    gotIds.push(x.id);delete g[x.id];n[p.lat==null?'none':p.about?'about':'exact']++}
+  mem('gone',JSON.stringify(g));stale();const yes=gotIds;await load();const look=yes.filter(k=>unsure(H[k]));
+  $('dlg').innerHTML=`<form><h2 id="dlgT">${yes.length}か所を取り込みました</h2><dl class="kpi"><div><dt>元の位置のまま</dt><dd>${n.exact}<em>か所</em></dd></div><div><dt>住所から出した</dt><dd>${n.about}<em>か所</em></dd></div><div><dt>位置なし</dt><dd>${n.none}<em>か所</em></dd></div></dl>${ng?`<p class="hot">${ng}か所は保存できませんでした。端末の空き容量を確かめてください。</p>`:''}${look.length?`<p>次の${look.length}か所は、位置を確かめてください。一覧の「位置を確認」からも開けます。</p>${look.slice(0,30).map(k=>`<button type="button" class="pick" data-near="${E(k)}"><b>${E(H[k].addr)}</b><span class="sub">${H[k].lat==null?'位置なし':'だいたい'}</span></button>`).join('')}${look.length>30?`<p class="sub">ほかに${look.length-30}か所</p>`:''}`:''}${yes.length?'<button type="button" class="del" data-go="gsaveundo">この取り込みを取り消す</button>':''}<button type="button" class="main" data-go="close">閉じる</button></form>`;$('dlg').scrollTop=0}
 // 記録アプリのGPXを、通った道に足す。同じ道は1本のまま、続きがあれば伸ばす
 async function addGpx(fs){
   toast('道を読み込んでいます…');
