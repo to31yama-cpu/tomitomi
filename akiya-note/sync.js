@@ -1,6 +1,6 @@
 // スマホとパソコンの記録を合わせる。項目ごとに、あとから直した方を残す
 const Sync = (() => {
-  const LISTS = ['visits', 'talks', 'todos'], SKIP = ['ft', 'del', 'upd'];
+  const LISTS = ['visits', 'talks', 'todos', 'contacts'], SKIP = ['ft', 'del', 'upd'];
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // 保存のたびに、どの項目をいつ直したかを付ける
   function stamp(b, patch, now = Date.now()) {
@@ -60,6 +60,8 @@ const Sync = (() => {
     for (const k of ['addr', 'status', 'note', 'nextDate', 'nextWhat', 'owner', 'phone', 'ownerNote', 'town']) if (k in o) o[k] = s(o[k]);
     for (const k of [...LISTS]) if (k in o || k === 'visits') o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && typeof x === 'object' && /^\w+$/.test(x.id)).map(x => ({ ...x, ...('date' in x || k !== 'todos' ? { date: s(x.date) } : {}) }));
     o.photos = (Array.isArray(o.photos) ? o.photos : []).filter(p => /^p\w+$/.test(p));
+    if ('tags' in o) o.tags = (Array.isArray(o.tags) ? o.tags : []).filter(x => typeof x === 'string');
+    if ('calc' in o && (!o.calc || typeof o.calc !== 'object' || Array.isArray(o.calc))) o.calc = {};
     o.checks = (Array.isArray(o.checks) ? o.checks : []).filter(x => typeof x === 'string');
     for (const k of ['damage', 'info', 'photoInfo', 'ft', 'del']) if (k in o && (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k]))) o[k] = {};
     if (!Number.isFinite(o.lat) || !Number.isFinite(o.lng)) { delete o.lat; delete o.lng; }

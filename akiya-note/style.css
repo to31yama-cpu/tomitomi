@@ -269,3 +269,15 @@ body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .b
 .gs{border-top:1px solid var(--line);padding:14px 0 6px;display:grid;gap:6px}.quiet{border-color:transparent!important;color:var(--sub)}
 .quick{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}.quick .file{min-height:52px}#inboxB{width:100%;margin-top:10px;background:var(--hot);border-color:var(--hot);color:var(--bg)}
 .fixad{margin-top:10px}
+
+/* 営業の機能 */
+.tl{display:grid;gap:8px;justify-items:start}.tl select{max-width:170px}#trackNow{top:calc(126px + var(--st))}
+.quick{grid-template-columns:1fr 1fr}.quick .file{grid-column:1/-1}.quick button{min-height:50px}
+.stop{margin-top:12px;background:var(--hot);color:var(--bg);font-weight:900;border-radius:10px;padding:12px 14px}
+.hope{color:var(--link);font-weight:900}.hopeP{margin-top:14px;display:grid;gap:2px}.hopeP b{font-size:17px}
+.plan{margin-top:8px}.plan b{overflow-wrap:anywhere}#planO .go{margin-top:10px;background:var(--plate);color:#fff;border-color:var(--plate);min-height:52px;padding:0 14px}
+#calcOut{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+#letT{line-height:1.8}#paper{display:none}
+@media (min-width:1000px){#trackNow{top:126px}.quick{grid-template-columns:1fr 1fr}}
+@media print{body.letter>*{display:none!important}body.letter #paper{display:block!important;white-space:pre-wrap;font:12pt/2 "Hiragino Mincho ProN","Noto Serif JP",serif;color:#000}}
+#s-contact .visit:first-of-type,#s-contact>button{margin-bottom:10px}

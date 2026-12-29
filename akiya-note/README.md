@@ -34,6 +34,8 @@
 | `area.js` | 周辺データの取得 |
 | `market.js` `sales.js` | 売り物件と成約価格。保存先は家とは別の `akiya-note-market` |
 | `places.js` | Googleマップの保存した場所（Google データ エクスポートのZIP・CSV・JSON）の読み取り |
+| `work.js` | 見込み、回る順、手数料と収支、カレンダー、手紙 |
+| `exif.js` | 写真に入っている位置と日時 |
 | `calc.js` | 築年数や評価の目安の計算 |
 | `gpx.js` | ルートヒストリーなどのGPXの読み取り |
 | `sync.js` | スマホとパソコンの記録を合わせる（項目ごとに、あとから直した方を残す） |

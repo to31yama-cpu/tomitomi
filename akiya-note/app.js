@@ -21,7 +21,7 @@ const getY=()=>wide()?$('panel').scrollTop:scrollY,setY=y=>wide()?$('panel').scr
 const BACK={map:'地図',list:'一覧',walk:'道',sum:'まとめ'};
 const now=()=>H[location.hash.slice(1)];
 const active=h=>h.status!=='見送り';
-const isDue=h=>active(h)&&h.nextDate&&h.nextDate<=today();
+const isDue=h=>active(h)&&!h.stop&&h.nextDate&&h.nextDate<=today();
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
 
 // patchがnullなら削除
@@ -41,7 +41,7 @@ function render(){
   $('mapv').hidden=w?!h&&view==='sum':!!h||view!=='map';$('list').hidden=!!h||(w?!/map|list/.test(view):view!=='list');$('walk').hidden=!!h||view!=='walk';$('sum').hidden=!!h||view!=='sum';
   $('panel').hidden=!h&&view==='sum';$('detail').hidden=!h;$('bar').hidden=!h;$('tabs').hidden=!!h&&!w;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',!h&&(b.dataset.tab===view||(w&&view==='map'&&b.dataset.tab==='list'))));
-  MapView.houses(H,isDue,card);
+  pinFilter();MapView.houses(H,isDue,card,x=>pinF==='すべて'||match(pinF,x));
   MapView.sales(Object.entries(SL).filter(([,s])=>M.on(s)&&s.lat!=null).map(([id,s])=>[id,s,M.ask(s)]),saleCard);
   if(h)detail(h);else{if(!$('list').hidden)list();if(!$('walk').hidden)walk();if(!$('sum').hidden)sum()}
   if(h){survey(location.hash.slice(1));townOf(location.hash.slice(1))}
@@ -83,7 +83,7 @@ function sum(){
   const days=Array.from({length:n},(_,i)=>plus(i-n+1)),m=per==='1'?Stats.make(H,T,MapView.km,days[0],to):s;
   $('kpi').innerHTML=S.kpi(s);$('charts').innerHTML=S.charts({...s,days:m.days},STATUS,days);
   if(!dayOn)dayOn=to;$('dayPick').value=dayOn;dayFill();
-  $('table').innerHTML=S.table(H,col);marketBox();backupNote();
+  $('table').innerHTML=S.table(H,col);marketBox();goalBox();backupNote();
 }
 function dayFill(){const t=$('dayText');t.value=S.report(dayOn,H,MapView.tracks(),MapView.km,hm);t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function save2(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -91,21 +91,38 @@ async function saveCsv(k){const f=new File([Stats.csv(k==='sales'?M.csv(SL):S.cs
   if(phone()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]}).catch(e=>e?.name!=='AbortError'&&toast('書き出せませんでした'));return}save2(f);toast('CSVを保存しました')}
 async function printHouse(){const im=[...document.querySelectorAll('#body img[data-pid]')];for(const i of im){const p=i.dataset.pid;if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(b)P[p]=URL.createObjectURL(b)}if(P[p]){i.src=P[p];await i.decode().catch(()=>{})}}window.print()}
 const unsure=h=>!!h.about||h.lat==null;
+const idle=h=>active(h)&&!h.stop&&!(h.nextDate>=today())&&Work.last(h)&&Work.day(Work.last(h),today())>=30;
+const tagsOf=()=>[...new Set(Object.values(H).flatMap(h=>h.tags||[]))].sort((a,b)=>a.localeCompare(b,'ja'));
+const match=(f,h)=>f==='すべて'?true:f==='今日まで'?isDue(h):f==='位置を確認'?unsure(h):f==='30日動きなし'?idle(h):f==='見込み高'?Work.score(h).rank==='高':f==='連絡お断り'?!!h.stop:f[0]==='#'?(h.tags||[]).includes(f.slice(1)):h.status===f;
+const filters=()=>{const v=Object.values(H),x=['位置を確認','見込み高','30日動きなし','連絡お断り'].filter(f=>v.some(h=>match(f,h)));return ['すべて','今日まで',...x,...STATUS,...tagsOf().map(t=>'#'+t)]};
+let pinF='すべて';
+function pinFilter(){const o=filters();if(!o.includes(pinF))pinF='すべて';$('pinF').innerHTML=o.map(f=>`<option${f===pinF?' selected':''} value="${E(f)}">${f==='すべて'?'すべての家':E(f)}</option>`).join('')}
 function list(){
-  if(filter==='位置を確認'&&!Object.values(H).some(unsure))filter='すべて';
+  if(!filters().includes(filter))filter='すべて';
   const all=Object.entries(H),due=all.filter(([,h])=>isDue(h)).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate));
   $('due').textContent=loaded?due.length:'–';
   $('route').hidden=!due.length;
   if(due.length)$('route').href='https://www.google.com/maps/dir//'+due.slice(0,9).map(([,h])=>encodeURIComponent(at(h))).join('/');
-  $('filters').innerHTML=['すべて','今日まで',...(all.some(([,h])=>unsure(h))?['位置を確認']:[]),...STATUS].map(f=>{const n=all.filter(([,h])=>f==='すべて'||(f==='今日まで'?isDue(h):f==='位置を確認'?unsure(h):h.status===f)).length;return `<button data-f="${f}" aria-pressed="${f===filter}">${f} ${n}</button>`}).join('');
+  $('filters').innerHTML=filters().map(f=>`<button data-f="${E(f)}" aria-pressed="${f===filter}">${E(f)} ${all.filter(([,h])=>match(f,h)).length}</button>`).join('');
   const ib=inbox().length;$('inboxB').hidden=!ib;$('inboxB').textContent=`まだ家を決めていない写真 ${ib}枚`;
   const q=$('q').value.trim().toLowerCase();
-  const rows=all.filter(([,h])=>(filter==='すべて'||(filter==='今日まで'?isDue(h):filter==='位置を確認'?unsure(h):h.status===filter))&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
-    .sort(([,a],[,b])=>active(b)-active(a)||(sort==='near'?(dist(a)??1e9)-(dist(b)??1e9):sort==='new'?(b.made||0)-(a.made||0):0)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
-  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="thumb">${h.photos?.length?`<img data-pid="${E(h.photos.find(p=>h.photoInfo?.[p]?.kind==='外観')||h.photos[0])}" alt="">`:'<svg><use href="#i-list"/></svg>'}</span><span><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':h.about?'<span class="hot">位置はだいたい</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></span></button>`}).join('')
+  const rows=all.filter(([,h])=>match(filter,h)&&(!q||[h.addr,h.note,h.owner,h.phone,h.ownerNote,...(h.tags||[]),...(h.contacts||[]).map(c=>c.memo),...Object.values(h.info||{}),...(h.visits||[]).map(v=>v.memo),...(h.talks||[]).flatMap(t=>[t.memo,t.who])].join(' ').toLowerCase().includes(q)))
+    .sort(([,a],[,b])=>active(b)-active(a)||(sort==='hope'?Work.score(b).n-Work.score(a).n:sort==='near'?(dist(a)??1e9)-(dist(b)??1e9):sort==='new'?(b.made||0)-(a.made||0):0)||(a.nextDate||'9').localeCompare(b.nextDate||'9')||(b.made||0)-(a.made||0));
+  $('houses').innerHTML=rows.map(([id,h])=>{const v=lastVisit(h);return `<button class="house" data-id="${E(id)}"><span class="thumb">${h.photos?.length?`<img data-pid="${E(h.photos.find(p=>h.photoInfo?.[p]?.kind==='外観')||h.photos[0])}" alt="">`:'<svg><use href="#i-list"/></svg>'}</span><span><span class="plate">${E(h.addr)}</span><span class="meta"><b>${E(h.status)}</b>${h.stop?'<span class="hot">連絡お断り</span>':''}${Work.score(h).rank==='高'?'<span class="hope">見込み高</span>':''}${(h.tags||[]).map(t=>`<span class="sub">#${E(t)}</span>`).join('')}${active(h)&&h.nextDate?`<span class="${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}${h.nextDate<today()?'・予定を過ぎています':''}</span>`:''}${v?`<span class="sub">前回 ${fmt(v.date)} ${E(v.result)}</span>`:'<span class="sub">訪問はまだ</span>'}${h.lat==null?'<span class="sub">ピンなし</span>':h.about?'<span class="hot">位置はだいたい</span>':dist(h)!=null?`<span class="sub">${long(dist(h))}</span>`:''}${(h.todos||[]).some(t=>!t.done)?`<span class="sub">やること ${h.todos.filter(t=>!t.done).length}</span>`:''}</span></span></button>`}).join('')
     ||`<p class="empty sub">${!loaded?'読み込み中…':all.length?'あてはまる家がありません':'気になる空き家を見つけたら、地図の「家にピンを刺す」で登録できます。'}</p>`;
   pics();
 }
+const HOW=['電話','手紙・はがき','メール・LINE','対面','役所・司法書士など'],GOT=['つながった','出なかった','送った','返事あり','宛先不明で戻った','断られた'];
+const hope=h=>{const s=Work.score(h);return `<p class="hopeP"><b>見込み　${s.rank}</b><span class="sub">${s.why.length?E(s.why.join('、')):'情報を入れると変わります'}</span></p>`};
+const contactSec=h=>sec('contact','持ち主への連絡',h.stop?'':btn('contact','記録する'),`${h.stop?'<p class="hot">連絡を断られています。</p><button data-go="unstop">お断りの印を外す</button>':'<button data-go="letter">手紙を作る</button>'}${[...(h.contacts||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).map(c=>`<button class="visit" data-contact="${E(c.id)}"><span class="sub">${fmt(c.date)}</span><span><b>${E(c.how)}・${E(c.result)}</b><p>${E(c.memo)}</p></span></button>`).join('')||'<p class="sub" style="margin-top:8px">まだありません</p>'}`);
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円',m1=n=>Calc.man(n)+'万円';
+function calcOut(c,h){const o=Work.deal(c),n=k=>Calc.num(c?.[k]),p=n('buy')||Calc.num(h?.info?.price),f=p&&Work.fee(p*1e4),r=[];
+  if(o.all)r.push(['かかるお金',m1(o.all),o.cost?`諸費用 ${m1(o.cost)}を含む`:'']);
+  if(o.net!=null)r.push(['利回り',`${o.net.toFixed(1)}%`,`空室と経費を引いた実質。${o.gross!=null?`表面は${o.gross.toFixed(1)}%`:''}`],['元が取れるまで',o.back?`約${o.back.toFixed(1)}年`:'–','税金と借入の利息は入れていません']);
+  if(o.gain!=null)r.push(['売ったときの差額',`${o.gain<0?'−':''}${m1(Math.abs(o.gain))}`,`かけたお金の${o.gainp.toFixed(0)}%。税金は入れていません`]);
+  if(f)r.push(['仲介手数料の上限（税込）',yen(f.normal),`${m1(p)}で計算。売主・買主それぞれから`],...(f.special?[['空き家の特例の上限（税込）',yen(f.special),'800万円以下のとき。媒介契約の前に説明して、合意が必要']]:[]));
+  return r.length?dl(r):'<p class="sub">数字を入れると、ここに出ます。</p>'}
+const calcSec=h=>sec('calc','収支と手数料',btn('calc','計算する'),calcOut(h.calc,h));
 const sorted=h=>[...(h.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 const lastVisit=h=>sorted(h)[0];
 const chips=(arr,on,key)=>`<div class="chips">${arr.map(x=>`<button data-${key}="${x}" aria-pressed="${on.includes(x)}">${x}</button>`).join('')}</div>`;
@@ -162,17 +179,18 @@ function detail(h){
   const ck=h.checks||[],dm=h.damage||{},ph=h.photos||[];
   const y=getY();
   const f=h.info||{},one=[['種別',f.kind],['土地',f.land&&Calc.num(f.land)&&`${f.land}㎡`],['建った年',f.built],['売値',f.price&&Calc.num(f.price)&&`${f.price}万円`],['家賃',f.rent&&Calc.num(f.rent)&&`${f.rent}万円`],['道の幅',f.road&&f.road+(Calc.num(f.road)?'m（実測）':'')]].filter(x=>x[1]);
-  const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['market','相場'],['area','周辺'],['look','外観'],['owner','持ち主']];
+  const JUMP=[['next','予定'],['visits','訪問'],['talks','近所の話'],['photos','写真'],['info','物件'],['market','相場'],['area','周辺'],['look','外観'],['owner','持ち主'],['contact','連絡'],['calc','収支']];
   const top=ph.find(p=>h.photoInfo?.[p]?.kind==='外観')||ph[0];
   $('body').innerHTML=`<div class="hero${top?'':' no'}"><button class="back" data-go="back"><svg><use href="#i-back"/></svg>${BACK[view]}へ戻る</button>${top?`<button class="big" data-photo="${E(top)}" aria-label="代表の写真を大きく見る"><img data-pid="${E(top)}" alt="代表の写真"></button>`:''}</div>
 <div class="wrap title"><h1 class="plate addr">${E(h.addr)}</h1>
 ${h.tmp?'<button data-form="house" class="fixad">住所を入れる</button>':''}
 ${one.length?`<p class="facts">${one.map(([k,v])=>`<b><span>${k}</span>${E(v)}</b>`).join('')}</p>`:''}
+${h.stop?'<p class="stop">この家は、連絡を断られています。訪問・電話・手紙はしないでください。</p>':''}
 ${h.note?`<p class="pre" style="margin-top:10px">${E(h.note)}</p>`:''}
-<h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}
+<h3>いまの状況</h3>${chips(STATUS,[h.status],'st')}${hope(h)}<h3>タグ</h3><div class="chips">${(h.tags||[]).map(t=>`<button data-untag="${E(t)}" aria-label="${E(t)}を外す">#${E(t)}　×</button>`).join('')}<button data-form="tag">＋ タグ</button></div>
 ${h.about&&h.lat!=null?'<p class="hot" style="margin-top:12px">位置は住所から出した、だいたいの場所です。</p><button data-go="posok">この位置で合っている</button>':''}<p class="chips links" style="margin-top:12px">${h.lat!=null?'<button data-go="focus">地図で見る</button>':''}<button data-go="repin">${h.lat!=null?'ピンの位置を直す':'ピンを刺す'}</button><a href="${E(map(h))}" target="_blank" rel="noopener">Googleマップ</a>${/^https?:\/\//.test(h.gmap||'')?`<a href="${E(h.gmap)}" target="_blank" rel="noopener">元の保存場所</a>`:''}</p></div>
 <div class="jump"><div class="chips scroll">${JUMP.map(([k,t])=>`<button data-jump="${k}">${t}</button>`).join('')}</div></div><div class="wrap">`
-+sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p>`:'<p class="sub">まだ決まっていません</p>')
++sec('next','次の予定',btn('next',h.nextDate?'変更':'決める'),!active(h)?'<p class="sub">見送りのため、予定はありません</p>':h.nextDate?`<p class="next ${isDue(h)?'hot':''}">${fmt(h.nextDate)} ${E(h.nextWhat||'訪問')}</p><button data-go="cal">カレンダーに入れる</button>`:'<p class="sub">まだ決まっていません</p>')
 +todoSec(h)
 +sec('visits','訪問の記録',`<span class="sub">${(h.visits||[]).length}回</span>`,passed(h)+sorted(h).map(v=>`<button class="visit" data-visit="${E(v.id)}"><span class="sub">${fmt(v.date)}</span><span><b>${E(v.result)}</b><p>${E(v.memo)}</p></span></button>`).join('')||'<p class="sub">まだありません</p>')
 +talkSec(h)
@@ -185,6 +203,8 @@ ${h.about&&h.lat!=null?'<p class="hot" style="margin-top:12px">位置は住所�
 <h3>傷みぐあい</h3>${PARTS.map(p=>`<div class="dam"><span>${p}</span><div role="group" aria-label="${p}">${LEVEL.map(l=>`<button data-part="${p}" data-l="${l}" aria-pressed="${dm[p]===l}">${l}</button>`).join('')}</div></div>`).join('')}
 <h3>場所の条件</h3>${chips(SITE,ck,'ck')}`)
 +sec('owner','持ち主',btn('owner','編集'),h.owner||h.phone||h.ownerNote?`<p><b>${E(h.owner||'名前は不明')}</b></p>${h.phone?`<p><a class="tel" href="tel:${E(h.phone.replace(/[^\d+]/g,''))}">${E(h.phone)}</a></p>`:''}<p class="pre">${E(h.ownerNote)}</p>`:'<p class="sub">まだわかっていません</p>')
++contactSec(h)
++calcSec(h)
 +`<section class="chips"><button data-go="copy">記録をコピー</button><button data-go="print" class="pc">印刷・PDF</button><button data-form="house">住所・メモを編集</button><button class="del" data-form="del">この家を削除</button></section></div>`;
   const jx=jumpX;$('body').querySelector('.jump .chips').scrollLeft=jx;setY(y);pics();
 }
@@ -215,7 +235,7 @@ const thumbs=fs=>`<div class="thumbs">${fs.slice(0,6).map(f=>`<img src="${E(f.sr
 function pickHouse(fs){
   shots=fs;const near=Object.entries(H).map(([id,h])=>[id,h,dist(h)]).sort((a,b)=>(a[2]??1e9)-(b[2]??1e9)||(b[1].made||0)-(a[1].made||0)).slice(0,5),here=near[0]?.[2]!=null&&near[0][2]<=30?near.shift():null;
   const nw=main=>`<button type="button" class="${main?'main':''}" data-shot="new">新しい家として登録する</button>`;
-  cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">どの家の写真ですか？</h2>${thumbs(fs)}<label class="file">続けて撮る<input type="file" id="shot3" accept="image/*" capture="environment"></label>${here?`<button type="button" class="main" data-shot="${E(here[0])}">「${E(here[1].addr)}」に入れる</button>`:''}${nw(!here)}${near.map(([id,h,d])=>`<button type="button" class="pick" data-shot="${E(id)}"><b>${E(h.addr)}</b><span class="sub">${long(d)}</span></button>`).join('')}<button type="button" data-shot="later">あとで決める</button><button type="button" data-go="close" class="quiet">写真を捨てる</button></form>`;
+  cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">どの家の写真ですか？</h2>${thumbs(fs)}${here?`<button type="button" class="main" data-shot="${E(here[0])}">「${E(here[1].addr)}」に入れる</button>`:''}${nw(!here)}<label class="file">続けて撮る<input type="file" id="shot3" accept="image/*" capture="environment"></label>${near.map(([id,h,d])=>`<button type="button" class="pick" data-shot="${E(id)}"><b>${E(h.addr)}</b><span class="sub">${long(d)}</span></button>`).join('')}<button type="button" data-shot="later">あとで決める</button><button type="button" data-go="close" class="quiet">写真を捨てる</button></form>`;
   if(!$('dlg').open)$('dlg').showModal();
 }
 async function giveShots(to){
@@ -254,6 +274,9 @@ async function sortOk(b){
   groups=[];$('dlg').close();render();toast([`写真${done-later}枚を登録しました`,made&&`新しい家${made}軒`,later&&`あとで決める${later}枚`].filter(Boolean).join('・'))}
 async function fromAlbum(fs){toast('写真の位置を調べています…');const xs=[];for(const f of fs)xs.push({f,...await Exif.read(f)});for(const x of xs)x.at||=x.f.lastModified||Date.now();$('toast').hidden=true;sortShots(xs)}
 const F={
+ tag:h=>['タグを足す',`<label>タグ<input name="tag" id="f-tag" maxlength="20" required placeholder="角地、要リフォーム、A町ルート など"></label>${tagsOf().filter(t=>!(h.tags||[]).includes(t)).length?`<div class="chips">${tagsOf().filter(t=>!(h.tags||[]).includes(t)).map(t=>`<button type="button" data-tagin="${E(t)}">${E(t)}</button>`).join('')}</div>`:''}`],
+ contact:(h,_,cid)=>{const c=h.contacts?.find(x=>x.id===cid);return [c?'連絡の記録を直す':'連絡を記録',`<fieldset><label>方法<select name="how" id="f-how">${opt(HOW,c?.how)}</select></label><label>結果<select name="result" id="f-got">${opt(GOT,c?.result)}</select></label></fieldset><label>日付<input type="date" name="date" id="f-date" required value="${c?.date||today()}"></label><label>メモ<textarea name="memo" id="f-memo" rows="4" maxlength="2000">${E(c?.memo)}</textarea></label>${c?'<button type="button" class="del" data-go="delcontact">この記録を削除</button>':`<label>次の連絡<select name="after" id="f-after"><option value="keep">${h.nextDate>today()?'今の予定のまま '+fmt(h.nextDate):'決めない'}</option><option value="3">3日後</option><option value="7">1週間後</option><option value="14">2週間後</option><option value="30">1か月後</option></select></label>`}<p class="sub">「断られた」を選ぶと、連絡お断りの印が付き、回る予定から外れます。</p>`]},
+ calc:h=>{const c=h.calc||{},v=(k,d='')=>E(c[k]??d),I=(k,t,u,d,ph='')=>`<label>${t}（${u}）<input name="${k}" id="f-${k}" inputmode="decimal" maxlength="12" value="${v(k,d)}" placeholder="${ph}"></label>`;return ['収支と手数料',`<fieldset><legend>買うとき</legend>${I('buy','買う値段','万円',h.info?.price||'')}${I('fix','直す費用','万円')}${I('costp','諸費用','%','7')}</fieldset><fieldset><legend>貸すとき</legend>${I('rent','家賃','万円/月',h.info?.rent||'')}${I('vac','空室','%','10')}${I('run','経費','%','20')}</fieldset><fieldset><legend>売るとき</legend>${I('sell','売る値段','万円')}${I('sellp','売る費用','%','4')}</fieldset><p class="sub">割合は仮の数字です。実際の見積もりに直してください。</p><div id="calcOut" aria-live="polite">${calcOut({buy:h.info?.price,rent:h.info?.rent,costp:7,vac:10,run:20,sellp:4,...c},h)}</div>`]},
  todo:()=>['やることを足す','<label>内容<input name="t" id="f-t" maxlength="80" required></label>'],
  photo:(h,_,p)=>{const i=h.photoInfo?.[p]||{};return ['写真',`<img data-pid="${E(p)}" alt="${E(i.kind||'現地の写真')}"><fieldset><label>何の写真<select name="kind" id="f-kind"><option value="">選ばない</option>${opt(SHOT,i.kind)}</select></label><label>メモ<input name="memo" id="f-memo" maxlength="120" value="${E(i.memo)}"></label></fieldset><button type="button" class="del" data-go="delphoto" data-p="${E(p)}">写真を削除</button>`]},
  talk:(h,_,tid)=>{const t=h.talks?.find(x=>x.id===tid);return [t?'近所の話を直す':'近所の話',`<label>聞いた内容<textarea name="memo" id="f-memo" rows="5" maxlength="3000" required placeholder="聞いたとおりに。キーボードのマイクで話して入れることもできます">${E(t?.memo)}</textarea></label><fieldset><label>だれから<select name="from" id="f-from">${opt(FROM,t?.from)}</select></label><label>名前など（任意）<input name="who" id="f-who" maxlength="40" value="${E(t?.who)}"></label><label>確かさ<select name="sure" id="f-sure">${opt(SURE,t?.sure)}</select></label><label>聞いた日<input type="date" name="date" id="f-date" required value="${t?.date||today()}"></label></fieldset><label class="check"><input type="checkbox" name="key" id="f-key" value="1"${t?.key?' checked':''}>持ち主につながる話</label>${t?'<button type="button" class="del" data-go="deltalk">この話を削除</button>':''}`]},
@@ -296,6 +319,10 @@ $('dlg').addEventListener('submit',async e=>{
     if(!vid){if(x.result==='断られた'){p.status='見送り';p.nextDate=''}else if(after!=='keep'){p.nextDate=after?plus(+after):'';if(after)p.nextWhat='訪問'}}
     ok=await save(id,p)}
   else if(kind==='del')ok=await wipe(id);
+  else if(kind==='tag'){const t=d.tag.replace(/^#/,'').trim();if(!t){$('ok').disabled=false;return}ok=await save(id,{tags:[...new Set([...(h.tags||[]),t])]})}
+  else if(kind==='calc')ok=await save(id,{calc:d});
+  else if(kind==='contact'){const {after,...x}=d,cs=h.contacts||[],p={contacts:vid?cs.map(c=>c.id===vid?{...c,...x}:c):[...cs,{id:nid('c'),...x}]};
+    if(x.result==='断られた')Object.assign(p,{stop:true,nextDate:''});else if(!vid&&after!=='keep')Object.assign(p,{nextDate:plus(+after),nextWhat:'連絡'});ok=await save(id,p)}
   else if(kind==='todo'){if(!d.t){$('ok').disabled=false;return}ok=await save(id,{todos:[...(h.todos||[]),{id:nid('d'),t:d.t,done:false}]})}
   else if(kind==='photo')ok=await save(id,{photoInfo:{...h.photoInfo,[vid]:{...h.photoInfo?.[vid],kind:d.kind,memo:d.memo}}});
   else if(kind==='talk'){const x={from:d.from,who:d.who,sure:d.sure,date:d.date,memo:d.memo,key:!!d.key},ts=h.talks||[];if(!x.memo){$('ok').disabled=false;return}ok=await save(id,{talks:vid?ts.map(t=>t.id===vid?{...t,...x}:t):[...ts,{id:nid('k'),...x}]})}
@@ -344,6 +371,19 @@ document.addEventListener('click',async e=>{
   else if(s.go==='dealhow'){cur=null;$('dlg').innerHTML=M.how;if(!$('dlg').open)$('dlg').showModal()}
   else if(s.go==='moredeals'){const p=b.closest('.deals');p.innerHTML=M.deals(DL[p.dataset.muni],p.dataset.town,true)}
   else if(s.go==='sortok')sortOk(b);
+  else if(s.tagin){$('f-tag').value=s.tagin;$('fm').requestSubmit()}
+  else if(s.go==='plan')planDlg();
+  else if(s.go==='bulk')bulkDlg();
+  else if(s.go==='bulkok')bulkOk(b);
+  else if(s.go==='bulkall'){const c=[...$('dlg').querySelectorAll('.gp input')],on=!c.every(x=>x.checked);c.forEach(x=>x.checked=on);countBulk()}
+  else if(s.go==='calall')calOut(Object.entries(H).filter(([,h])=>active(h)&&!h.stop&&h.nextDate>=today()));
+  else if(s.go==='me')meDlg();
+  else if(s.go==='meok'){mem('me',JSON.stringify(Object.fromEntries([...$('dlg').querySelectorAll('[data-me]')].map(x=>[x.dataset.me,x.value.trim()]))));stale();$('dlg').close();toast('保存しました');if(now()&&b.dataset.back)letterDlg()}
+  else if(s.go==='goal')goalDlg();
+  else if(s.go==='goalok'){mem('goal',JSON.stringify(Object.fromEntries([...$('dlg').querySelectorAll('[data-goal]')].map(x=>[x.dataset.goal,Calc.num(x.value)||0]))));stale();$('dlg').close();sum()}
+  else if(s.lk){lk=s.lk;letterDlg()}
+  else if(s.go==='lcopy')copy($('letT').value,'手紙をコピーしました');
+  else if(s.go==='lprint'){$('paper').textContent=$('letT').value;document.body.classList.add('letter');window.print();document.body.classList.remove('letter')}
   else if(s.go==='inbox')sortShots(inbox());
   else if(s.go==='nearx')$('nearSale').hidden=true;
   else if(s.go==='salepin'){const i=cur.id;$('dlg').close();pin(i)}
@@ -357,6 +397,13 @@ document.addEventListener('click',async e=>{
   else if(s.go==='delphoto'){const p=s.p;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}
     const {[p]:_,...pi}=h.photoInfo||{};if(await save(id,{photos:h.photos.filter(x=>x!==p),photoInfo:pi})){dropPic(p);$('dlg').close()}}
   else if(!h)return;
+  else if(s.go==='letter'){lk=(h.contacts||[]).some(c=>c.how==='手紙・はがき')?'again':'first';letterDlg()}
+  else if(s.go==='lsent'){await save(id,{contacts:[...(h.contacts||[]),{id:nid('c'),how:'手紙・はがき',result:'送った',date:today(),memo:Work.LETTER[lk]}],nextDate:plus(14),nextWhat:'手紙の返事を確認',...(h.status==='見つけた'||h.status==='持ち主を調査中'?{status:'連絡中'}:{})});$('dlg').close();toast('送った記録と、2週間後の確認を入れました')}
+  else if(s.go==='cal')calOut([[id,h]]);
+  else if(s.go==='unstop'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと外します';return}save(id,{stop:false})}
+  else if(s.go==='delcontact'){const c=cur;if(b.dataset.sure){if(await save(id,{contacts:h.contacts.filter(x=>x.id!==c.vid)}))$('dlg').close()}else{b.dataset.sure=1;b.textContent='もう一度押すと削除します'}}
+  else if(s.contact)open('contact',id,s.contact);
+  else if(s.untag)save(id,{tags:h.tags.filter(t=>t!==s.untag)});
   else if(s.go==='survey')survey(id,true);
   else if(s.go==='copyaddr')navigator.clipboard.writeText(h.addr).then(()=>toast('住所をコピーしました'),()=>toast('コピーできませんでした'));
   else if(s.jump)$('s-'+s.jump).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
@@ -393,6 +440,9 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='shot'||e.target.id==='shot2'){e.target.value='';now()?addPhotos(location.hash.slice(1),fs):pickHouse(fs)}
 });
 $('q').addEventListener('input',list);
+$('pinF').addEventListener('change',()=>{pinF=$('pinF').value;render()});
+$('dlg').addEventListener('input',e=>{if(cur?.kind==='calc')$('calcOut').innerHTML=calcOut(Object.fromEntries(new FormData($('fm'))),H[cur.id])});
+$('dlg').addEventListener('change',e=>{if(e.target.closest('.bk'))countBulk();if(e.target.closest('.pl'))planLink()});
 $('dayPick').addEventListener('change',()=>{dayOn=$('dayPick').value||today();dayFill()});
 $('sort').addEventListener('change',()=>{sort=$('sort').value;if(sort==='near'&&!MapView.here())toast('地図で「現在地」を押すと、近い順に並びます');list()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)render()});
@@ -410,6 +460,7 @@ async function placed(id,lat,lng){
   spot={lat,lng};open('house');
   const w=await MapView.where(lat,lng),t=w.town,f=$('f-addr');if(t&&spot)Object.assign(spot,w);
   if(t&&f&&!f.value&&cur?.kind==='house'&&!cur.id)f.value=t;
+  const n=Object.values(H).find(h=>h.lat!=null&&far([lat,lng],[h.lat,h.lng])<=15);if(n&&f&&cur?.kind==='house'&&!cur.id&&!$('dup'))f.closest('label').insertAdjacentHTML('afterend',`<p class="hot" id="dup">すぐ近くに「${E(n.addr)}」が登録済みです。</p>`);
 }
 const toUrl=b=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(b)});
 const phone=()=>/iPhone|iPad|Android/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
@@ -422,7 +473,7 @@ function stale(){if(ready){ready=null;for(const k in EXP){const b=document.query
 // 写真は1枚ずつ文字にして小分けに持つ（全部を1つの長い文にすると、枚数が多いとき落ちるため）
 async function pack(pics){
   await chain;
-  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks'),sales:SL,deals:DL,inbox:inbox()}).slice(0,-1)+',"photos":{'];
+  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks'),sales:SL,deals:DL,inbox:inbox(),prefs:{me:pref('me'),goal:pref('goal')}}).slice(0,-1)+',"photos":{'];
   let first=true;
   if(pics)for(const k of await Store.keys('photos')){const b=await Store.get('photos',k);if(!b)continue;parts.push(new Blob([(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b))]));first=false}
   return [...parts,'}}'];
@@ -465,7 +516,7 @@ async function restore(f){
     gave.sdrop=Object.keys(theirs).filter(k=>SL[k]&&theirs[k]>(SL[k].upd||0));
     for(const [k,c] of Object.entries(d.deals||{})){if(!/^\d{5}$/.test(k)||!Array.isArray(c?.rows)||!c.rows.every(x=>Array.isArray(x)&&x.length>9&&Number.isFinite(x[3])&&Number.isFinite(x[7])&&typeof x[2]==='string')){r.ng++;continue}
       const o=DL[k];if(o&&o.at===c.at&&o.rows.length===c.rows.length)continue;await Market.put('deals',k,!o||c.at>o.at?Market.merge(o,c):Market.merge(c,o));dn++}
-    {const have=new Set([...await Store.keys('photos')]),used=new Set(Object.values(await Store.all('houses')).flatMap(h=>h.photos||[])),a=inbox();for(const x of Array.isArray(d.inbox)?d.inbox:[])if(/^p\w+$/.test(x?.p)&&have.has(x.p)&&!used.has(x.p)&&!a.some(y=>y.p===x.p))a.push({p:x.p,at:+x.at||Date.now(),...(Number.isFinite(x.lat)&&Number.isFinite(x.lng)?{lat:x.lat,lng:x.lng}:{})});setInbox(a)}
+    {const have=new Set([...await Store.keys('photos')]),used=new Set(Object.values(await Store.all('houses')).flatMap(h=>h.photos||[])),a=inbox();for(const x of Array.isArray(d.inbox)?d.inbox:[])if(/^p\w+$/.test(x?.p)&&have.has(x.p)&&!used.has(x.p)&&!a.some(y=>y.p===x.p))a.push({p:x.p,at:+x.at||Date.now(),...(Number.isFinite(x.lat)&&Number.isFinite(x.lng)?{lat:x.lat,lng:x.lng}:{})});setInbox(a);for(const k of ['me','goal']){const x=d.prefs?.[k];if(x&&typeof x==='object'&&!mem(k))mem(k,JSON.stringify(x))}}
     await load();for(const p of dead)await dropPic(p);
     const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!sn&&!dn&&!gave.sdrop.length&&!r.add&&!r.upd&&!r.t&&!r.p&&!r.ng;
     cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl>${sn||dn?`<p>売り物件${sn}件、成約価格${dn}市町村も入れました。</p>`:''}<p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${r.ng?`<p class="hot">形が違って読めなかった記録が${r.ng}件あります。元の端末の記録は消さずに残してください。</p>`:''}${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length+gave.sdrop.length?`<p>もう一方の端末で${[gave.drop.length&&`消した家が${gave.drop.length}軒`,gave.sdrop.length&&`消した売り物件が${gave.sdrop.length}件`].filter(Boolean).join('、')}あります：${[...gave.drop.map(k=>E(H[k].addr)),...gave.sdrop.map(k=>E(SL[k].addr))].join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
@@ -516,6 +567,36 @@ async function addDeals(fs){
 function marketBox(){const s=Object.entries(SL).sort((a,b)=>M.on(b[1])-M.on(a[1])||b[1].made-a[1].made);
   $('sales').innerHTML=s.map(([id,x])=>M.row([id,x])).join('')||'<p class="sub">まだありません。ポータルで見つけた物件を登録すると、地図に値札が出て、近くに来たときに知らせます。</p>';
   $('dealsT').innerHTML=Object.values(DL).map(c=>{const q=c.rows.map(r=>r[7]);return `<div class="todo"><p><b>${E(c.pref+c.city)}</b><br><span class="sub">${c.rows.length.toLocaleString()}件・${Market.qt(Math.min(...q))}〜${Market.qt(Math.max(...q))}</span></p><button class="del" data-deldeal="${c.code}">消す</button></div>`}).join('')||'<p class="sub">まだ入っていません。</p>'}
+// 回る順番
+let plans=[];
+function planDlg(){
+  const me=MapView.here(),near=x=>me?far(me,[x.lat,x.lng]):0,ok=([,h])=>active(h)&&!h.stop&&h.lat!=null,due=Object.entries(H).filter(x=>ok(x)&&isDue(x[1])),more=Object.entries(H).filter(x=>ok(x)&&!isDue(x[1])).sort((a,b)=>near(a[1])-near(b[1])||Work.score(b[1]).n-Work.score(a[1]).n).slice(0,12);
+  cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">回る順番</h2><p class="sub">回る家に印を付けると、行ったり来たりの少ない順に並べます。距離は直線です。${me?'':'地図で「現在地」を押しておくと、今いる場所から並べます。'}</p><div id="planO"></div>${[['今日までの予定',due,1],[me?'近くの家':'ほかの家',more,0]].map(([t,r,c])=>r.length?`<h3>${t}</h3>${r.map(([id,h])=>`<label class="gp pl"><input type="checkbox" value="${E(id)}"${c?' checked':''}><span><b>${E(h.addr)}</b><small>${[E(h.status),me&&long(near(h))].filter(Boolean).join('・')}</small></span></label>`).join('')}`:'').join('')||'<p class="sub">位置のある家がまだありません。</p>'}<div class="acts one"><button type="button" class="main" data-go="close">閉じる</button></div></form>`;
+  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;planLink()}
+function planLink(){
+  const p=MapView.here(),xs=[...$('dlg').querySelectorAll('.pl input:checked')].map(x=>({id:x.value,...H[x.value]})),r=Work.order(p&&{lat:p[0],lng:p[1]},xs,far),parts=[];for(let i=0;i<r.list.length;i+=9)parts.push(r.list.slice(i,i+9));plans=r.list;
+  $('planO').innerHTML=xs.length?`<ol class="plan">${r.list.map(h=>`<li><b>${E(h.addr)}</b></li>`).join('')}</ol><p class="sub">およそ${r.km.toFixed(1)}km</p>${parts.map((g,i)=>`<a class="btnl go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${i?encodeURIComponent(at(parts[i-1].at(-1))):''}/${g.map(h=>encodeURIComponent(at(h))).join('/')}">Googleマップで開く${parts.length>1?`（${i*9+1}〜${i*9+g.length}軒目）`:''}</a>`).join('')}`:'<p class="sub">回る家を選んでください。</p>'}
+// まとめて変える
+function bulkDlg(){const q=$('q').value.trim(),r=Object.entries(H).filter(([,h])=>match(filter,h)&&(!q||h.addr.includes(q)));
+  cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">まとめて変える</h2><p class="sub">一覧で「${E(filter)}」に出ている${r.length}軒から選びます。</p><fieldset><label>状況<select id="b-st"><option value="">変えない</option>${opt(STATUS)}</select></label><label>次に行く日<input type="date" id="b-d"></label></fieldset><label>付けるタグ<input id="b-t" maxlength="20"></label><div class="head glist"><h3>家</h3><button type="button" data-go="bulkall">全部選ぶ</button></div>${r.map(([id,h])=>`<label class="gp bk"><input type="checkbox" value="${E(id)}"><span><b>${E(h.addr)}</b><small>${E(h.status)}</small></span></label>`).join('')}<div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-go="bulkok" id="bok"></button></div></form>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;countBulk()}
+function countBulk(){const n=$('dlg').querySelectorAll('.bk input:checked').length;$('bok').disabled=!n;$('bok').textContent=n?`${n}軒を変える`:'家を選んでください'}
+async function bulkOk(b){const st=$('b-st').value,d=$('b-d').value,t=$('b-t').value.trim().replace(/^#/,''),ids=[...$('dlg').querySelectorAll('.bk input:checked')].map(x=>x.value);if(!st&&!d&&!t)return toast('変える内容を選んでください');b.disabled=true;let n=0;
+  for(const i of ids){const h=H[i];if(await save(i,{...(st?{status:st}:{}),...(st==='見送り'?{nextDate:''}:d&&!h.stop?{nextDate:d,nextWhat:h.nextWhat||'訪問'}:{}),...(t?{tags:[...new Set([...(h.tags||[]),t])]}:{})}))n++}
+  $('dlg').close();toast(`${n}軒を変えました`)}
+// カレンダー
+async function calOut(r){if(!r.length)return toast('これからの予定がありません');const f=new File([Work.ics(r)],`akiya-${r.length>1?'yotei':r[0][1].nextDate}.ics`,{type:'text/calendar'});
+  if(phone()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]}).catch(e=>e?.name!=='AbortError'&&save2(f));return}save2(f);toast('カレンダーのファイルを作りました。開くと予定に入ります')}
+// 自分の名前と目標
+const pref=k=>{try{return JSON.parse(mem(k)||'{}')||{}}catch{return {}}};
+const ME=[['co','会社名'],['name','氏名'],['lic','免許番号'],['tel','電話'],['mail','メール'],['addr','住所']];
+function meDlg(back){const m=pref('me');cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">差出人</h2><p class="sub">手紙に入れます。この端末の中だけに置きます。</p>${ME.map(([k,t])=>`<label>${t}<input data-me="${k}" maxlength="80" value="${E(m[k])}"></label>`).join('')}<div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-go="meok"${back?' data-back="1"':''}>保存する</button></div></form>`;if(!$('dlg').open)$('dlg').showModal()}
+let lk='first';
+function letterDlg(){const h=now(),m=pref('me');if(!h||h.stop)return;if(!m.co||!m.name)return meDlg(true);const d=new Date();cur=null;
+  $('dlg').innerHTML=`<form><h2 id="dlgT">持ち主への手紙</h2><div class="chips">${Object.entries(Work.LETTER).map(([k,t])=>`<button type="button" data-lk="${k}" aria-pressed="${k===lk}">${t}</button>`).join('')}</div><label>文面（直せます）<textarea id="letT" rows="16">${E(Work.letter(lk,h,m,`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`))}</textarea></label><div class="chips"><button type="button" data-go="lcopy">コピー</button><button type="button" data-go="lprint">印刷・PDF</button><button type="button" data-go="me">差出人を直す</button></div><div class="acts"><button type="button" data-go="close">閉じる</button><button type="button" class="main" data-go="lsent">送ったと記録する</button></div></form>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+const GOAL=[['km','歩く道','km'],['found','見つける家','軒'],['visits','訪問','回'],['sent','持ち主への連絡','回']];
+function goalDlg(){const g=pref('goal');cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">今月の目標</h2>${GOAL.map(([k,t,u])=>`<label>${t}（${u}）<input data-goal="${k}" inputmode="decimal" maxlength="6" value="${g[k]||''}"></label>`).join('')}<div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-go="goalok">保存する</button></div></form>`;$('dlg').showModal()}
+function goalBox(){const g=pref('goal'),m=today().slice(0,7),s=Stats.make(H,MapView.tracks(),MapView.km,m+'-01',m+'-31'),v={km:s.km,found:s.found,visits:s.visits,sent:Object.values(H).flatMap(h=>h.contacts||[]).filter(c=>c.date.startsWith(m)).length},r=GOAL.filter(([k])=>g[k]);
+  $('goals').innerHTML=r.map(([k,t,u])=>{const p=Math.min(100,v[k]/g[k]*100);return `<div class="bar"><span>${t}</span><i><u style="width:${p}%"></u></i><b>${Math.round(v[k]/g[k]*100)}%</b><small>${k==='km'?v[k].toFixed(1):v[k]}／${g[k]}${u}</small></div>`}).join('')||'<p class="sub">目標を決めると、今月どこまで進んだかが出ます。</p>'}
 // Googleマップの保存した場所
 const GHOW=`<form><h2 id="dlgT">Googleマップの保存した場所</h2><p>スターやリストを、家として取り込みます。Googleマップ側の記録は消えません。</p>
 <ol><li><a href="https://takeout.google.com/" target="_blank" rel="noopener">Google データ エクスポート</a>を開き、Googleマップで使っているアカウントでログインする</li><li><b>「選択をすべて解除」</b>を押し、<b>「保存済み」</b>と<b>「マップ（マイプレイス）」</b>の2つだけに印を付ける</li><li><b>「次のステップ」</b>→<b>「エクスポートを作成」</b>を押す</li><li>Googleから届くメールのリンクで、ZIPファイルを保存する</li><li>下のボタンで、そのZIPを選ぶ</li></ol>

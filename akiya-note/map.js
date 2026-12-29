@@ -126,7 +126,8 @@ const MapView = (() => {
     }
   }
   // 家のピン
-  function houses(H, due, card) {
+  function houses(all, due, card, show = () => true) {
+    const H = Object.fromEntries(Object.entries(all).filter(([, h]) => show(h)));
     for (const id in pins) if (!H[id] || H[id].lat == null) { pins[id].remove(); delete pins[id]; }
     for (const id in H) {
       const h = H[id]; if (h.lat == null) continue;
