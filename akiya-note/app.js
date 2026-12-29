@@ -645,7 +645,10 @@ async function addGpx(fs){
   cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">${out.length?`道を${out.length}本取り込みました`:same?'もう入っている道です':'取り込めませんでした'}</h2>${out.map(([t,o])=>`<button type="button" class="pick" data-track="${E(t.id)}"><b>${fmt(today(new Date(t.start)))} ${trackTime(t)}</b><span class="sub">${MapView.km(t).toFixed(1)}km${o?'・続き':''}</span></button>`).join('')}${same?`<p class="sub">${same}本はもう入っていたので、そのままです。</p>`:''}${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p><p class="sub">ルートヒストリーで「Export」→「GPX」を選んだファイルか確かめてください。</p>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
   if(!$('dlg').open)$('dlg').showModal();
 }
-async function load(){H=await Store.all('houses');[SL,DL]=await Promise.all([Market.all('sales'),Market.all('deals')]).catch(()=>[{},{}]);MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
+// 前に取り込んだ「位置なし」「だいたい」の家は、元の保存場所のリンクから位置を入れ直す。自分で刺したピンは動かさない
+async function repin(){let n=0;for(const [id,h] of Object.entries(H)){if(!unsure(h)||!h.gmap)continue;const p=Places.cell(h.gmap);if(!p)continue;const {about,...r}=h,x={...r,lat:+p[0].toFixed(7),lng:+p[1].toFixed(7),upd:Date.now()};if(await Store.put('houses',id,x).then(()=>true,()=>false)){H[id]=x;n++}}
+  if(n)toast(`${n}軒のピンを、Googleマップの場所に刺しました`)}
+async function load(){H=await Store.all('houses');await repin();[SL,DL]=await Promise.all([Market.all('sales'),Market.all('deals')]).catch(()=>[{},{}]);MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
 MapView.init({toast,placed,moved,unplaced:()=>{shots=[];if(newSale){const s=newSale;newSale=null;saleDlg(null,s)}},changed:()=>{stale();render()},ask:askRec,trackName:t=>`${fmt(today(new Date(t.start)))}　${MapView.km(t).toFixed(1)}km${t.name?'　'+t.name:''}`});
 load().then(resume).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 const sw=navigator.serviceWorker;

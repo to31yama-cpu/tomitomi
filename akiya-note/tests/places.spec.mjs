@@ -40,3 +40,24 @@ test('取り込みを取り消すと、前からある家だけが残る。違�
   await page.locator('[data-go=gsavehow]').click(); await page.locator('#gsave').setInputFiles({ name: 'memo.csv', mimeType: '', buffer: Buffer.from('a,b\n1,2') });
   await expect(page.locator('#dlg')).toContainText('memo.csv');
 });
+test('座標のない建物も、リンクの番号から正しい場所にピンが立つ', async ({ page, context }) => {
+  const errors = await start(page, context), asked = await geo(context);
+  // 番号は Google の S2 ライブラリで、この緯度経度から作ったもの
+  const known = [[36.0846, 140.0782, '60220bbfa3c5a54b'], [-33.8568, 151.2153, '6b12ae669072a21f'], [40.6892, -74.0445, '89c25088d6fe3dd9'], [51.5007, -0.1246, '487604c43f1045c3'], [-22.9519, -43.2105, '997fd59ac76099'], [78.2232, 15.6267, '459c5328c003c583']];
+  const got = await page.evaluate(k => k.map(x => Places.cell(`https://www.google.com/maps/place/x/data=!4m2!3m1!1s0x${x[2]}:0x5`)), known);
+  known.forEach(([a, b], i) => { expect(got[i][0]).toBeCloseTo(a, 6); expect(got[i][1]).toBeCloseTo(b, 6); });
+  expect(await page.evaluate(() => ['0x0:0x5', '0x6022000000000000:0x5', '0x1:0x5'].map(x => Places.cell('https://www.google.com/maps/place/x/data=!4m2!3m1!1s' + x)))).toEqual([null, null, null]);
+  const csv = 'Title,Note,URL,Tags,Comment\n,,,,\n〒300-0000 茨城県見本市見本町１−２,綺麗な家,https://www.google.com/maps/place/a/data=!4m2!3m1!1s0x60220bbfa3c5a54b:0x51,,\n蔵のある家,,https://www.google.com/maps/place/b/data=!4m2!3m1!1s0x60220bb8d8ecc621:0x52,,\n';
+  await page.locator('[data-tab=sum]').click(); await page.locator('[data-go=gsavehow]').click(); await page.locator('#gsave').setInputFiles({ name: '空き家.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.locator('#gok').click(); await expect(page.locator('#dlgT')).toHaveText('2か所を取り込みました'); await expect(page.locator('#dlg')).not.toContainText('位置を確かめてください');
+  const h = await by(page); expect(h['茨城県見本市見本町１−２']).toMatchObject({ lat: 36.0846, lng: 140.0782, note: '綺麗な家' }); expect(h['茨城県見本市見本町１−２'].about).toBeUndefined(); expect(h['蔵のある家'].lat).toBeCloseTo(36.0822, 6);
+  expect(asked).toEqual([]); expect(errors).toEqual([]);
+});
+test('前に「位置なし」で取り込んだ家は、開くだけでピンが立つ。自分で刺したピンは動かない', async ({ page, context }) => {
+  await start(page, context); const u = 'https://www.google.com/maps/place/a/data=!4m2!3m1!1s0x60220bbfa3c5a54b:0x51', base = { status: '見つけた', made: 1, visits: [{ id: 'v1', date: '2026-12-01', memo: '話を聞いた' }], photos: [], checks: [], damage: {}, gmap: u };
+  await page.evaluate(async b => { await Store.put('houses', 'h-ga', { ...b, addr: '位置なしの家' }); await Store.put('houses', 'h-gb', { ...b, addr: 'だいたいの家', lat: 36.1, lng: 140.1, about: true }); await Store.put('houses', 'h-gc', { ...b, addr: '自分で刺した家', lat: 36.0801, lng: 140.0701 }); await Store.put('houses', 'h-gd', { ...b, addr: '手がかりのない家', gmap: 'https://maps.google.com/?cid=5' }); }, base);
+  await page.reload(); await expect(page.locator('#toast')).toHaveText('2軒のピンを、Googleマップの場所に刺しました');
+  const h = await by(page); for (const n of ['位置なしの家', 'だいたいの家']) { expect(h[n]).toMatchObject({ lat: 36.0846, lng: 140.0782, visits: base.visits }); expect(h[n].about).toBeUndefined(); }
+  expect([h['自分で刺した家'].lat, h['自分で刺した家'].lng]).toEqual([36.0801, 140.0701]); expect(h['手がかりのない家'].lat).toBeUndefined();
+  await page.reload(); await page.waitForTimeout(400); expect(await by(page)).toEqual(h);
+});
