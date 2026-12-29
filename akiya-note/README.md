@@ -13,7 +13,7 @@
 
 ## 記録の置き場所
 
-記録はすべて、使っている端末の中（IndexedDB の `akiya-note`）だけに保存されます。
+記録はすべて、使っている端末の中（IndexedDB の `akiya-note`）に保存されます。「まとめ」で自動の共有をつないだときだけ、暗号にした記録を自分のGitHubの非公開リポジトリ `akiya-note-data` にも置きます。
 次の場合だけ、見ている場所やピンの位置が外の公的サービスに送られます。
 
 | 使う場面 | 送り先 |
@@ -34,6 +34,8 @@
 | `area.js` | 周辺データの取得 |
 | `market.js` `sales.js` | 売り物件と成約価格。保存先は家とは別の `akiya-note-market` |
 | `places.js` | Googleマップの保存した場所（Google データ エクスポートのZIP・CSV・JSON）の読み取り |
+| `cloud.js` | スマホとパソコンを自動でそろえる（GitHubの非公開リポジトリ、AES-GCMで暗号化） |
+| `qrcode.js` `jsqr.js` | QRコードを作る・読む（外部の部品。MIT／Apache 2.0） |
 | `work.js` | 見込み、回る順、手数料と収支、カレンダー、手紙 |
 | `exif.js` | 写真に入っている位置と日時 |
 | `calc.js` | 築年数や評価の目安の計算 |

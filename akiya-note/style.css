@@ -281,3 +281,6 @@ body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .b
 @media (min-width:1000px){#trackNow{top:126px}.quick{grid-template-columns:1fr 1fr}}
 @media print{body.letter>*{display:none!important}body.letter #paper{display:block!important;white-space:pre-wrap;font:12pt/2 "Hiragino Mincho ProN","Noto Serif JP",serif;color:#000}}
 #s-contact .visit:first-of-type,#s-contact>button{margin-bottom:10px}
+
+/* 自動でそろえる */
+#cloudBox .chips{margin:12px 0}#cloudT:empty{display:none}#qr{max-width:320px;margin:12px auto;background:#fff}#qr svg{display:block;width:100%;height:auto}.wait{opacity:.5;pointer-events:none}#dlg details{margin:14px 0}#dlg details button{margin-top:10px}

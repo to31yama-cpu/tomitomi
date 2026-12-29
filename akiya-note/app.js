@@ -211,7 +211,7 @@ ${h.about&&h.lat!=null?'<p class="hot" style="margin-top:12px">位置は住所�
 
 // 写真は見える所に来た物だけ読む（枚数が増えても重くならないように）
 const eye=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;const i=e.target,p=i.dataset.pid;eye.unobserve(i);
-  if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(!b){i.alt='写真を読めませんでした';return}P[p]||=URL.createObjectURL(b)}i.src=P[p]}),{rootMargin:'300px'});
+  if(!P[p]){const b=await Store.get('photos',p).catch(()=>null);if(!b){i.alt=Cloud.on?'写真はもう1台から届くのを待っています':'写真を読めませんでした';return}P[p]||=URL.createObjectURL(b)}i.src=P[p]}),{rootMargin:'300px'});
 function pics(){document.querySelectorAll('img[data-pid]:not([src])').forEach(i=>P[i.dataset.pid]?i.src=P[i.dataset.pid]:eye.observe(i))}
 const dropPic=async p=>{await Store.del('photos',p).catch(()=>{});if(P[p])URL.revokeObjectURL(P[p]);delete P[p]};
 const opt=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
@@ -251,7 +251,7 @@ async function quickHouse(lat,lng,t=Date.now()){
   const w=await MapView.where(lat,lng),id=nid('h-');
   return await save(id,{addr:tmpName(w.town,t),note:'',...(w.town?w:{}),lat,lng,tmp:true,status:STATUS[0],made:t,visits:[],photos:[],checks:[],damage:{}})?id:null}
 // まだ家を決めていない写真。写真は今までと同じ場所に置き、番号だけ覚えておく
-const inbox=()=>{try{return JSON.parse(mem('inbox')||'[]').filter(x=>/^p\w+$/.test(x?.p))}catch{return []}},setInbox=a=>{mem('inbox',a.length?JSON.stringify(a):'');stale()};
+const inbox=()=>{try{return JSON.parse(mem('inbox')||'[]').filter(x=>/^p\w+$/.test(x?.p))}catch{return []}},setInbox=a=>{mem('inbox',a.length?JSON.stringify(a):'');stale();if(!taking)Cloud.poke()};
 async function stash(f,at={}){const p=nid('p');try{await Store.put('photos',p,await shrink(f))}catch{toast('写真を保存できませんでした');return}setInbox([...inbox(),{p,lat:at?.lat,lng:at?.lng,at:at?.at||Date.now()}])}
 // アルバムの写真：入っている位置と時刻で組に分け、近い家へ割り当てる
 let groups=[];
@@ -363,10 +363,11 @@ document.addEventListener('click',async e=>{
   else if(s.sale)saleDlg(s.sale);
   else if(s.go==='area')areaDlg();
   else if(s.go==='addsale')saleDlg(null);
+  else if(s.cl)cloudDo(s.cl,b);
   else if(s.go==='gsavehow'){cur=null;$('dlg').innerHTML=GHOW;if(!$('dlg').open)$('dlg').showModal()}
   else if(s.go==='posok')save(location.hash.slice(1),{about:false});
   else if(s.go==='gsaveok')takePlaces(b);
-  else if(s.go==='gsaveundo'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと取り消します';return}for(const k of gotIds)await Store.del('houses',k);const n=gotIds.length;gotIds=[];stale();await load();$('dlg').close();toast(`${n}か所の取り込みを取り消しました`)}
+  else if(s.go==='gsaveundo'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと取り消します';return}for(const k of gotIds){await Store.del('houses',k);markGone(k)}const n=gotIds.length;gotIds=[];stale();await load();$('dlg').close();toast(`${n}か所の取り込みを取り消しました`)}
   else if(s.glist!=null){const c=[...$('dlg').querySelectorAll(`[data-in="${s.glist}"]:not(:disabled)`)],on=!c.every(x=>x.checked);c.forEach(x=>x.checked=on);countPlaces()}
   else if(s.go==='dealhow'){cur=null;$('dlg').innerHTML=M.how;if(!$('dlg').open)$('dlg').showModal()}
   else if(s.go==='moredeals'){const p=b.closest('.deals');p.innerHTML=M.deals(DL[p.dataset.muni],p.dataset.town,true)}
@@ -378,9 +379,9 @@ document.addEventListener('click',async e=>{
   else if(s.go==='bulkall'){const c=[...$('dlg').querySelectorAll('.gp input')],on=!c.every(x=>x.checked);c.forEach(x=>x.checked=on);countBulk()}
   else if(s.go==='calall')calOut(Object.entries(H).filter(([,h])=>active(h)&&!h.stop&&h.nextDate>=today()));
   else if(s.go==='me')meDlg();
-  else if(s.go==='meok'){mem('me',JSON.stringify(Object.fromEntries([...$('dlg').querySelectorAll('[data-me]')].map(x=>[x.dataset.me,x.value.trim()]))));stale();$('dlg').close();toast('保存しました');if(now()&&b.dataset.back)letterDlg()}
+  else if(s.go==='meok'){setPref('me',(Object.fromEntries([...$('dlg').querySelectorAll('[data-me]')].map(x=>[x.dataset.me,x.value.trim()]))));stale();$('dlg').close();toast('保存しました');if(now()&&b.dataset.back)letterDlg()}
   else if(s.go==='goal')goalDlg();
-  else if(s.go==='goalok'){mem('goal',JSON.stringify(Object.fromEntries([...$('dlg').querySelectorAll('[data-goal]')].map(x=>[x.dataset.goal,Calc.num(x.value)||0]))));stale();$('dlg').close();sum()}
+  else if(s.go==='goalok'){setPref('goal',(Object.fromEntries([...$('dlg').querySelectorAll('[data-goal]')].map(x=>[x.dataset.goal,Calc.num(x.value)||0]))));stale();$('dlg').close();sum()}
   else if(s.lk){lk=s.lk;letterDlg()}
   else if(s.go==='lcopy')copy($('letT').value,'手紙をコピーしました');
   else if(s.go==='lprint'){$('paper').textContent=$('letT').value;document.body.classList.add('letter');window.print();document.body.classList.remove('letter')}
@@ -389,7 +390,7 @@ document.addEventListener('click',async e=>{
   else if(s.go==='salepin'){const i=cur.id;$('dlg').close();pin(i)}
   else if(s.go==='saleend'){const i=cur.id;await putSale(i,{state:M.on(SL[i])?'終了':'売出中'});$('dlg').close();toast(M.on(SL[i])?'売出中に戻しました':'掲載終了にしました')}
   else if(s.go==='saledel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除します';return}const i=cur.id;await dropSale(i);$('dlg').close();toast('削除しました')}
-  else if(s.deldeal){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと消します';return}await Market.del('deals',s.deldeal);delete DL[s.deldeal];stale();render()}
+  else if(s.deldeal){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと消します';return}await Market.del('deals',s.deldeal);delete DL[s.deldeal];markGone('m'+s.deldeal);stale();render()}
   else if(s.go==='back')location.hash=view;
   else if(s.go==='close'){if(cur?.kind==='house'&&!cur.id)shots=[];$('dlg').close()}
   else if(s.go==='delvisit'){const c=cur;if(b.dataset.sure){if(await save(c.id,{visits:H[c.id].visits.filter(v=>v.id!==c.vid)}))$('dlg').close()}else{b.dataset.sure=1;b.textContent='もう一度押すと削除します'}}
@@ -473,7 +474,7 @@ function stale(){if(ready){ready=null;for(const k in EXP){const b=document.query
 // 写真は1枚ずつ文字にして小分けに持つ（全部を1つの長い文にすると、枚数が多いとき落ちるため）
 async function pack(pics){
   await chain;
-  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks'),sales:SL,deals:DL,inbox:inbox(),prefs:{me:pref('me'),goal:pref('goal')}}).slice(0,-1)+',"photos":{'];
+  const parts=[JSON.stringify({app:'akiya-note',v:1,at:today(),gone:gone(),houses:await Store.all('houses'),tracks:await Store.all('tracks'),sales:SL,deals:DL,inbox:inbox(),prefs:{me:pref('me'),goal:pref('goal'),at:pref('prefAt')}}).slice(0,-1)+',"photos":{'];
   let first=true;
   if(pics)for(const k of await Store.keys('photos')){const b=await Store.get('photos',k);if(!b)continue;parts.push(new Blob([(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b))]));first=false}
   return [...parts,'}}'];
@@ -497,33 +498,43 @@ async function backup(b,pics){
 }
 // 読み込みは足すか合わせるだけ。消えるのは、もう一方で自分が消した項目だけ
 let gave={back:[],drop:[]};
+// 別の端末の記録を、項目ごとに新しい方を残して合わせる。画面の中身（H）と端末の中を同時に直し、合わせている間の入力を上書きしない
+let lost=0;
+const keep=(k,h)=>{H[k]=h;chain=chain.then(()=>Store.put('houses',k,h)).catch(()=>{lost++})};
+async function absorb(d,auto){
+  lost=0;
+  const r={add:0,upd:0,t:0,p:0,ng:0},mine=gone(),theirs=d.gone&&typeof d.gone==='object'?d.gone:{},hasP=new Set(await Store.keys('photos')),T=await Store.all('tracks');
+  gave={back:[],drop:Object.keys(theirs).filter(k=>H[k]&&theirs[k]>(H[k].upd||H[k].made||0))};
+  const dead=new Set();
+  for(const [k,x] of Object.entries(d.houses||{})){if(!/^h-[\w.-]+$/.test(k)||typeof x?.addr!=='string'){r.ng++;continue}const h=Sync.clean(x);if(!STATUS.includes(h.status))h.status=STATUS[0];
+    if(!H[k]){if(mine[k]>(h.upd||h.made||0)){gave.back.push(['houses',k,h]);continue}keep(k,h);r.add++;continue}
+    const m=Sync.merge(H[k],h);for(const p of H[k].photos||[])if(!m.photos.includes(p))dead.add(p);if(!Sync.same(m,H[k])){keep(k,m);r.upd++}}
+  await chain;
+  for(const [k,t] of Object.entries(d.tracks||{})){if(!/^t[\w.-]+$/.test(k)||!Array.isArray(t?.pts)||t.pts.length<2||!t.pts.every(p=>Array.isArray(p)&&p.length>2&&p.every(Number.isFinite))){r.ng++;continue}
+    if(!T[k]){if(mine[k]>(t.upd||t.end||t.start||0)){gave.back.push(['tracks',k,t]);continue}await Store.put('tracks',k,t);r.t++}
+    else{const m=Sync.track(T[k],t);if(!Sync.same(m,{name:'',memo:'',...T[k]})){await Store.put('tracks',k,m);r.t++}}}
+  for(const [k,u] of Object.entries(d.photos||{})){if(hasP.has(k))continue;if(!/^p[\w.-]+$/.test(k)||!/^data:image\//.test(u)){r.ng++;continue}const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}));r.p++}
+  let sn=0,dn=0;
+  for(const [k,s] of Object.entries(d.sales||{})){if(!/^s-[\w.-]+$/.test(k)||typeof s?.addr!=='string'){r.ng++;continue}if(SL[k]?Sync.newer(cleanSale(s),SL[k],cleanSale(s),cleanSale(SL[k])):!(mine[k]>(s.upd||0))){await Market.put('sales',k,SL[k]=cleanSale(s));sn++}}
+  gave.sdrop=Object.keys(theirs).filter(k=>SL[k]&&theirs[k]>(SL[k].upd||0));
+  for(const [k,c] of Object.entries(d.deals||{})){if(!/^\d{5}$/.test(k)||!Array.isArray(c?.rows)||!c.rows.every(x=>Array.isArray(x)&&x.length>9&&Number.isFinite(x[3])&&Number.isFinite(x[7])&&typeof x[2]==='string')){r.ng++;continue}
+    const o=DL[k];if(o&&o.at===c.at&&o.rows.length===c.rows.length||mine['m'+k]>(c.u||0))continue;const n=!o||c.at>o.at?Market.merge(o,c):Market.merge(c,o),u=Math.max(o?.u||0,c.u||0);if(u)n.u=u;await Market.put('deals',k,DL[k]=n);dn++}
+  {const have=new Set([...await Store.keys('photos')]),used=new Set(Object.values(H).flatMap(h=>h.photos||[])),g={...mine,...theirs},a=auto?inbox().filter(x=>!used.has(x.p)&&!g[x.p]):inbox();for(const x of Array.isArray(d.inbox)?d.inbox:[])if(/^p\w+$/.test(x?.p)&&(auto?!g[x.p]:have.has(x.p))&&!used.has(x.p)&&!a.some(y=>y.p===x.p))a.push({p:x.p,at:+x.at||Date.now(),...(Number.isFinite(x.lat)&&Number.isFinite(x.lng)?{lat:x.lat,lng:x.lng}:{})});if(JSON.stringify(a)!==JSON.stringify(inbox()))setInbox(a);const w=pref('prefAt'),v=d.prefs?.at||{};for(const k of ['me','goal']){const x=d.prefs?.[k];if(x&&typeof x==='object'&&Object.keys(x).length&&(!mem(k)||(+v[k]||0)>(w[k]||0))){mem(k,JSON.stringify(x));if(v[k])mem('prefAt',JSON.stringify({...pref('prefAt'),[k]:+v[k]}))}}}
+  if(lost)throw Error('full');
+  return {r,dead,sn,dn,theirs};
+}
 async function restore(f){
   toast('読み込んでいます…');
   try{
     const d=JSON.parse(await f.text());if(d.app!=='akiya-note')throw 0;await chain;
-    const r={add:0,upd:0,t:0,p:0,ng:0},mine=gone(),theirs=d.gone&&typeof d.gone==='object'?d.gone:{},hasP=new Set(await Store.keys('photos')),T=await Store.all('tracks');
-    gave={back:[],drop:Object.keys(theirs).filter(k=>H[k]&&theirs[k]>(H[k].upd||H[k].made||0))};
-    const dead=new Set();
-    for(const [k,x] of Object.entries(d.houses||{})){if(!/^h-[\w.-]+$/.test(k)||typeof x?.addr!=='string'){r.ng++;continue}const h=Sync.clean(x);if(!STATUS.includes(h.status))h.status=STATUS[0];
-      if(!H[k]){if(mine[k]>(h.upd||h.made||0)){gave.back.push(['houses',k,h]);continue}await Store.put('houses',k,h);r.add++;continue}
-      const m=Sync.merge(H[k],h);for(const p of H[k].photos||[])if(!m.photos.includes(p))dead.add(p);if(!Sync.same(m,H[k])){await Store.put('houses',k,m);r.upd++}}
-    for(const [k,t] of Object.entries(d.tracks||{})){if(!/^t[\w.-]+$/.test(k)||!Array.isArray(t?.pts)||t.pts.length<2||!t.pts.every(p=>Array.isArray(p)&&p.length>2&&p.every(Number.isFinite))){r.ng++;continue}
-      if(!T[k]){if(mine[k]){gave.back.push(['tracks',k,t]);continue}await Store.put('tracks',k,t);r.t++}
-      else{const m=Sync.track(T[k],t);if(!Sync.same(m,{name:'',memo:'',...T[k]})){await Store.put('tracks',k,m);r.t++}}}
-    for(const [k,u] of Object.entries(d.photos||{})){if(hasP.has(k))continue;if(!/^p[\w.-]+$/.test(k)||!/^data:image\//.test(u)){r.ng++;continue}const [h,b]=u.split(',');const x=Uint8Array.from(atob(b),c=>c.charCodeAt(0));await Store.put('photos',k,new Blob([x],{type:/data:(image\/[a-z+]+)/.exec(h)?.[1]||'image/jpeg'}));r.p++}
-    let sn=0,dn=0;
-    for(const [k,s] of Object.entries(d.sales||{})){if(!/^s-[\w.-]+$/.test(k)||typeof s?.addr!=='string'){r.ng++;continue}if(SL[k]?(s.upd||0)>(SL[k].upd||0):!(mine[k]>(s.upd||0))){await Market.put('sales',k,cleanSale(s));sn++}}
-    gave.sdrop=Object.keys(theirs).filter(k=>SL[k]&&theirs[k]>(SL[k].upd||0));
-    for(const [k,c] of Object.entries(d.deals||{})){if(!/^\d{5}$/.test(k)||!Array.isArray(c?.rows)||!c.rows.every(x=>Array.isArray(x)&&x.length>9&&Number.isFinite(x[3])&&Number.isFinite(x[7])&&typeof x[2]==='string')){r.ng++;continue}
-      const o=DL[k];if(o&&o.at===c.at&&o.rows.length===c.rows.length)continue;await Market.put('deals',k,!o||c.at>o.at?Market.merge(o,c):Market.merge(c,o));dn++}
-    {const have=new Set([...await Store.keys('photos')]),used=new Set(Object.values(await Store.all('houses')).flatMap(h=>h.photos||[])),a=inbox();for(const x of Array.isArray(d.inbox)?d.inbox:[])if(/^p\w+$/.test(x?.p)&&have.has(x.p)&&!used.has(x.p)&&!a.some(y=>y.p===x.p))a.push({p:x.p,at:+x.at||Date.now(),...(Number.isFinite(x.lat)&&Number.isFinite(x.lng)?{lat:x.lat,lng:x.lng}:{})});setInbox(a);for(const k of ['me','goal']){const x=d.prefs?.[k];if(x&&typeof x==='object'&&!mem(k))mem(k,JSON.stringify(x))}}
+    const {r,dead,sn,dn}=await absorb(d);
     await load();for(const p of dead)await dropPic(p);
     const bh=gave.back.filter(x=>x[0]==='houses').length,bt=gave.back.length-bh,none=!sn&&!dn&&!gave.sdrop.length&&!r.add&&!r.upd&&!r.t&&!r.p&&!r.ng;
     cur=null;$('toast').hidden=true;$('dlg').innerHTML=`<form><h2 id="dlgT">${none&&!gave.back.length&&!gave.drop.length?'もう同じ中身です':'読み込みました'}</h2><dl class="kpi"><div><dt>新しい家</dt><dd>${r.add}<em>軒</em></dd></div><div><dt>更新した家</dt><dd>${r.upd}<em>軒</em></dd></div><div><dt>道</dt><dd>${r.t}<em>本</em></dd></div><div><dt>写真</dt><dd>${r.p}<em>枚</em></dd></div></dl>${sn||dn?`<p>売り物件${sn}件、成約価格${dn}市町村も入れました。</p>`:''}<p class="sub">同じ家は、項目ごとにあとから直した方を残しました。</p>${r.ng?`<p class="hot">形が違って読めなかった記録が${r.ng}件あります。元の端末の記録は消さずに残してください。</p>`:''}${gave.back.length?`<p>この端末で前に消した${[bh&&`家${bh}軒`,bt&&`道${bt}本`].filter(Boolean).join('と')}は、入れていません。</p><button type="button" data-go="back2">消した物も戻す</button>`:''}${gave.drop.length+gave.sdrop.length?`<p>もう一方の端末で${[gave.drop.length&&`消した家が${gave.drop.length}軒`,gave.sdrop.length&&`消した売り物件が${gave.sdrop.length}件`].filter(Boolean).join('、')}あります：${[...gave.drop.map(k=>E(H[k].addr)),...gave.sdrop.map(k=>E(SL[k].addr))].join('、')}</p><button type="button" class="del" data-go="dropgone">この端末でも消す</button>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;
     if(!$('dlg').open)$('dlg').showModal();
   }catch{toast('このファイルは読み込めませんでした。空き家調査ノートで書き出したファイルか確かめてください')}
 }
-async function giveBack(){const g=gone();for(const [s,k,x] of gave.back){await Store.put(s,k,x);delete g[k]}mem('gone',JSON.stringify(g));const n=gave.back.length;gave.back=[];await load();$('dlg').close();toast(`${n}件を戻しました`)}
+async function giveBack(){const g=gone();for(const [s,k,x] of gave.back){await Store.put(s,k,{...x,upd:Date.now()});delete g[k]}mem('gone',JSON.stringify(g));const n=gave.back.length;gave.back=[];await load();$('dlg').close();toast(`${n}件を戻しました`)}
 // 売り物件
 let newSale=null;const told=new Set();
 const cleanSale=s=>{const o={};for(const k of ['addr','price','kind','land','bldg','built','plan','url','memo','state'])o[k]=typeof s[k]==='string'||typeof s[k]==='number'?String(s[k]):'';if(!/^https?:\/\//.test(o.url))o.url='';for(const k of ['lat','lng','made','upd'])if(Number.isFinite(s[k]))o[k]=s[k];o.about=!!s.about;return o};
@@ -561,7 +572,7 @@ async function areaDlg(){
   $('dlg').innerHTML=head(`${E(w.town||'この付近')}の相場`)+`<h3>成約価格</h3>${dealBox(w.muni,w.town)}${w.town?`<h3>ポータルで探す</h3><p class="sub">「${E(city+w.town)}」の検索が開きます。気になる物件は、文章をコピーして「売り物件を足す」に貼ると、地図に残ります。</p>${M.links(city+w.town)}`:''}`+foot}
 async function addDeals(fs){
   toast('読み込んでいます…');const got=[],bad=[];
-  for(const f of fs)try{const g=await Market.take(f);for(const k in g){DL[k]=Market.merge(DL[k],g[k]);await Market.put('deals',k,DL[k]);got.push([k,g[k].rows.length])}}catch{bad.push(f.name)}
+  for(const f of fs)try{const g=await Market.take(f);for(const k in g){DL[k]={...Market.merge(DL[k],g[k]),u:Date.now()};await Market.put('deals',k,DL[k]);got.push([k,g[k].rows.length])}}catch{bad.push(f.name)}
   stale();render();cur=null;$('toast').hidden=true;
   $('dlg').innerHTML=`<form><h2 id="dlgT">${got.length?'成約価格を入れました':'読み込めませんでした'}</h2>${got.map(([k,n])=>`<p><b>${E(DL[k].pref+DL[k].city)}</b>　${n.toLocaleString()}件</p>`).join('')}${bad.length?`<p class="hot">読めなかったファイル：${bad.map(E).join('、')}</p><p class="sub">不動産情報ライブラリの「ダウンロード」で保存したファイルか確かめてください。</p>`:''}<button type="button" class="main" data-go="close">閉じる</button></form>`;if(!$('dlg').open)$('dlg').showModal()}
 function marketBox(){const s=Object.entries(SL).sort((a,b)=>M.on(b[1])-M.on(a[1])||b[1].made-a[1].made);
@@ -587,9 +598,10 @@ async function bulkOk(b){const st=$('b-st').value,d=$('b-d').value,t=$('b-t').va
 async function calOut(r){if(!r.length)return toast('これからの予定がありません');const f=new File([Work.ics(r)],`akiya-${r.length>1?'yotei':r[0][1].nextDate}.ics`,{type:'text/calendar'});
   if(phone()&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]}).catch(e=>e?.name!=='AbortError'&&save2(f));return}save2(f);toast('カレンダーのファイルを作りました。開くと予定に入ります')}
 // 自分の名前と目標
+const setPref=(k,v)=>{mem(k,JSON.stringify(v));mem('prefAt',JSON.stringify({...pref('prefAt'),[k]:Date.now()}));Cloud.poke()};
 const pref=k=>{try{return JSON.parse(mem(k)||'{}')||{}}catch{return {}}};
 const ME=[['co','会社名'],['name','氏名'],['lic','免許番号'],['tel','電話'],['mail','メール'],['addr','住所']];
-function meDlg(back){const m=pref('me');cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">差出人</h2><p class="sub">手紙に入れます。この端末の中だけに置きます。</p>${ME.map(([k,t])=>`<label>${t}<input data-me="${k}" maxlength="80" value="${E(m[k])}"></label>`).join('')}<div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-go="meok"${back?' data-back="1"':''}>保存する</button></div></form>`;if(!$('dlg').open)$('dlg').showModal()}
+function meDlg(back){const m=pref('me');cur=null;$('dlg').innerHTML=`<form><h2 id="dlgT">差出人</h2><p class="sub">手紙に入れます。</p>${ME.map(([k,t])=>`<label>${t}<input data-me="${k}" maxlength="80" value="${E(m[k])}"></label>`).join('')}<div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-go="meok"${back?' data-back="1"':''}>保存する</button></div></form>`;if(!$('dlg').open)$('dlg').showModal()}
 let lk='first';
 function letterDlg(){const h=now(),m=pref('me');if(!h||h.stop)return;if(!m.co||!m.name)return meDlg(true);const d=new Date();cur=null;
   $('dlg').innerHTML=`<form><h2 id="dlgT">持ち主への手紙</h2><div class="chips">${Object.entries(Work.LETTER).map(([k,t])=>`<button type="button" data-lk="${k}" aria-pressed="${k===lk}">${t}</button>`).join('')}</div><label>文面（直せます）<textarea id="letT" rows="16">${E(Work.letter(lk,h,m,`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`))}</textarea></label><div class="chips"><button type="button" data-go="lcopy">コピー</button><button type="button" data-go="lprint">印刷・PDF</button><button type="button" data-go="me">差出人を直す</button></div><div class="acts"><button type="button" data-go="close">閉じる</button><button type="button" class="main" data-go="lsent">送ったと記録する</button></div></form>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
@@ -635,7 +647,7 @@ async function addGpx(fs){
     let ts;try{ts=Gpx.read(await f.text(),f.lastModified||Date.now());if(!ts.length)throw 0}catch{bad.push(f.name);continue}
     for(const t of ts){const o=T[t.id];
       if(o&&o.pts.length>=t.pts.length&&(o.name||!t.name)){same++;continue}
-      const n=o?{...(t.pts.length>o.pts.length?t:o),name:o.name||t.name,memo:o.memo||t.memo,upd:Date.now()}:t;
+      const n=o?{...(t.pts.length>o.pts.length?t:o),name:o.name||t.name,memo:o.memo||t.memo,upd:Date.now()}:g[t.id]?{...t,upd:Date.now()}:t;
       try{await Store.put('tracks',t.id,n)}catch{bad.push(f.name+'（空き容量を確かめてください）');continue}
       T[t.id]=n;delete g[t.id];out.push([n,!!o])}
   }
@@ -650,10 +662,73 @@ async function repin(){let n=0;for(const [id,h] of Object.entries(H)){if(!unsure
   if(n)toast(`${n}軒のピンを、Googleマップの場所に刺しました`)}
 async function load(){H=await Store.all('houses');await repin();[SL,DL]=await Promise.all([Market.all('sales'),Market.all('deals')]).catch(()=>[{},{}]);MapView.setTracks(await Store.all('tracks'));loaded=true;stale();render();backupNote()}
 MapView.init({toast,placed,moved,unplaced:()=>{shots=[];if(newSale){const s=newSale;newSale=null;saleDlg(null,s)}},changed:()=>{stale();render()},ask:askRec,trackName:t=>`${fmt(today(new Date(t.start)))}　${MapView.km(t).toFixed(1)}km${t.name?'　'+t.name:''}`});
-load().then(resume).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
+load().then(()=>{resume();cloudStart()}).catch(()=>toast('記録を読み込めませんでした。プライベートブラウズでは使えないことがあります'));
 const sw=navigator.serviceWorker;
 if(sw){const had=!!sw.controller;
   sw.addEventListener('controllerchange',()=>{if(had)$('newV').hidden=false});
   sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 $('newV').addEventListener('click',()=>location.reload());
+
+// 自動でそろえる（cloud.js）
+let taking=false,arrT=0;
+for(const o of [Store,Market])for(const k of ['put','del']){const f=o[k];o[k]=async(...a)=>{const r=await f(...a);if(!taking)Cloud.poke();return r}}
+const cloudApp={
+  toast,
+  // 入力の途中や、ピンを刺している間は合わせない
+  busy:()=>$('dlg').open||!!shots.length||!$('placing').hidden,
+  // 同じ端末の別のタブで直した分を取り込む
+  async refresh(){await chain;const g=gone();let n=0;const take=(S,M,t,pre='')=>{for(const k in S)if(!M[k]?!(g[pre+k]>(S[k][t]||0)):(S[k][t]||0)>(M[k][t]||0)){M[k]=S[k];n++}for(const k in M)if(!S[k]&&g[pre+k]>(M[k][t]||0)){delete M[k];n++}};
+    take(await Store.all('houses'),H,'upd');take(await Market.all('sales'),SL,'upd');take(await Market.all('deals'),DL,'u','m');if(n)render()},
+  async parts(){await chain;const T=await Store.all('tracks'),live=MapView.liveId();
+    return {core:{houses:Object.fromEntries(Object.entries(H).map(([k,h])=>[k,Sync.clean(h)])),sales:Object.fromEntries(Object.entries(SL).map(([k,s])=>[k,cleanSale(s)])),inbox:inbox(),prefs:{me:pref('me'),goal:pref('goal'),at:pref('prefAt')},gone:gone()},tracks:Object.fromEntries(Object.entries(T).filter(([k,t])=>k!==live&&t.pts?.length>1).map(([k,t])=>[k,{name:'',memo:'',...t}])),deals:DL}},
+  async absorb(d){
+    taking=true;
+    try{
+      await chain;const {r,dead,sn,dn,theirs}=await absorb({...d.core,tracks:d.tracks,deals:d.deals},true),T=await Store.all('tracks');let n=0;
+      for(const k of gave.drop)if(H[k]&&theirs[k]>(H[k].upd||0)){await wipe(k);n++}
+      for(const k of gave.sdrop||[]){await dropSale(k);n++}
+      for(const k in T)if(theirs[k]>(T[k].upd||T[k].end||T[k].start||0)&&k!==MapView.liveId()){await MapView.drop(k);n++}
+      for(const k in DL)if(theirs['m'+k]>(DL[k].u||0)){await Market.del('deals',k);delete DL[k];n++}
+      const g=gone();for(const k in theirs)if(Number.isFinite(theirs[k]))g[k]=gave.drop.includes(k)||gave.sdrop?.includes(k)?theirs[k]:Math.max(g[k]||0,theirs[k]);mem('gone',JSON.stringify(g));
+      for(const p of dead)await dropPic(p);gave={back:[],drop:[]};
+      n+=r.add+r.upd+r.t+sn+dn;if(n){MapView.setTracks(await Store.all('tracks'));stale();render()}
+      return {n,odd:r.ng}
+    }finally{taking=false}},
+  photos:{keys:()=>Store.keys('photos'),get:p=>Store.get('photos',p),async put(p,b){taking=true;try{await Store.put('photos',p,b)}finally{taking=false}},want:()=>[...new Set([...Object.values(H).flatMap(h=>h.photos||[]),...inbox().map(x=>x.p)])],show(){stale();if(!$('dlg').open)render()}},
+  arrived(r){clearTimeout(arrT);arrT=setTimeout(()=>{if(!$('dlg').open)toast(r.got?.n?'もう1台で直した分が入りました':`写真が${r.photos}枚届きました`)},200)},
+  status:cloudBox
+};
+function cloudBox(){
+  const s=Cloud.state,on=Cloud.on,t=Cloud.at,soon=Cloud.exp&&Cloud.exp-Date.now()<14*864e5,when=t?`${today(new Date(t))===today()?'今日':fmt(today(new Date(t)))} ${hm(t)}にそろえました`:'';
+  $('cloudT').className=s.bad||soon?'hot':'sub';$('cloudT').textContent=!on?'':s.t&&s.t!=='ok'?s.t:soon?`GitHubの鍵が${fmt(today(new Date(Cloud.exp)))}に切れます。「鍵を入れ直す」で新しくしてください`:when||'これからそろえます';
+  $('cloudN').hidden=on;$('cloudY').hidden=!on;
+}
+const TOKEN=`https://github.com/settings/personal-access-tokens/new?name=akiya-note&description=${encodeURIComponent('空き家調査ノートの自動共有')}&expires_in=365&contents=write`;
+const step2=`<p>GitHubで鍵を作ります。<b>「Only select repositories」</b>を選び、<b>${Cloud.NAME}</b>に印を付けて、いちばん下の<b>「Generate token」</b>を押します。</p><a class="btnl" href="${TOKEN}" target="_blank" rel="noopener">GitHubの「鍵を作る」を開く</a>`;
+const tokenIn=`<label>できた鍵（github_pat_ で始まる文字）<input id="clTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300"></label>`;
+function cloudDlg(html){cur=null;$('dlg').innerHTML=`<form onsubmit="return false">${html}<p class="hot" id="clE" role="alert" hidden></p></form>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+const script=f=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=ng;document.head.append(s)});
+async function cloudDo(k,b){
+  const run=async(f,done)=>{const t=b.textContent;b.disabled=true;b.textContent='確かめています…';$('clE').hidden=true;try{await f();$('dlg').close();toast(done);cloudBox()}catch(e){if(!e.kind)console.error(e);$('clE').textContent=e.kind?e.message||'もう一度押してください':'つなげませんでした。もう一度試してください';$('clE').hidden=false;b.disabled=false;b.textContent=t}};
+  if(k==='new')cloudDlg(`<h2 id="dlgT">1台目をつなぐ</h2><p class="sub">パソコンでするのが楽です。GitHubにログインしておいてください。</p><h3>1. 置き場所を作る</h3><p><b>「Private」</b>になっているのを確かめて、<b>「Create repository」</b>を押します。</p><a class="btnl" href="https://github.com/new?name=${Cloud.NAME}&visibility=private" target="_blank" rel="noopener">GitHubの「置き場所を作る」を開く</a><h3>2. 鍵を作る</h3>${step2}<h3>3. 鍵を貼り付ける</h3>${tokenIn}<p class="sub">鍵はこの端末の中だけに置きます。人に見せたり、チャットに書いたりしないでください。</p><div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-cl="newok">つなぐ</button></div>`);
+  else if(k==='newok')run(()=>Cloud.first($('clTok').value),'つながりました。次は「もう1台をつなぐ」を押してください');
+  else if(k==='renew')cloudDlg(`<h2 id="dlgT">鍵を入れ直す</h2>${step2}${tokenIn}<p class="sub">入れ直したら、もう1台も「もう1台をつなぐ」のコードでつなぎ直してください。</p><div class="acts"><button type="button" data-go="close">やめる</button><button type="button" class="main" data-cl="renewok">入れ直す</button></div>`);
+  else if(k==='renewok')run(()=>Cloud.renew($('clTok').value),'鍵を入れ直しました');
+  else if(k==='join')cloudDlg(`<h2 id="dlgT">この端末をつなぐ</h2><p>先につないだ端末で「まとめ」→<b>「もう1台をつなぐ」</b>を押し、出てきたQRコードを写します。</p><label class="file main take">QRコードを写す<input type="file" id="clQr" accept="image/*" capture="environment"></label><details><summary>コードを貼り付けてつなぐ</summary><label>AKN1. で始まるコード<input id="clCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="900"></label><button type="button" data-cl="joinok">このコードでつなぐ</button></details><button type="button" data-go="close">やめる</button>`);
+  else if(k==='joinok')run(()=>Cloud.join($('clCode').value),'つながりました。記録をそろえています');
+  else if(k==='show'){cloudDlg(`<h2 id="dlgT">もう1台をつなぐ</h2><ol><li>もう1台で、いつものアイコンからアプリを開く</li><li>「まとめ」→「もう1台がつながっている」→「QRコードを写す」を押す</li><li>この画面のQRコードを、大きめに写す</li></ol><div id="qr"></div><p class="hot">このコードがあれば記録を全部見られます。人に見せず、写真を撮って残さないでください。</p><button type="button" data-cl="copy">コードをコピー</button><button type="button" class="main" data-go="close">閉じる</button>`);
+    try{if(typeof qrcode==='undefined')await script('qrcode.js');const q=qrcode(0,'M');q.addData(Cloud.pack());q.make();if($('qr'))$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true})}catch{if($('qr'))$('qr').textContent='QRコードを出せませんでした。「コードをコピー」を使ってください'}}
+  else if(k==='copy')navigator.clipboard.writeText(Cloud.pack()).then(()=>toast('コピーしました。使い終わったら、送ったメモは消してください'),()=>toast('コピーできませんでした'));
+  else if(k==='now'){b.disabled=true;await Cloud.sync();b.disabled=false;cloudBox();if(!Cloud.state.bad&&Cloud.state.t==='ok')toast('そろいました')}
+  else if(k==='off'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと切ります';return}delete b.dataset.sure;b.textContent='つながりを切る';Cloud.off();cloudBox();toast('切りました。この端末の記録は残っています')}
+}
+// 画面を写した写真からQRコードを読む。大きさを変えて何度か試す
+async function readQr(f){
+  if(typeof jsQR==='undefined')await script('jsqr.js');const m=await createImageBitmap(f).catch(async()=>{const i=new Image();i.src=URL.createObjectURL(f);await i.decode();return i}),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),W=m.width||m.naturalWidth,Hh=m.height||m.naturalHeight;
+  for(const crop of [1,.6])for(const n of [900,1400,600,2000]){const w=W*crop,h=Hh*crop,z=Math.min(1,n/Math.max(w,h));c.width=Math.round(w*z);c.height=Math.round(h*z);x.drawImage(m,(W-w)/2,(Hh-h)/2,w,h,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(r?.data)return r.data}
+  return ''}
+$('dlg').addEventListener('change',async e=>{if(e.target.id!=='clQr'||!e.target.files[0])return;const f=e.target.files[0],b=e.target.closest('label');e.target.value='';$('clE').hidden=true;b.classList.add('wait');toast('QRコードを読んでいます…');
+  try{const t=await readQr(f);if(!t)throw {kind:'x',message:'QRコードを読めませんでした。画面を明るくして、まっすぐ大きめに写してください'};await Cloud.join(t);$('dlg').close();toast('つながりました。記録をそろえています');cloudBox()}catch(er){if(!er.kind)console.error(er);if($('clE')){$('clE').textContent=er.kind?er.message:'つなげませんでした。もう一度試してください';$('clE').hidden=false}$('toast').hidden=true}b.classList.remove('wait')});
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open)Cloud.poke()});
+function cloudStart(){Cloud.start(cloudApp);cloudBox()}
 }

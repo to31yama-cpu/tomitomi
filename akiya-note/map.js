@@ -146,7 +146,7 @@ const MapView = (() => {
   return {
     init, houses, place, km,
     show(on) { shown = on; if (on) { map.invalidateSize(); if (mem('geo')) locate(); } else if (!rec) rest(); },
-    here: () => pos, start, segs, get recording() { return !!rec; },
+    here: () => pos, start, segs, get recording() { return !!rec; }, liveId: () => rec?.id,
     track: id => tracks[id],
     // 道を1本だけ目立たせて、全体が入る大きさにする
     showTrack(id) {

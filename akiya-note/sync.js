@@ -21,11 +21,13 @@ const Sync = (() => {
     return h;
   }
   const when = (h, k) => h.ft?.[k] ?? 0;
+  // 直した時刻が同じなら、どちらの端末で合わせても同じ方が残るように中身で決める（時刻のない古い記録は、今ある方を残す）
+  const newer = (b, a, y = b, x = a, k = 'upd') => (b[k] || 0) !== (a[k] || 0) ? (b[k] || 0) > (a[k] || 0) : !!a[k] && JSON.stringify(y) > JSON.stringify(x);
   // a が今ある方、b が読み込む方
   function pick(a, b, k, x, y) {
     if (x === undefined) return y; if (y === undefined || eq(x, y)) return x;
     const p = when(a, k), q = when(b, k);
-    return p !== q ? (q > p ? y : x) : (b.upd || 0) > (a.upd || 0) ? y : x;
+    return p !== q ? (q > p ? y : x) : newer(b, a, y, x) ? y : x;
   }
   function merge(a, b) {
     const del = { ...a.del }; for (const i in b.del || {}) del[i] = Math.max(del[i] || 0, b.del[i]);
@@ -34,10 +36,10 @@ const Sync = (() => {
       if (SKIP.includes(k)) continue;
       if (LISTS.includes(k)) {
         const m = new Map((a[k] || []).map(x => [x.id, x]));
-        for (const y of b[k] || []) { const x = m.get(y.id); if (!x || (y.u || 0) > (x.u || 0)) m.set(y.id, y); }
+        for (const y of b[k] || []) { const x = m.get(y.id); if (!x || newer(y, x, y, x, 'u')) m.set(y.id, y); }
         o[k] = [...m.values()].filter(x => !del[x.id]);
       } else if (k === 'photos') o.photos = [...new Set([...(a.photos || []), ...(b.photos || [])])].filter(p => !del[p]);
-      else if (k === 'photoInfo') { o.photoInfo = { ...a.photoInfo }; for (const [p, y] of Object.entries(b.photoInfo || {})) if (!o.photoInfo[p] || (y.u || 0) > (o.photoInfo[p].u || 0)) o.photoInfo[p] = y; for (const p in o.photoInfo) if (del[p]) delete o.photoInfo[p]; }
+      else if (k === 'photoInfo') { o.photoInfo = { ...a.photoInfo }; for (const [p, y] of Object.entries(b.photoInfo || {})) if (!o.photoInfo[p] || newer(y, o.photoInfo[p], y, o.photoInfo[p], 'u')) o.photoInfo[p] = y; for (const p in o.photoInfo) if (del[p]) delete o.photoInfo[p]; }
       else if (k === 'info') { o.info = {}; for (const s of new Set([...Object.keys(a.info || {}), ...Object.keys(b.info || {})])) o.info[s] = pick(a, b, 'info.' + s, a.info?.[s], b.info?.[s]); }
       else if (k !== 'area' && k !== 'made') o[k] = pick(a, b, k, a[k], b[k]);
     }
@@ -52,7 +54,7 @@ const Sync = (() => {
   // 並び順の違いは変化に数えない
   const flat = h => JSON.stringify(h, (k, v) => k === 'upd' || k === 'ft' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x < y ? -1 : 1)) : v);
   // 道は点の多い方（続きから取り直した方）を残し、名前とメモはあとから直した方
-  function track(a, b) { const m = (b.pts?.length || 0) > (a.pts?.length || 0) ? b : a, n = (b.upd || 0) > (a.upd || 0) ? b : a; return { ...m, name: n.name || a.name || b.name || '', memo: n.memo || a.memo || b.memo || '', upd: Math.max(a.upd || 0, b.upd || 0) }; }
+  function track(a, b) { const m = (b.pts?.length || 0) > (a.pts?.length || 0) ? b : a, n = newer(b, a, [b.name, b.memo], [a.name, a.memo]) ? b : a; return { ...m, name: n.name || a.name || b.name || '', memo: n.memo || a.memo || b.memo || '', upd: Math.max(a.upd || 0, b.upd || 0) }; }
   const same = (a, b) => flat(a) === flat(b);
   // 読み込んだ家の形を整える（壊れたファイルで画面が止まらないように）
   function clean(h) {
@@ -68,5 +70,5 @@ const Sync = (() => {
     if (!Number.isFinite(o.made)) delete o.made;
     return o;
   }
-  return { stamp, merge, track, same, clean };
+  return { stamp, merge, track, same, clean, newer };
 })();
