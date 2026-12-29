@@ -46,7 +46,7 @@
 <div id="panel">
 <section id="list" hidden>
 <header><div class="wrap"><p><b id="due">–</b><span>軒が、今日までに<br>行く予定です</span></p><a id="route" target="_blank" rel="noopener" hidden>経路を開く</a></div></header>
-<div class="wrap"><div class="tools"><input id="q" type="search" placeholder="住所・メモ・近所の話で探す" aria-label="記録を探す"><div class="chips scroll" id="filters"></div><label class="sort">並び順 <select id="sort"><option value="plan">予定が早い順</option><option value="near">近い順</option><option value="new">新しい順</option></select></label></div><div id="houses"></div>
+<div class="wrap"><div class="quick"><label class="file main">アルバムの写真から登録<input type="file" id="album" accept="image/jpeg,image/png,image/webp" multiple></label></div><button id="inboxB" class="main" data-go="inbox" hidden></button><div class="tools"><input id="q" type="search" placeholder="住所・メモ・近所の話で探す" aria-label="記録を探す"><div class="chips scroll" id="filters"></div><label class="sort">並び順 <select id="sort"><option value="plan">予定が早い順</option><option value="near">近い順</option><option value="new">新しい順</option></select></label></div><div id="houses"></div>
 </div>
 </section>
 
@@ -95,6 +95,7 @@
 <script src="map.js"></script>
 <script src="market.js"></script>
 <script src="places.js"></script>
+<script src="exif.js"></script>
 <script src="sales.js"></script>
 <script src="sum.js"></script>
 <script src="app.js"></script>

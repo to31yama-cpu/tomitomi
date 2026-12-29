@@ -51,10 +51,10 @@ test('通し：歩く→家を登録→情報を入力→道を取り込む→�
     const pic = c => ({ name: 'a.png', mimeType: 'image/png', buffer: png(80, 60, c) });
     await page.locator('#shot').setInputFiles(pic([90, 140, 190]));
     await page.locator('[data-shot=new]').click();
-    await expect(page.locator('#f-addr')).toHaveValue('見本町一丁目');
-    await page.locator('#f-addr').fill(h.addr);
-    await page.locator('#ok').click(); await done(page);
     await seePhotos(page, 1);
+    await expect(page.locator('h1.addr')).toContainText('見本町一丁目');
+    await page.locator('.fixad').click(); await page.locator('#f-addr').fill(h.addr);
+    await page.locator('#ok').click(); await done(page);
     await page.locator('#photo').setInputFiles(pic([150, 150, 140]));
     await seePhotos(page, 2);
     await page.locator('#s-info [data-form=info]').click();

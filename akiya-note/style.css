@@ -263,3 +263,9 @@ body{font-size:11pt}#body section{padding-block:10pt;break-inside:avoid}.hero .b
 .gp b{display:block;overflow-wrap:anywhere;line-height:1.4}.gp small{color:var(--sub);font-size:14px}.gp:has(:disabled){opacity:.65}
 #dlg .acts{z-index:2}.glist button{white-space:nowrap;flex:none}.pick b{min-width:0;overflow-wrap:anywhere}.pick .sub{flex:none}
 .title .hot+button{margin:8px 0 4px}
+
+/* 写真をすぐ登録する */
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#dlg .thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px;margin:0;background:var(--soft)}
+.gs{border-top:1px solid var(--line);padding:14px 0 6px;display:grid;gap:6px}.quiet{border-color:transparent!important;color:var(--sub)}
+.quick{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}.quick .file{min-height:52px}#inboxB{width:100%;margin-top:10px;background:var(--hot);border-color:var(--hot);color:var(--bg)}
+.fixad{margin-top:10px}
