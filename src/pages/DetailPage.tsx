@@ -1,36 +1,53 @@
+import { LuBadgeCheck, LuExternalLink, LuHeart, LuMapPin } from "react-icons/lu";
+import { featureLabel, initialCost, isRent, kindOf, listPrice, moveInTotal, walkMinutesOf, placeOf } from "../domain/rent";
 import { useEffect, useState } from "react";
-import { CAT, LEGAL, PREFECTURES, money, SELECTION_PRIORITY_LABELS, type Inquiry, type Property, type Report } from "../types";
-import { AvailabilityBadge, CategoryTag, Field, LegalNotice, Link, SampleNote, StatusBadge } from "../ui";
-import { Cover, PropertyCard } from "./PropertyCard";
-import { detailCards, mapLink } from "../detailFields";
+import { CAT, LEGAL, SELECTION_PRIORITY_LABELS } from "../domain/constants";
+import { money } from "../domain/format";
+import type { Inquiry, Property, Report } from "../domain/types";
+import { AvailabilityBadge, Breadcrumbs, CategoryTag, Field, Info, LegalNotice, PropertyStats, SampleNote, StatusBadge } from "../components/ui";
+import { Cover, PropertyCard } from "../components/PropertyCard";
+import { TalkStart } from "../components/TalkStart";
+import { Badges } from "../components/LoginRequired";
+import { problemTagsOf } from "../domain/conditionFields";
+import { areaPath } from "../domain/areas";
+import { showsVerification } from "../domain/verification";
+import { VerificationSection } from "../components/Verification";
+import { ConditionSection } from "../components/ConditionSection";
+import { ProblemTagGroups } from "../components/SpecialNoteTags";
+import { ownerBadgesOf, ownerOf } from "../domain/sampleProfiles";
+import type { Auth } from "../app/useAuth";
+import type { SavedTalk } from "../lib/storage";
+import { detailCards, mapLink } from "../domain/detailFields";
+import { SpecialNoteBadges } from "../components/SpecialNoteTags";
+import { SPECIAL_NOTE_DISCLAIMER, normalizeSpecialNoteTags, specialNoteLabels } from "../domain/specialNotes";
 
-export function DetailPage({ property, go, properties, favorite, toggleFavorite, compare, toggleCompare, onInquiry, onReport, toast }: {
+/** 確認状況の欄に出す項目（売買では「物件の状態」「権利・土地情報」から外す）。 */
+const VERIFIED_FIELDS = ["rebuild", "roadAccess", "boundary", "utilities", "roofLeak"];
+const BASIC_KEYS = ["category", "listingRole", "location", "access", "floorPlan", "landArea", "buildingArea", "structure", "builtYear", "floors", "parking", "utilities"] as const;
+const BASIC_LABELS: Record<(typeof BASIC_KEYS)[number] | "handover", string> = { category: "物件分類", listingRole: "掲載者区分", location: "所在地", access: "交通", floorPlan: "間取り", landArea: "土地面積", buildingArea: "建物面積", structure: "構造", builtYear: "築年", floors: "階数", parking: "駐車場", utilities: "上下水道・設備", handover: "引渡し" };
+
+export function DetailPage({ property, go, properties, favorite, toggleFavorite, onReport, toast, savedTalks, setSavedTalks, auth }: {
   property: Property; go: (to: string) => void; properties: Property[]; favorite: boolean; toggleFavorite: (id: string) => void;
-  compare: string[]; toggleCompare: (id: string) => void; onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
+  onInquiry: (item: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<{ storedOnServer: boolean; error: string }>;
   onReport: (report: Omit<Report, "id" | "createdAt" | "handled">) => Promise<{ storedOnServer: boolean; error: string }>; toast: (value: string) => void;
+  savedTalks: SavedTalk[]; setSavedTalks: (update: (all: SavedTalk[]) => SavedTalk[]) => void; auth: Auth;
 }) {
-  const [sent, setSent] = useState(false);
-  const [sentOnServer, setSentOnServer] = useState(false);
-  const [sending, setSending] = useState(false);
   const [reportMessage, setReportMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportSent, setReportSent] = useState(false);
   const [lightbox, setLightbox] = useState(-1);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "", consent: false });
   const [report, setReport] = useState({ reason: "情報が古い", message: "" });
   const acceptingInquiries = (property.availability || "open") === "open";
   const images = property.images.length ? property.images : [];
   useEffect(() => { if (lightbox < 0) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(-1); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [lightbox]);
 
-  const similar = properties.filter((p) => p.id !== property.id && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); if (!acceptingInquiries || !form.name.trim() || (!form.email.trim() && !form.phone.trim()) || !form.message.trim() || !form.consent) return;
-    setSending(true);
-    try {
-      const result = await onInquiry({ propertyId: property.id, propertyTitle: property.title, name: form.name, email: form.email, phone: form.phone, message: form.message, kind: "property" });
-      setSentOnServer(result.storedOnServer); setReportMessage(result.error); setSent(true);
-    } finally { setSending(false); }
-  };
+  const owner = ownerOf(property);
+  const ownerBadges = ownerBadgesOf(property);
+  const ownerListings = owner ? properties.filter((p) => ownerOf(p)?.id === owner.id && p.status === "public") : [];
+  const openOwner = (event?: React.MouseEvent) => { event?.preventDefault(); if (owner) go(`/users/${owner.id}`); };
+  const ownerOthers = ownerListings.filter((p) => p.id !== property.id);
+  const shownOthers = new Set(ownerOthers.slice(0, 4).map((p) => p.id));
+  const similar = properties.filter((p) => p.id !== property.id && !shownOthers.has(p.id) && p.status === "public" && (p.category === property.category || p.municipality === property.municipality)).slice(0, 3);
   const submitReport = async (event: React.FormEvent) => {
     event.preventDefault();
     const result = await onReport({ propertyId: property.id, ...report });
@@ -39,24 +56,33 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
   const share = async () => { const url = window.location.href; try { if (navigator.share) { await navigator.share({ title: property.title, url }); return; } await navigator.clipboard.writeText(url); toast("URLをコピーしました。"); } catch { toast("共有できませんでした。"); } };
   const print = () => window.print();
 
+  const noteTags = normalizeSpecialNoteTags(property.specialNoteTags, property.specialNotes);
+  const problemTags = problemTagsOf(property);
+  const verify = showsVerification(property);
+  const hasBuilding = !["土地", "空き地", "駐車場", "倉庫", "資材置き場", "畑・農地"].includes(property.propertyType);
+  const rent = isRent(property.category);
+  const walk = walkMinutesOf(property);
   const detailMap: Record<string, string> = {
     category: CAT[property.category], occupancy: property.occupancy, handover: property.handover,
-    location: property.prefecture + " " + property.municipality + "（詳細住所は非公開）",
+    listingRole: ({ owner: "所有者本人", "authorized-agent": "所有者の許可を得た掲載代行", business: "法人・団体" } as Record<string, string>)[property.listingRole] ?? "未設定",
+    location: placeOf(property) + "（番地などの詳しい住所は非公開）",
     access: property.access, floorPlan: property.floorPlan,
     landArea: property.landArea ? property.landArea + "㎡" : "", buildingArea: property.buildingArea ? property.buildingArea + "㎡" : "",
     rights: property.rights, structure: property.structure, builtYear: property.builtYear ? (property.builtYear.endsWith("頃") ? property.builtYear : property.builtYear + "頃") : "",
     zoning: property.zoning, taxAmount: property.taxAmount, parking: property.parking, utilities: property.utilities, repairs: property.repairs,
-    specialNotes: property.specialNotes || "",
+    buildingState: property.buildingState || "", gas: property.gas || "", boundary: property.boundary || "", leftovers: property.leftovers || "", roofLeak: property.roofLeak || "",
+    termite: property.termite || "", rebuild: property.rebuild || "", inheritanceRegistration: property.inheritanceRegistration || "", registry: property.registry || "",
+    specialNotes: specialNoteLabels(noteTags).map((label) => label + "（要確認）").join("・"),
     selectionPriority: SELECTION_PRIORITY_LABELS[property.selectionPriority] ?? "特に指定なし", preferredUse: property.preferredUse,
+    floors: property.floors || "",
   };
 
   return <div className="wrap page-wrap">
-    <div className="breadcrumb"><button onClick={() => go("/")}>ホーム</button>　/　<button onClick={() => go("/listings")}>物件一覧</button>　/　{property.prefecture} {property.municipality}</div>
+    <Breadcrumbs go={go} items={[{ label: "ホーム", to: "/" }, { label: "物件一覧", to: "/listings" }, { label: `${property.municipality}の物件`, to: areaPath(property.prefecture, property.municipality) }, { label: property.title }]} />
     <div className="detail-head">
-      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{property.prefecture} {property.municipality}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/></div>
+      <div><CategoryTag category={property.category}/><h1>{property.title}</h1><p>{placeOf(property)}　·　<StatusBadge status={property.status}/></p><AvailabilityBadge availability={property.availability}/><PropertyStats views={property.views} likes={property.likes} className="detail-stats"/><Badges badges={ownerBadges}/></div>
       <div className="detail-head-actions">
-        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>
-        <button className={"button " + (compare.includes(property.id) ? "button-saved" : "button-outline")} onClick={() => toggleCompare(property.id)}>{compare.includes(property.id) ? "✓ 比較に追加済み" : "⇄ 比較に追加"}</button>
+        <button className={"button " + (favorite ? "button-saved" : "button-outline")} onClick={() => toggleFavorite(property.id)}><LuHeart className="icon" aria-hidden="true" fill={favorite ? "currentColor" : "none"}/>{favorite ? "いいね済み" : "いいね"}</button>
       </div>
     </div>
     {property.isSample && <SampleNote/>}
@@ -67,58 +93,106 @@ export function DetailPage({ property, go, properties, favorite, toggleFavorite,
         {images.length === 0 && <div className="gallery-placeholder">写真の登録はまだありません（試作サンプルのため、URL掲載のみ対応）。</div>}
         {images.length > 0 && <div className="gallery-hint">写真をタップすると拡大表示できます。</div>}
         {lightbox >= 0 && <div className="lightbox" onClick={() => setLightbox(-1)}><img src={images[lightbox]} alt="拡大写真"/><button className="lightbox-close" aria-label="閉じる">×</button></div>}
-        <div className="detail-price"><span>希望条件</span><strong>{money(property.price)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>
+        {rent ? <div className="detail-price"><span>{kindOf(property.category)?.priceLabel ?? "家賃"}</span><strong>{listPrice(property)}</strong>{Number(property.managementFee) > 0 && <small>共益費・管理費 {money(Number(property.managementFee))}</small>}</div>
+          : <div className="detail-price"><span>掲載者の希望価格・譲渡代金</span><strong>{listPrice(property)}</strong><small>譲渡代金・価格以外に手続きや修繕の費用がかかる場合があります。</small></div>}
+        {acceptingInquiries && <a className="mobile-inquiry-link" href="#inquiry" onClick={(event) => { event.preventDefault(); document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>掲載者にトークで問い合わせる</a>}
+        {rent && <section className="detail-card rent-terms">
+          <h2>賃貸の条件</h2>
+          <div className="rent-total">
+            <div><small>初期費用（敷金・礼金・その他）</small><b>{initialCost(property) === 0 ? "0円" : money(initialCost(property))}</b></div>
+            <div><small>入居時の支払いの目安（初期費用＋家賃・共益費1{!property.rentUnit || property.rentUnit === "月" ? "か月" : property.rentUnit}分）</small><b>{money(moveInTotal(property))}</b></div>
+          </div>
+          <div className="info-grid">
+            {property.category !== "space" && <><Info label="敷金" value={Number(property.deposit) > 0 ? money(Number(property.deposit)) : "なし"}/><Info label="礼金" value={Number(property.keyMoney) > 0 ? money(Number(property.keyMoney)) : "なし"}/></>}
+            <Info label="その他の初期費用" value={Number(property.otherInitialCost) > 0 ? money(Number(property.otherInitialCost)) + (property.initialCostNote ? `（${property.initialCostNote}）` : "") : property.initialCostNote || "なし"}/>
+            <Info label="入居・利用できる時期" value={property.availableFrom || ""}/>
+            <Info label="契約期間" value={property.contractTerm || ""}/>
+            <Info label="駅・バス停から" value={walk !== null ? `徒歩${walk}分` : ""}/>
+          </div>
+          {(property.features || []).length > 0 && <div className="rent-summary">{(property.features || []).map((id) => <span key={id} className="feature-chip">{featureLabel(id)}</span>)}</div>}
+          <p className="muted small">金額は掲載者の申告です。保証会社の費用・火災保険・更新料など、ここにない費用がかからないか、契約前に必ず確認してください。</p>
+        </section>}
+        {!rent && (property.features || []).length > 0 && <div className="rent-summary">{(property.features || []).map((id) => <span key={id} className="feature-chip">{featureLabel(id)}</span>)}</div>}
+        {property.ownerContribution > 0 && <div className="detail-price detail-contribution"><span>所有者の費用負担目安</span><strong>{money(property.ownerContribution)}</strong><small>費用負担の可否・金額・条件は掲載者に直接ご確認ください。運営者は金銭を預かりません。</small></div>}
         <section className="detail-card">
           <h2>物件の基本情報</h2>
-          <div className="info-grid">{detailCards().map((d) => <Info key={d.key} label={d.label} value={detailMap[d.key] ?? ""}/>)}</div>
+          <div className="info-grid">{BASIC_KEYS.filter((key) => !rent || !["handover"].includes(key)).map((key) => <Info key={key} label={BASIC_LABELS[key]} value={detailMap[key] ?? ""}/>)}</div>
         </section>
+        {verify && <VerificationSection property={property}/>}
+        {hasBuilding && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="物件の状態" id="condition" property={property} section="building" lead="掲載者の回答をそのまま表示しています。「わからない」の項目や載っていない項目は、トークで確認できます。"/>}
+        {!hasBuilding && property.leftovers && <ConditionSection title="物件の状態" id="condition" property={property} section="building" only={["leftovers"]}/>}
+        {problemTags.length > 0 && <section className="detail-card note-section" aria-labelledby="problem-tags-title">
+          <h2 id="problem-tags-title">問題点・特徴タグ</h2>
+          <ProblemTagGroups tags={problemTags}/>
+          <p className="note-hint">{SPECIAL_NOTE_DISCLAIMER} 回答から自動で付いたタグも含みます。</p>
+        </section>}
+        {!rent && <ConditionSection exclude={verify ? VERIFIED_FIELDS : []} title="権利・土地情報" id="land" property={property} section="land" extra={[["用途地域", property.zoning || ""], ["権利に関する情報", property.rights || ""]]}/>}
+        {!rent && <section className="detail-card">
+          <h2>引き渡し条件</h2>
+          <div className="info-grid">
+            <Info label="引渡し" value={property.handover}/><Info label="現況" value={property.occupancy}/>
+            <Info label="条件で重視すること" value={detailMap.selectionPriority}/><Info label="希望する活用方法" value={property.preferredUse}/>
+          </div>
+        </section>}
+        {!rent && <section className="detail-card cost-info">
+          <h2>費用情報</h2>
+          <div className="info-grid">
+            <Info label="希望価格・譲渡代金" value={listPrice(property)}/>
+            {property.ownerContribution > 0 && <Info label="所有者の費用負担（引き取り費用など）" value={money(property.ownerContribution)}/>}
+            <Info label="残置物の撤去費用" value={property.removalCostNote || ""}/>
+            <Info label="その他の条件付き費用" value={property.otherCostNote || ""}/>
+          </div>
+          <p className="muted small">金額はすべて掲載者の申告です。登記・税金・仲介手数料などは別にかかることがあります。契約前に必ず確認してください。</p>
+        </section>}
         <section className="detail-card">
           <h2>物件について</h2>
-          <p className="detail-description">{property.condition || "状態の詳細は掲載者へお問い合わせください。"}</p>
+          {property.description && <p className="detail-description">{property.description}</p>}
+          <p className="detail-description">{property.condition || "状態の詳細は掲載者へトークでお問い合わせください。"}</p>
           {property.notes && <p className="detail-description">{property.notes}</p>}
           {property.disclosure && <div className="extra-info"><Info label="告知事項" value={property.disclosure}/></div>}
         </section>
         <section className="detail-card">
           <h2>所在地と資料</h2>
           <div className="approx-location">
-            <div className="map-drawing"><div className="map-road road-a"></div><div className="map-road road-b"></div><div className="map-park">緑地</div><span className="map-pin">●</span><small>地図イメージ</small></div>
-            <div><b>所在地の表示について</b><p>詳細住所は安全・プライバシーのため掲載していません。地図は試作のイメージで正確な位置を示すものではありません。</p><a className="button button-outline button-small" href={mapLink(property.prefecture, property.municipality)} target="_blank" rel="noreferrer">地図アプリで開く（{property.municipality || property.prefecture}）↗</a></div>
+            <div className="map-drawing"><div className="map-road road-a"></div><div className="map-road road-b"></div><div className="map-park">緑地</div><span className="map-pin"><LuMapPin className="icon" aria-hidden="true"/></span><small>地図イメージ</small></div>
+            <div><b>所在地の表示について</b><p>詳細住所は安全・プライバシーのため掲載していません。地図は試作のイメージで正確な位置を示すものではありません。</p><a className="button button-outline button-small" href={mapLink(property.prefecture, property.municipality)} target="_blank" rel="noreferrer">地図アプリで開く（{property.municipality || property.prefecture}）<LuExternalLink className="icon" aria-hidden="true"/></a></div>
           </div>
           <div className="reference-docs">
             <b>参考資料として確認したいこと（お問い合わせ時にご相談ください）</b>
-            <ul><li>登記・権利関係（所有者・共有・抵当権などの確認）</li><li>固定資産税の直近納税額と本事業での税額目安</li><li>接道・法令上の制限（用途地域・建ぺい率など）</li><li>残置物の範囲と処分方法、ライフラインの復旧状況</li></ul>
+            <ul><li>登記・権利関係（所有者・共有・抵当権などの確認）</li><li>接道・法令上の制限（用途地域・建ぺい率など）</li><li>残置物の範囲と処分方法、ライフラインの復旧状況</li></ul>
             <small>本サイトは資料の保管・提供を行いません。最終的な判断の前に、宅建業者・司法書士・税理士等の専門家への確認が必要です。</small>
           </div>
         </section>
         <LegalNotice small/>
         <div className="report-row"><span>掲載情報に不備を見つけましたか？</span><button className="text-link" onClick={() => setReportOpen(!reportOpen)}>掲載内容を報告</button></div>
-        {reportOpen && (reportSent ? <div className="success-box">{reportMessage ? `このブラウザーに保存しました。${reportMessage}` : "掲載報告を受け付け、運営画面に保存しました。"}</div> : <form className="detail-card report-form" onSubmit={submitReport}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
+        {reportOpen && (reportSent ? <div className="success-box">{reportMessage ? `このブラウザーに保存しました。${reportMessage}` : "掲載報告を受け付け、運営画面に保存しました。"}</div> : <form className="detail-card report-form" onSubmit={submitReport}><h3>掲載内容の報告</h3><Field label="報告理由"><select value={report.reason} onChange={(e) => setReport({ ...report, reason: e.target.value })}><option>情報が古い</option><option>内容に誤りがある</option><option>不適切な掲載</option><option>写真・文章の無断転載（権利侵害）</option><option>その他</option></select></Field><Field label="補足"><textarea value={report.message} onChange={(e) => setReport({ ...report, message: e.target.value })} rows={3}/></Field><button className="button button-outline">報告する</button></form>)}
         <div className="detail-actions-row">
-          <button className="button button-outline" onClick={() => go("/listings")}>一覧へ戻る　←</button>
+          <button className="button button-outline" onClick={() => go("/listings")}>一覧へ戻る</button>
           <button className="button button-outline" onClick={print}>印刷する</button>
           <button className="button button-outline" onClick={share}>共有する</button>
         </div>
+        {owner && <section className="detail-card owner-section" aria-labelledby="owner-section-title">
+          <h2 id="owner-section-title">掲載者について</h2>
+          <a className="owner-card" href={`/users/${owner.id}`} onClick={openOwner}>
+            <span className={"profile-avatar is-small" + (owner.business ? " is-business" : "")} aria-hidden="true">{[...owner.name][0] || "?"}</span>
+            <span className="owner-card-body"><small>{owner.business ? "掲載者（事業者）" : "掲載者"}</small><b>{owner.name}</b><Badges badges={ownerBadges}/></span>
+            <span className="owner-card-go">プロフィールを見る ›</span>
+          </a>
+          {property.ownershipVerified && <p className="ownership-ok"><LuBadgeCheck className="icon" aria-hidden="true"/> 所有者・売却権限の資料を運営者が確認済み</p>}
+          <p className="muted small ownership-note">「本人確認済み」は掲載者本人であることの確認です。物件の所有者であることや、売る権限があることの確認ではありません。{property.ownershipVerified ? "" : "所有権・売却権限は、取引の前に登記事項証明書などで必ず確認してください。"}</p>
+          {ownerOthers.length > 0 && <>
+            <div className="owner-others-head"><h3>この掲載者のほかの物件</h3><button className="text-link" onClick={() => go(`/users/${owner.id}`)}>すべて見る（{ownerListings.length}件）</button></div>
+            <div className="card-grid similar-grid">{ownerOthers.slice(0, 4).map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div>
+          </>}
+        </section>}
         {similar.length > 0 && <section className="detail-card similar-section"><h2>類似物件</h2><p className="muted">同じ掲載区分または同じ市町村の物件です。</p><div className="card-grid similar-grid">{similar.map((p) => <PropertyCard key={p.id} property={p} go={go} favorite={false} toggleFavorite={() => toggleFavorite(p.id)}/>)}</div></section>}
       </div>
-      <aside className="inquiry-card">
+      <aside className="inquiry-card" id="inquiry">
         <div className="inquiry-sticky">
-          <span className="kicker">ASK ABOUT THIS HOME</span><h2>掲載者に問い合わせ</h2>
-          <p>お問い合わせは試作サーバーの運営画面に保存されます。掲載者へのメール通知は行われません。</p>
-          {!acceptingInquiries ? <div className="closed-inquiry"><b>現在、新しい問い合わせを受け付けていません。</b><p>受付状況は掲載者の申告によるものです。</p></div> : sent ? <div className="success-box"><b>{sentOnServer ? "お問い合わせを受け付けました" : "このブラウザーに保存しました"}</b><br/>{sentOnServer ? "運営画面に保存しました。掲載者への通知は行われないため、個人情報や緊急連絡先は送らないでください。" : `サーバーに届いていません。${reportMessage}`}</div> : <form onSubmit={submit}>
-            <Field label="お名前" required><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}/></Field>
-            <Field label="メールアドレス"><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}/></Field>
-            <Field label="電話番号"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}/></Field>
-            <Field label="お問い合わせ内容" required><textarea required rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="物件について聞きたいこと"/></Field>
-            <Field label="希望区分（参考）"><select defaultValue={property.category}>{Object.entries(CAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-            <label className="consent"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })}/><span>入力内容と連絡先が試作サーバーに保存され、管理画面で確認されることに同意します。</span></label>
-            <button className="button button-dark button-full" disabled={!form.consent || sending}>{sending ? "送信しています…" : "問い合わせを送信する　→"}</button>
-          </form>}
+          <TalkStart property={property} accepting={acceptingInquiries} auth={auth} savedTalks={savedTalks} setSavedTalks={setSavedTalks} go={go} toast={toast}/>
           <div className="privacy-note">実際の条件は当事者間で確認してください。{LEGAL}</div>
         </div>
       </aside>
     </div>
   </div>;
 }
-
-function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><b>{value || "記載なし"}</b></div>; }
-

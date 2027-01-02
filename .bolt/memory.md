@@ -2,7 +2,7 @@
 
 ## Product
 
-- 「いばらき空き家つなぎ」 is a Japanese-language vacant-home information marketplace prototype.
+- 「家マッチ」 is a Japanese-language vacant-property information board prototype, starting in Ibaraki.
 - Ibaraki is the initial focus. The listing experience supports 0-yen transfer, low-cost sale, and paid transfer categories, with nationwide prefecture filters available.
 - The reference is zero.estate for feature inspiration. Keep copy and visual assets original.
 

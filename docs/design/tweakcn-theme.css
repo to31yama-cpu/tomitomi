@@ -1,0 +1,57 @@
+/* 自動生成：scripts/design/export-tweakcn.mjs。tweakcn に貼って調整する用 */
+:root {
+  --background: #fdf7f1;
+  --foreground: #39342e;
+  --card: #fffbf7;
+  --card-foreground: #39342e;
+  --popover: #fffbf7;
+  --popover-foreground: #39342e;
+  --primary: #547557;
+  --primary-foreground: #ffffff;
+  --secondary: #edeae8;
+  --secondary-foreground: #39342e;
+  --muted: #f8f6f4;
+  --muted-foreground: #605850;
+  --accent: #f1f8f1;
+  --accent-foreground: #426145;
+  --destructive: #bc4328;
+  --destructive-foreground: #ffffff;
+  --border: #dbd6d1;
+  --input: #dbd6d1;
+  --ring: #547557;
+  --chart-1: #547557;
+  --chart-2: #b94626;
+  --chart-3: #3f6fb4;
+  --chart-4: #8d6501;
+  --chart-5: #a75601;
+  --radius: 0.75rem;
+  --font-sans: "DM Sans", "Noto Sans JP", sans-serif;
+  --font-serif: "Shippori Mincho", "Noto Serif JP", serif;
+}
+
+.dark {
+  --background: #1b1712;
+  --foreground: #f8f6f4;
+  --card: #1f1b16;
+  --card-foreground: #f8f6f4;
+  --popover: #1f1b16;
+  --popover-foreground: #f8f6f4;
+  --primary: #547557;
+  --primary-foreground: #ffffff;
+  --secondary: #4c453e;
+  --secondary-foreground: #f8f6f4;
+  --muted: #39342e;
+  --muted-foreground: #c3bab1;
+  --accent: #263427;
+  --accent-foreground: #a3c4a5;
+  --destructive: #bc4328;
+  --destructive-foreground: #ffffff;
+  --border: #605850;
+  --input: #605850;
+  --ring: #547557;
+  --chart-1: #547557;
+  --chart-2: #b94626;
+  --chart-3: #3f6fb4;
+  --chart-4: #8d6501;
+  --chart-5: #a75601;
+}
